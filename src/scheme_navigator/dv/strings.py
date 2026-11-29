@@ -265,6 +265,56 @@ CATALOGUE: Dict[str, CopyString] = {
         tag="native_reviewed",
         explanation="Wipe local session for cyber cafes and shared devices.",
     ),
+
+    # Slot Evaluation Explanations (S1.1)
+    "slot.not_started": CopyString(
+        key="slot.not_started",
+        en="Please add one accepted paper for this step when you are ready.",
+        mr="या पायरीसाठी स्वीकारलेले एक कागदपत्र तयार झाल्यावर जोडा.",
+        hi="इस चरण के लिए स्वीकार्य एक दस्तावेज़ तैयार होने पर जोड़ें।",
+        tag="native_reviewed",
+        explanation="Default prompt for an applicable pending requirement slot.",
+    ),
+    "slot.conditional_unknown": CopyString(
+        key="slot.conditional_unknown",
+        en="We are not sure yet if this paper is needed for you.",
+        mr="हे कागदपत्र तुम्हाला लागेल की नाही हे तुमच्या उत्तरांवर अवलंबून आहे.",
+        hi="यह कागज़ आपको लगेगा या नहीं, यह आपके उत्तरों पर निर्भर है।",
+        tag="native_reviewed",
+        explanation="Explanation when a conditional slot's profile answer is missing.",
+    ),
+    "slot.conditional_not_applicable": CopyString(
+        key="slot.conditional_not_applicable",
+        en="You do not need this paper based on your shared details.",
+        mr="तुम्ही दिलेल्या माहितीनुसार तुम्हाला हे कागदपत्र लागणार नाही.",
+        hi="आपकी दी गई जानकारी के अनुसार यह कागज़ आपको नहीं लगेगा।",
+        tag="native_reviewed",
+        explanation="Explanation when a conditional slot evaluates to not applicable.",
+    ),
+    "slot.unsure_document": CopyString(
+        key="slot.unsure_document",
+        en="We kept your paper safely. We could not confirm its type yet.",
+        mr="तुमचा कागद सुरक्षित ठेवला आहे, पण त्याचा प्रकार अद्याप स्पष्ट नाही.",
+        hi="आपका कागज़ सुरक्षित है, लेकिन इसका प्रकार अभी स्पष्ट नहीं हो सका।",
+        tag="native_reviewed",
+        explanation="Honest uncertain state when a document cannot be mapped or read reliably.",
+    ),
+    "slot.needs_fixing": CopyString(
+        key="slot.needs_fixing",
+        en="This paper looks unclear. Please add a clearer photo or copy.",
+        mr="हा कागद थोडा अस्पष्ट आहे. कृपया अधिक स्पष्ट प्रत जोडा.",
+        hi="यह कागज़ साफ़ नहीं दिख रहा है। कृपया साफ़ प्रति जोड़ें।",
+        tag="native_reviewed",
+        explanation="Actionable guidance when a document has a quality problem.",
+    ),
+    "slot.unconfirmed": CopyString(
+        key="slot.unconfirmed",
+        en="Official document rules are awaiting check. Please confirm at the official page.",
+        mr="अधिकृत कागदपत्रांची यादी तपासणी प्रक्रियेत आहे. कृपया अधिकृत संकेतस्थळावर तपासा.",
+        hi="आधिकारिक दस्तावेज़ सूची की जाँच जारी है। कृपया आधिकारिक वेबसाइट देखें।",
+        tag="native_reviewed",
+        explanation="Advisory when a non-pilot scheme lacks confirmed slot definitions.",
+    ),
 }
 
 

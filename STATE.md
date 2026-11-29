@@ -1,10 +1,10 @@
 # Application State Ledger (STATE.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-11-21T01:35:00+05:30  
-**Active Execution Program:** TRIMURTI v4 — The Final Project Completion Mission (MSN-FINAL-001)  
+**Last Updated:** 2026-11-29T17:02:00+05:30  
+**Active Execution Program:** MSN-DV-001 / S1.1 — Real Citizen Integration: Your Papers (`S1_1_ACCEPTED`)  
 **Governing Standard:** Evidence-Gated · Human-Governed · UI-First · Self-Auditing · Resumable  
-**Git Branch:** `feat/catalogue-v2`  
-**Base Baselines:** Commit `9d14a2f` (Tagged `sc-g2-accepted`), Previous: `rc4-accepted`, `sc-m0-accepted`, `sc-g1-accepted`  
+**Git Branch:** `feat/dv-001`  
+**Base Baselines:** Merged `5315441` (`origin/feat/dv-001` `852f374` + local `828fec4`), `dv-baseline` (`6d4495d`), `project-final-accepted` (`7adb0f9`)  
 **Execution Environment:** Authorisation Level A0 (Local Windows Developer Machine, Python 3.11.4, SQLite 3.x, Chromium Headless)
 
 ---
@@ -65,3 +65,19 @@ $$\mathbf{Honest\ Quality\ Baseline:\ 76.65\ /\ 100\ (Frozen\ Scorer\ v1)}$$
    - Stale green checks cleared immediately; clear vernacular re-upload guidance provided.
 7. **Immutable Audit Lineage:**
    - SQLite triggers enforce immutable audit history; original hashes and findings preserved across document replacements.
+
+---
+
+## 4. MSN-DV-001 / S1.1 Integration Closure ("Your Papers")
+
+- **Classification:** `S1_1_ACCEPTED` (`reports/dv/gates/s1_1.json`)
+- **Architecture Decision:** `docs/adr/dv-002-your-papers-route-and-spa-integration.md` (served `/dv/schemes/{scheme_id}/papers` connected via `openYourPapers(schemeId)` across Results cards, Details Modal, `#view-prepare`, and `#view-documents`, with `openDocumentAuditor(schemeId)` preserved).
+- **Protected Baseline Invariance:** Catalogue SHA-256 `b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b` verified (`88` schemes in `data/catalogue/schemes.json`; `87` active canonical + `2` quarantined in `SourceRegistry`).
+- **DV & Integration Test Evidence:**
+  - `scripts/dv_gates/s0_gate.py`: PASSED (`13` laws, `10` Age-Inclusion Playwright, `31/31` copy strings)
+  - `scripts/dv_gates/s1_gate.py`: PASSED (`9` slot/model tests, `12/12` live-server Playwright `J4.1`–`J4.11` + Aaji)
+  - `tests/dv/test_s1_1_slots_api.py`: `6/6` PASSED
+  - `scripts/i18n_gate.py`: `LOCALIZATION_ACCEPTED` (`139` symmetric `I18N_PAGE` keys, `10/10` i18n Playwright tests)
+  - `reports/dv/s1_1_api_ui_parity.json`: `11/11` live schemes exact DOM/API parity + safe `404`
+  - Clean full `pytest tests/` run: `741 passed, 1 failed` (`tests/test_playwright_backend_restart_persistence.py` pre-existing MSN-I18N-001 Marathi `'v2 (सक्रिय)'` vs `'v2 (Active)'` assertion mismatch preserved per Rules 5 & 6).
+- **S2 Boundary:** Camera capture, new document upload/OCR pipelines, and S2 storage remain unstarted.

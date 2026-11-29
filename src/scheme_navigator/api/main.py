@@ -315,7 +315,12 @@ def list_doc_types():
                 "plain_description": dt.plain_description,
                 "where_to_get": dt.where_to_get,
                 "fields": [
-                    {"field_id": f.field_id, "type": f.field_type, "sensitivity": f.sensitivity}
+                    {
+                        "field_id": f.field_id,
+                        "type": f.field_type,
+                        "sensitivity": f.sensitivity,
+                        "labels": {"en": f.label_en, "mr": f.label_mr, "hi": f.label_hi},
+                    }
                     for f in dt.fields
                 ],
                 "version": dt.version,
@@ -325,39 +330,230 @@ def list_doc_types():
     }
 
 
-@app.get("/dv/schemes/{scheme_id}/slots", tags=["document_readiness"])
-def get_scheme_requirement_slots(scheme_id: str, is_divyang: bool | None = None):
-    from scheme_navigator.dv.slots import evaluate_slots_for_citizen
-    profile = {}
-    if is_divyang is not None:
-        profile["is_divyang"] = is_divyang
-    summary = evaluate_slots_for_citizen(scheme_id, citizen_profile=profile)
+def _resolve_dv_scheme_metadata(scheme_id: str) -> dict[str, Any] | None:
+    """Resolve scheme_id against canonical SourceRegistry, runtime/canonical catalog, and pilot slots."""
+    from scheme_navigator.dv.slots import PILOT_SCHEME_SLOTS
+
+    rec = source_registry.get_canonical_scheme(scheme_id)
+    canonical_id = rec.canonical_scheme_id if rec else scheme_id
+    cat_scheme = (
+        catalog.get(canonical_id)
+        or canonical_catalog.get(canonical_id)
+        or catalog.get(scheme_id)
+        or canonical_catalog.get(scheme_id)
+    )
+    is_pilot = canonical_id in PILOT_SCHEME_SLOTS
+
+    if rec is None and cat_scheme is None and not is_pilot:
+        return None
+
+    name_en = (
+        (rec.english_name or rec.official_scheme_name)
+        if rec
+        else (cat_scheme.name if cat_scheme else canonical_id)
+    )
+    name_mr = (rec.marathi_name if rec and rec.marathi_name else name_en)
+    name_hi = (rec.hindi_name if rec and rec.hindi_name else name_en)
+    department = (
+        rec.responsible_department
+        if rec and rec.responsible_department
+        else (cat_scheme.department if cat_scheme else "Government of Maharashtra")
+    )
+    portal_url = (
+        rec.official_application_url
+        if rec and rec.official_application_url
+        else "https://aaplesarkar.mahaonline.gov.in"
+    )
     return {
-        "scheme_id": scheme_id,
+        "canonical_id": canonical_id,
+        "requested_scheme_id": scheme_id,
+        "is_pilot": is_pilot,
+        "scheme_names": {"en": name_en, "mr": name_mr, "hi": name_hi},
+        "department": department,
+        "official_portal_url": portal_url,
+    }
+
+
+@app.get("/dv/schemes/{scheme_id}/slots", tags=["document_readiness"])
+def get_scheme_requirement_slots(
+    scheme_id: str,
+    is_divyang: bool | None = None,
+    session: UserSession = Depends(get_current_session),
+):
+    from scheme_navigator.dv.models import RequirementTrustTier
+    from scheme_navigator.dv.slots import (
+        TOP_5_DOCTYPES,
+        evaluate_slots_for_citizen,
+        extract_slot_relevant_profile,
+        map_persisted_doc_to_dv_record,
+    )
+
+    meta = _resolve_dv_scheme_metadata(scheme_id)
+    if meta is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Scheme '{scheme_id}' was not found in the scheme registry.",
+        )
+
+    canonical_id = meta["canonical_id"]
+    session_id = session.session_id if isinstance(session, UserSession) else None
+
+    # Authoritative citizen-session profile (never overridden by arbitrary browser data)
+    eval_profile: dict[str, Any] = {}
+    if session_id:
+        profile_obj, _prov = citizen_store.get_profile_with_provenance(session_id)
+        eval_profile = extract_slot_relevant_profile(profile_obj)
+
+    # Backwards-compatible fallback only when session profile has not confirmed disability status
+    if "is_divyang" not in eval_profile and is_divyang is not None:
+        eval_profile["is_divyang"] = is_divyang
+
+    # Existing authorized persisted document records mapped deterministically
+    persisted_records: list[dict[str, Any]] = []
+    if session_id:
+        seen_doc_ids: set[str] = set()
+        for sid_lookup in (canonical_id, scheme_id):
+            for rec in citizen_store.get_scheme_documents(session_id, sid_lookup, include_superseded=False):
+                did = rec.get("document_id")
+                if did and did not in seen_doc_ids:
+                    seen_doc_ids.add(did)
+                    persisted_records.append(rec)
+
+    mapped_docs = [map_persisted_doc_to_dv_record(rec) for rec in persisted_records]
+    slot_input_docs = [d for d in mapped_docs if d.get("doctype_id") in TOP_5_DOCTYPES]
+
+    summary = evaluate_slots_for_citizen(
+        canonical_id,
+        citizen_profile=eval_profile,
+        uploaded_docs=slot_input_docs,
+    )
+
+    # Track which slots each persisted document satisfies (multi-purpose visibility)
+    doc_to_slots: dict[str, list[str]] = {}
+    for ev in summary.evaluations:
+        if ev.satisfied_by_doc_id:
+            doc_to_slots.setdefault(ev.satisfied_by_doc_id, []).append(ev.slot.slot_id)
+
+    existing_docs_summary = []
+    for md in mapped_docs:
+        did = md.get("doc_id")
+        dt_id = md.get("doctype_id")
+        dt_profile = TOP_5_DOCTYPES.get(dt_id) if dt_id else None
+        existing_docs_summary.append(
+            {
+                "doc_id": did,
+                "doctype_id": dt_id,
+                "doctype_names": dt_profile.names if dt_profile else None,
+                "document_type": md.get("document_type"),
+                "mapping_status": md.get("mapping_status"),
+                "doc_status": md.get("doc_status"),
+                "version": md.get("version"),
+                "filename": md.get("filename"),
+                "satisfied_slot_ids": doc_to_slots.get(did, []),
+            }
+        )
+
+    scheme_names = meta["scheme_names"]
+    serialized_slots = []
+    for e in summary.evaluations:
+        accepted_profiles = []
+        for a in e.slot.accepted:
+            dt_prof = TOP_5_DOCTYPES.get(a.doctype_id)
+            if dt_prof:
+                accepted_profiles.append(
+                    {
+                        "doctype_id": a.doctype_id,
+                        "names": dt_prof.names,
+                        "plain_description": dt_prof.plain_description,
+                        "where_to_get": dt_prof.where_to_get,
+                        "constraints": a.constraints,
+                        "notes": a.notes,
+                        "version": dt_prof.version,
+                    }
+                )
+        how_to_get_val = e.slot.how_to_get
+        if not how_to_get_val and accepted_profiles:
+            how_to_get_val = accepted_profiles[0]["where_to_get"]
+
+        applicability_str = (
+            "TRUE" if e.is_applicable is True else ("FALSE" if e.is_applicable is False else "UNKNOWN")
+        )
+        human_review_status = (
+            "ATTESTED"
+            if e.slot.trust_tier == RequirementTrustTier.APPROVED
+            else ("REVIEW_PENDING" if e.slot.trust_tier == RequirementTrustTier.SOURCE_VERIFIED else "UNCONFIRMED")
+        )
+        satisfied_dt_prof = (
+            TOP_5_DOCTYPES.get(e.satisfied_by_doctype_id) if e.satisfied_by_doctype_id else None
+        )
+        satisfied_doc_ref = (
+            {
+                "doc_id": e.satisfied_by_doc_id,
+                "doctype_id": e.satisfied_by_doctype_id,
+                "doctype_names": satisfied_dt_prof.names if satisfied_dt_prof else None,
+                "ladder_step": "RECEIVED",
+            }
+            if e.satisfied_by_doc_id
+            else None
+        )
+
+        serialized_slots.append(
+            {
+                "slot_id": e.slot.slot_id,
+                "scheme_id": e.slot.scheme_id,
+                "requirement_version": e.slot.requirement_version,
+                "need_label": e.slot.need_label,
+                "kind": e.slot.kind.value,
+                "is_applicable": e.is_applicable,
+                "applicability": applicability_str,
+                "applicability_condition": e.slot.applicability_condition,
+                "state": e.state.value,
+                "trust_tier": e.slot.trust_tier.value,
+                "human_review_status": human_review_status,
+                "accepted_doctypes": [a.doctype_id for a in e.slot.accepted],
+                "accepted_doctype_profiles": accepted_profiles,
+                "source_type": e.slot.source_type,
+                "source_reference": e.slot.source_reference,
+                "source_quote": e.slot.source_quote,
+                "evidence_sha256": e.slot.evidence_sha256,
+                "validity_months": e.slot.validity_months,
+                "validity_policy": {
+                    "validity_months": e.slot.validity_months,
+                    "policy_status": "KNOWN" if e.slot.validity_months is not None else "VALIDITY_RULE_UNKNOWN",
+                },
+                "how_to_get": how_to_get_val,
+                "explanation_key": e.explanation_key,
+                "satisfied_by_doc_id": e.satisfied_by_doc_id,
+                "satisfied_by_doctype_id": e.satisfied_by_doctype_id,
+                "satisfied_by_document": satisfied_doc_ref,
+                "pending_doc_id": e.pending_doc_id,
+            }
+        )
+
+    return {
+        "scheme_id": canonical_id,
+        "requested_scheme_id": scheme_id,
+        "scheme_names": scheme_names,
+        "department": meta["department"],
+        "official_portal_url": meta["official_portal_url"],
+        "is_pilot_scheme": meta["is_pilot"],
+        "scheme_registry_status": "PILOT_CONFIGURED" if meta["is_pilot"] else "NON_PILOT_UNCONFIRMED",
         "total_applicable_needs_m": summary.total_applicable_needs_m,
         "satisfied_needs_n": summary.satisfied_needs_n,
         "pending_needs_count": summary.pending_needs_count,
         "unknown_conditional_count": summary.unknown_conditional_count,
         "unconfirmed_requirements_count": summary.unconfirmed_requirements_count,
         "is_all_covered": summary.is_all_covered,
-        "headline_mr": summary.get_headline_text(scheme_id, lang="mr"),
-        "headline_en": summary.get_headline_text(scheme_id, lang="en"),
-        "headline_hi": summary.get_headline_text(scheme_id, lang="hi"),
-        "slots": [
-            {
-                "slot_id": e.slot.slot_id,
-                "need_label": e.slot.need_label,
-                "kind": e.slot.kind.value,
-                "state": e.state.value,
-                "is_applicable": e.is_applicable,
-                "trust_tier": e.slot.trust_tier.value,
-                "source_type": e.slot.source_type,
-                "source_reference": e.slot.source_reference,
-                "source_quote": e.slot.source_quote,
-                "accepted_doctypes": [a.doctype_id for a in e.slot.accepted],
-            }
-            for e in summary.evaluations
-        ],
+        "headline_mr": summary.get_headline_text(scheme_names["mr"], lang="mr"),
+        "headline_en": summary.get_headline_text(scheme_names["en"], lang="en"),
+        "headline_hi": summary.get_headline_text(scheme_names["hi"], lang="hi"),
+        "citizen_session_active": bool(session_id),
+        "profile_context": {
+            "is_divyang": eval_profile.get("is_divyang"),
+        },
+        "existing_documents": existing_docs_summary,
+        "multi_purpose_docs": doc_to_slots,
+        "slots": serialized_slots,
     }
 
 
@@ -366,7 +562,14 @@ def dv_papers_view(scheme_id: str):
     papers_file = _dv_static_dir / "dv_papers.html"
     if not papers_file.is_file():
         raise HTTPException(status_code=404, detail="Your Papers view not found.")
-    return FileResponse(papers_file, media_type="text/html", headers={"Cache-Control": "no-store"})
+    meta = _resolve_dv_scheme_metadata(scheme_id)
+    status_code = 200 if meta is not None else 404
+    return FileResponse(
+        papers_file,
+        status_code=status_code,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def _document_review_store() -> DocumentReviewStore:

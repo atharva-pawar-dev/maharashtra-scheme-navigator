@@ -1089,6 +1089,7 @@
             </button>
             <button class="btn btn-primary btn-sm" id="btn-view-roadmap" onclick="openRoadmapForCurrentScheme()"><span id="lbl-view-roadmap">पूर्वतयारी मार्गदर्शक पहा</span></button>
             <button class="btn btn-secondary btn-sm" id="btn-manage-docs" onclick="showView('documents')"><span id="lbl-manage-docs">कागदपत्रे व्यवस्थापन</span></button>
+            <button class="btn btn-primary btn-sm" id="btn-prepare-your-papers" onclick="openYourPapers(state.selectedSchemeId)">📋 तुमची कागदपत्रे</button>
           </div>
         </div>
       </div>
@@ -1122,10 +1123,12 @@
             <div id="doc-scheme-warning" style="margin-top:6px;"></div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btn-doc-open-your-papers" onclick="openYourPapers(state.selectedSchemeId)">📋 तुमची कागदपत्रे</button>
             <button class="btn btn-secondary btn-sm" onclick="showView('results')">पात्र योजना पहा</button>
             <button class="btn btn-secondary btn-sm" onclick="openRoadmapForCurrentScheme()">पूर्वतयारी मार्गदर्शक</button>
           </div>
         </div>
+        <div id="doc-slot-summary-strip" style="margin-top:12px; display:none;"></div>
       </div>
 
       <!-- Statutory Notice Box -->
@@ -2025,10 +2028,18 @@
       language: state.language,
       interviewComplete: state.interviewComplete,
       reviewId: state.reviewId,
-      financialYear: state.financialYear,
+      financialYear: state.financialYear
     };
     try {
       sessionStorage.setItem('scheme_nav_session', JSON.stringify(snapshot));
+      if (Array.isArray(state.results) && state.results.length > 0) {
+        sessionStorage.setItem('scheme_nav_results_session', JSON.stringify({
+          targetSchemeId: state.targetSchemeId || null,
+          interviewMode: state.interviewMode || 'DISCOVERY',
+          results: state.results,
+          runResults: Array.isArray(state.runResults) ? state.runResults : null
+        }));
+      }
       if (Array.isArray(state.uploadedDocuments) && state.uploadedDocuments.length > 0) {
         sessionStorage.setItem('scheme_nav_doc_audit_session', JSON.stringify(state.uploadedDocuments));
       } else {
@@ -2051,16 +2062,27 @@
         const saved = JSON.parse(raw);
         if (saved.threadId) state.threadId = saved.threadId;
         if (saved.selectedSchemeId) state.selectedSchemeId = saved.selectedSchemeId;
-        if (saved.language && ['en', 'mr', 'hi'].includes(saved.language)) {
-          setLanguage(saved.language);
-        } else if (savedGlobal && ['en', 'mr', 'hi'].includes(savedGlobal)) {
+        if (savedGlobal && ['en', 'mr', 'hi'].includes(savedGlobal)) {
           setLanguage(savedGlobal);
+        } else if (saved.language && ['en', 'mr', 'hi'].includes(saved.language)) {
+          setLanguage(saved.language);
         }
         if (saved.reviewId) state.reviewId = saved.reviewId;
         if (saved.interviewComplete) state.interviewComplete = saved.interviewComplete;
         if (saved.financialYear) state.financialYear = saved.financialYear;
       } else if (savedGlobal && ['en', 'mr', 'hi'].includes(savedGlobal)) {
         setLanguage(savedGlobal);
+      }
+
+      const resRaw = sessionStorage.getItem('scheme_nav_results_session');
+      if (resRaw) {
+        const savedRes = JSON.parse(resRaw);
+        if (savedRes && typeof savedRes === 'object') {
+          if (savedRes.targetSchemeId) state.targetSchemeId = savedRes.targetSchemeId;
+          if (savedRes.interviewMode) state.interviewMode = savedRes.interviewMode;
+          if (Array.isArray(savedRes.results) && savedRes.results.length > 0) state.results = savedRes.results;
+          if (Array.isArray(savedRes.runResults) && savedRes.runResults.length > 0) state.runResults = savedRes.runResults;
+        }
       }
       const docRaw = sessionStorage.getItem('scheme_nav_doc_audit_session');
       if (docRaw) {
@@ -2086,6 +2108,19 @@
             state.profile[k] = v;
           }
         }
+      }
+      if ((!state.results || state.results.length === 0) && state.threadId && (state.threadId.startsWith('run_') || state.interviewComplete)) {
+        try {
+          const runRes = await api(`/interview/${encodeURIComponent(state.threadId)}/results`);
+          if (runRes && Array.isArray(runRes.results) && runRes.results.length > 0) {
+            state.results = runRes.results;
+            state.runResults = runRes.results;
+            if (state.currentView === 'results') {
+              renderResultsScoreboard();
+              renderResultsCards('all');
+            }
+          }
+        } catch (runErr) {}
       }
       if (state.selectedSchemeId) {
         const docState = await api(`/canonical-schemes/${encodeURIComponent(state.selectedSchemeId)}/documents/state`);
@@ -2292,6 +2327,7 @@
       btn_change_scheme: "Change Scheme",
       btn_view_roadmap: "View Preparation Roadmap",
       btn_manage_docs: "Manage Documents",
+      btn_your_papers: "📋 Your Papers",
       lbl_dismiss_progress: "Remove from progress",
       empty_prep_title: "No schemes selected.",
       empty_prep_desc: "Browse your eligible schemes to get started.",
@@ -2432,6 +2468,7 @@
       btn_change_scheme: "योजना बदला",
       btn_view_roadmap: "पूर्वतयारी मार्गदर्शक पहा",
       btn_manage_docs: "कागदपत्रे व्यवस्थापन",
+      btn_your_papers: "📋 तुमची कागदपत्रे",
       lbl_dismiss_progress: "प्रगतीमधून हटवा",
       empty_prep_title: "कोणतीही योजना निवडलेली नाही.",
       empty_prep_desc: "सुरू करण्यासाठी तुमच्या पात्र योजना पहा.",
@@ -2572,6 +2609,7 @@
       btn_change_scheme: "योजना बदलें",
       btn_view_roadmap: "पूर्व-तैयारी रोडमैप देखें",
       btn_manage_docs: "दस्तावेज़ प्रबंधन",
+      btn_your_papers: "📋 अपने कागज़ात",
       lbl_dismiss_progress: "प्रगति से हटाएं",
       empty_prep_title: "कोई योजना चयनित नहीं है।",
       empty_prep_desc: "आरंभ करने के लिए अपनी पात्र योजनाएं देखें।",
@@ -2782,6 +2820,8 @@
     setT('btn-change-scheme', strings.btn_change_scheme);
     setT('btn-view-roadmap', strings.btn_view_roadmap);
     setT('btn-manage-docs', strings.btn_manage_docs);
+    setT('btn-prepare-your-papers', strings.btn_your_papers);
+    setT('btn-doc-open-your-papers', strings.btn_your_papers);
     setT('lbl-dismiss-progress', strings.lbl_dismiss_progress);
 
     setT('empty-prep-title', strings.empty_prep_title);
@@ -3327,6 +3367,7 @@
 
       <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm" id="btn-modal-check-docs" onclick="closeModal(); openDocumentAuditor('${escapeHtml(scheme.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
+        <button class="btn btn-primary btn-sm" id="btn-modal-your-papers" onclick="closeModal(); openYourPapers('${escapeHtml(scheme.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
         <button class="btn btn-secondary btn-sm" id="btn-modal-share-factsheet" onclick="openSchemeFactsheet('${escapeHtml(scheme.scheme_id)}')">📋 ${isMr ? 'माहिती पत्रक / शेअर' : (isHi ? 'विवरण पत्र / साझा करें' : 'Scheme Factsheet / Share')}</button>
         <a href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${lblPortal}</a>
         <button class="btn btn-secondary btn-sm" onclick="closeModal(); startFocusedAssessment('${escapeHtml(scheme.scheme_id)}')">${lblCheck}</button>
@@ -3589,6 +3630,7 @@
         state.runResults = res.scheme_evaluations;
         state.results = res.scheme_evaluations;
       }
+      saveSession();
       const stream = document.getElementById('chat-stream');
       const hasPriorQuestions = stream && stream.querySelectorAll('.message.user').length > 0;
       let completeMsg = '';
@@ -3853,6 +3895,8 @@
           state.selectedSchemeId = null;
           state.results = [];
           sessionStorage.removeItem('scheme_nav_session');
+          sessionStorage.removeItem('scheme_nav_results_session');
+          sessionStorage.removeItem('scheme_nav_doc_audit_session');
           updateProfileDisplay();
           renderPrepareView();
           showView('home');
@@ -3913,6 +3957,7 @@
       });
       state.results = Array.isArray(res) ? res : [];
       state.runResults = state.results;
+      saveSession();
       renderResultsScoreboard();
       renderResultsCards();
       showView('results');
@@ -4096,15 +4141,18 @@
 
     let actionBtns = '';
     const isCaseworker = st === 'caseworker_review' || st === 'needs_review';
+    const lblYourPapers = isMr ? 'तुमची कागदपत्रे तयार करा' : (isHi ? 'अपने कागज़ात तैयार करें' : 'Your Papers');
     if (isEligible) {
       actionBtns = `
-        <button class="btn btn-primary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
+        <button class="btn btn-primary btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${lblYourPapers}</button>
+        <button class="btn btn-secondary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
         <button class="btn btn-secondary" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${lblDetails}</button>
         <button class="btn btn-secondary" onclick="selectSchemeForApplication('${escapeHtml(r.scheme_id)}')">${lblStartPrep}</button>
       `;
     } else if (st === 'partial' || st === 'unknown' || st === 'needs_information' || st === 'needs_info') {
       actionBtns = `
-        <button class="btn btn-primary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
+        <button class="btn btn-primary btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${lblYourPapers}</button>
+        <button class="btn btn-secondary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
         <button class="btn btn-secondary" onclick="startFocusedAssessment('${escapeHtml(r.scheme_id)}')">${lblAnswerMore}</button>
         <button class="btn btn-secondary" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${lblDetails}</button>
       `;
@@ -4113,7 +4161,8 @@
         <div style="width:100%; margin-bottom:8px; font-size:0.82rem; color:var(--paithani-teal); background:var(--paithani-teal-subtle); padding:6px 12px; border-radius:6px; border:1px solid var(--paithani-teal);">
           ⚖️ <strong>${isMr ? 'वैधानिक सूचना:' : (isHi ? 'वैधानिक सूचना:' : 'Statutory Notice:')}</strong> ${lblRtsNotice} ${isMr ? 'कागदपत्र यादी पूर्वतयारी मार्गदर्शनासाठी उपलब्ध आहे.' : (isHi ? 'दस्तावेज़ सूची तैयारी मार्गदर्शन हेतु उपलब्ध है।' : 'Document checklist is available for preparation guidance.')}
         </div>
-        <button class="btn btn-primary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा / पूर्वतयारी' : (isHi ? 'दस्तावेज़ जांचें / तैयारी' : 'Review Available Documents')}</button>
+        <button class="btn btn-primary btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${lblYourPapers}</button>
+        <button class="btn btn-secondary" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा / पूर्वतयारी' : (isHi ? 'दस्तावेज़ जांचें / तैयारी' : 'Review Available Documents')}</button>
         <button class="btn btn-secondary" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${lblDetails}</button>
       `;
     } else {
@@ -4321,7 +4370,8 @@
         const badge = `<span class="scheme-badge badge-active">${lblEligible}</span>`;
         const btn = `
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
+            <button class="btn btn-primary btn-sm btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
+            <button class="btn btn-secondary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
             <button class="btn btn-secondary btn-sm" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${isMr ? 'योजना तपशील' : (isHi ? 'विवरण' : 'Details')}</button>
             <button class="btn btn-secondary btn-sm" onclick="selectSchemeForApplication('${escapeHtml(r.scheme_id)}')">${lblStartPrep}</button>
           </div>
@@ -4339,7 +4389,8 @@
             ⚠️ ${isMr ? 'काही अटी अद्याप पडताळलेल्या नाहीत. कागदपत्रे तयार ठेवा.' : (isHi ? 'कुछ शर्तें अभी असत्यापित हैं। दस्तावेज़ तैयार रखें।' : 'Some criteria require verification. Prepare your documents in advance.')}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
+            <button class="btn btn-primary btn-sm btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
+            <button class="btn btn-secondary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
             <button class="btn btn-secondary btn-sm" onclick="startFocusedAssessment('${escapeHtml(r.scheme_id)}')">${lblAnswerMore}</button>
             <button class="btn btn-secondary btn-sm" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${lblSeeHow}</button>
           </div>
@@ -4357,7 +4408,8 @@
             ℹ️ ${isMr ? 'अपूर्ण माहितीमुळे पात्रता निश्चित नाही. कागदपत्रे तपासून माहिती भरा.' : (isHi ? 'अपूर्ण जानकारी के कारण पात्रता अनिश्चित है। दस्तावेज़ जांचें या उत्तर दें।' : 'Eligibility unconfirmed due to missing info. Prepare documents or answer questions.')}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
+            <button class="btn btn-primary btn-sm btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
+            <button class="btn btn-secondary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तयार करा' : (isHi ? 'दस्तावेज़ तैयार करें' : 'Prepare Documents')}</button>
             <button class="btn btn-secondary btn-sm" onclick="startFocusedAssessment('${escapeHtml(r.scheme_id)}')">${lblAnswerMore}</button>
             <button class="btn btn-secondary btn-sm" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${isMr ? 'योजना तपशील' : (isHi ? 'विवरण' : 'Details')}</button>
           </div>
@@ -4375,7 +4427,8 @@
             ⚖️ <strong>${isMr ? 'वैधानिक सूचना:' : (isHi ? 'वैधानिक सूचना:' : 'Statutory Notice:')}</strong> ${lblRtsNotice} ${isMr ? 'कागदपत्र यादी पूर्वतयारी मार्गदर्शनासाठी उपलब्ध आहे.' : (isHi ? 'दस्तावेज़ सूची तैयारी मार्गदर्शन हेतु उपलब्ध है।' : 'Document checklist is available for preparation guidance.')}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा / पूर्वतयारी' : (isHi ? 'दस्तावेज़ जांचें / तैयारी' : 'Review Available Documents')}</button>
+            <button class="btn btn-primary btn-sm btn-your-papers" onclick="openYourPapers('${escapeHtml(r.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
+            <button class="btn btn-secondary btn-sm btn-doc-audit" onclick="openDocumentAuditor('${escapeHtml(r.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा / पूर्वतयारी' : (isHi ? 'दस्तावेज़ जांचें / तैयारी' : 'Review Available Documents')}</button>
             <button class="btn btn-secondary btn-sm" onclick="openSchemeDetail('${escapeHtml(r.scheme_id)}')">${isMr ? 'योजना तपशील' : (isHi ? 'विवरण' : 'Details')}</button>
           </div>
         `;
@@ -4546,6 +4599,22 @@
     }
   }
 
+  let activeDocAuditSeq = 0;
+
+  function openYourPapers(schemeId) {
+    const targetId = schemeId || state.selectedSchemeId;
+    if (!targetId) {
+      showView('results');
+      return;
+    }
+    state.selectedSchemeId = targetId;
+    saveSession();
+    try {
+      localStorage.setItem('sn_language', state.language || 'mr');
+    } catch (e) {}
+    window.location.href = `/dv/schemes/${encodeURIComponent(targetId)}/papers`;
+  }
+
   function openDocumentAuditor(schemeId) {
     if (schemeId) {
       state.selectedSchemeId = schemeId;
@@ -4556,6 +4625,7 @@
   }
 
   async function renderDocumentAuditorView(schemeId) {
+    const myAuditSeq = ++activeDocAuditSeq;
     const isMr = state.language === 'mr';
     const isHi = state.language === 'hi';
     const targetId = schemeId || state.selectedSchemeId;
@@ -4563,6 +4633,7 @@
     const bannerEl = document.getElementById('doc-auditor-scheme-banner');
     const nameEl = document.getElementById('doc-scheme-name');
     const deptEl = document.getElementById('doc-scheme-dept');
+    const slotStripEl = document.getElementById('doc-slot-summary-strip');
     const reqListEl = document.getElementById('doc-requirements-list');
     const scoreBadgeEl = document.getElementById('doc-readiness-badge');
     const scoreBarEl = document.getElementById('doc-readiness-bar');
@@ -4570,6 +4641,8 @@
     const conflictsEl = document.getElementById('doc-conflicts-container');
     const uploadedSecEl = document.getElementById('doc-uploaded-section');
     const uploadedListEl = document.getElementById('doc-uploaded-list');
+
+    if (slotStripEl) slotStripEl.style.display = 'none';
 
     if (!targetId) {
       if (nameEl) nameEl.textContent = isMr ? 'कोणतीही योजना निवडलेली नाही' : (isHi ? 'कोई योजना चयनित नहीं है' : 'No Scheme Selected');
@@ -4581,6 +4654,7 @@
     if (!schemeObj) {
       try {
         const scData = await api(`/canonical-schemes/${encodeURIComponent(targetId)}`);
+        if (myAuditSeq !== activeDocAuditSeq) return;
         if (scData) {
           schemeObj = {
             scheme_id: scData.canonical_scheme_id || targetId,
@@ -4593,6 +4667,7 @@
           };
         }
       } catch (e) {
+        if (myAuditSeq !== activeDocAuditSeq) return;
         console.warn('Could not fetch canonical scheme details', e);
       }
     }
@@ -4624,13 +4699,53 @@
     // Authoritative state recovery from backend SQLite store:
     try {
       const stateRes = await api(`/canonical-schemes/${encodeURIComponent(targetId)}/documents/state`);
+      if (myAuditSeq !== activeDocAuditSeq) return;
       if (stateRes && Array.isArray(stateRes.active_documents)) {
         state.uploadedDocuments = stateRes.active_documents;
         state.activeDocRecords = stateRes.active_document_records || [];
         state.documentHistory = stateRes.history || [];
       }
     } catch (e) {
+      if (myAuditSeq !== activeDocAuditSeq) return;
       console.warn('Could not query authoritative scheme document state from SQLite', e);
+    }
+
+    // Live slot summary strip from single requirement-slot engine (/dv/schemes/{id}/slots):
+    if (slotStripEl) {
+      try {
+        const slotData = await api(`/dv/schemes/${encodeURIComponent(targetId)}/slots`);
+        if (myAuditSeq !== activeDocAuditSeq) return;
+        if (slotData) {
+          const headline = isMr ? slotData.headline_mr : (isHi ? slotData.headline_hi : slotData.headline_en);
+          const pillBg = slotData.is_pilot_scheme ? '#ECFDF5' : '#FFFBEB';
+          const pillBorder = slotData.is_pilot_scheme ? '#A7F3D0' : '#FCD34D';
+          const pillColor = slotData.is_pilot_scheme ? '#065F46' : '#92400E';
+          const countBadge = slotData.is_pilot_scheme
+            ? `${toLocalizedDigits(slotData.satisfied_needs_n)} / ${toLocalizedDigits(slotData.total_applicable_needs_m)}`
+            : (isMr ? 'पडताळणी प्रतीक्षेत' : (isHi ? 'पुष्टि प्रतीक्षित' : 'Awaiting Confirmation'));
+          slotStripEl.style.display = 'flex';
+          slotStripEl.style.flexWrap = 'wrap';
+          slotStripEl.style.alignItems = 'center';
+          slotStripEl.style.justifyContent = 'space-between';
+          slotStripEl.style.gap = '10px';
+          slotStripEl.style.padding = '10px 12px';
+          slotStripEl.style.borderRadius = '8px';
+          slotStripEl.style.background = pillBg;
+          slotStripEl.style.border = `1px solid ${pillBorder}`;
+          slotStripEl.innerHTML = `
+            <div style="font-size:0.86rem; color:${pillColor}; font-weight:600;">
+              📋 ${escapeHtml(headline || '')}
+              <span style="display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; background:#fff; border:1px solid ${pillBorder}; font-size:0.78rem;">${escapeHtml(countBadge)}</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openYourPapers('${escapeHtml(targetId)}')" style="font-size:0.78rem; padding:4px 10px;">
+              ${isMr ? 'तुमची कागदपत्रे उघडा →' : (isHi ? 'अपने कागज़ात खोलें →' : 'Open Your Papers →')}
+            </button>
+          `;
+        }
+      } catch (e) {
+        if (myAuditSeq !== activeDocAuditSeq) return;
+        console.warn('Could not load live DV slot summary', e);
+      }
     }
 
     state.uploadedDocuments = state.uploadedDocuments || [];
@@ -4647,6 +4762,7 @@
           language: state.language || 'mr'
         })
       });
+      if (myAuditSeq !== activeDocAuditSeq) return;
 
       const pct = report.readiness_percentage || 0;
       if (scoreBadgeEl) scoreBadgeEl.textContent = toLocalizedDigits(pct) + '%';
@@ -5314,6 +5430,7 @@
   window.triggerEvaluationFromProfile = triggerEvaluationFromProfile;
   window.evaluateAndShowResults = triggerEvaluationFromProfile;
   window.startFocusedAssessment = startFocusedAssessment;
+  window.openYourPapers = openYourPapers;
   window.openDocumentAuditor = openDocumentAuditor;
   window.toggleEditDocument = toggleEditDocument;
   window.saveDocumentCorrections = saveDocumentCorrections;

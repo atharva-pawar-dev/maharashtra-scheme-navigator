@@ -97,6 +97,7 @@ class SlotEvaluation:
     satisfied_by_doc_id: Optional[str] = None
     satisfied_by_doctype_id: Optional[str] = None
     explanation_key: str = "ladder.received"
+    pending_doc_id: Optional[str] = None
 
 
 @dataclass
@@ -121,6 +122,13 @@ class NeedsSummary:
 
     def get_headline_text(self, scheme_name: str, lang: str = "mr") -> str:
         """Formatted trilingual headline per Annex C §C2."""
+        if self.unconfirmed_requirements_count > 0 and self.total_applicable_needs_m == 0:
+            if lang == "en":
+                return f"Document requirements for {scheme_name} are awaiting official confirmation."
+            if lang == "hi":
+                return f"{scheme_name} के लिए आधिकारिक दस्तावेज़ सूची सत्यापन प्रक्रिया में है।"
+            return f"{scheme_name} साठी अधिकृत कागदपत्रांची यादी पडताळणी प्रक्रियेत आहे."
+
         if lang == "en":
             return f"To apply for {scheme_name} you need {self.total_applicable_needs_m} papers. You have {self.satisfied_needs_n}."
         elif lang == "hi":

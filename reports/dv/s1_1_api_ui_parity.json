@@ -1,0 +1,289 @@
+{
+  "mission_id": "MSN-DV-S1.1",
+  "generated_at": "2026-11-29T11:23:44.804807+00:00",
+  "schemes_checked": 11,
+  "all_schemes_exact_parity": true,
+  "invalid_scheme_check": {
+    "requested_scheme_id": "invalid-scheme-parity-check",
+    "http_status": 404,
+    "dom_slot_count": 0,
+    "safe_404_rendered": true
+  },
+  "results": [
+    {
+      "requested_scheme_id": "scheme-namo-shetkari-maha-samman",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-namo-shetkari-maha-samman",
+      "dom_scheme_id_badge": "scheme-namo-shetkari-maha-samman",
+      "scheme_id_match": true,
+      "api_applicable_m": 2,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Namo Shetkari Maha Samman Nidhi Yojana you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Namo Shetkari Maha Samman Nidhi Yojana you need 2 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-NSMS-IDENTITY": "NOT_STARTED",
+        "SLOT-NSMS-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-NSMS-IDENTITY": "NOT_STARTED",
+        "SLOT-NSMS-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-pm-kisan",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-pm-kisan",
+      "dom_scheme_id_badge": "scheme-pm-kisan",
+      "scheme_id_match": true,
+      "api_applicable_m": 2,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Pradhan Mantri Kisan Samman Nidhi (PM-KISAN) you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Pradhan Mantri Kisan Samman Nidhi (PM-KISAN) you need 2 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-PMK-IDENTITY": "NOT_STARTED",
+        "SLOT-PMK-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-PMK-IDENTITY": "NOT_STARTED",
+        "SLOT-PMK-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-mukhyamantri-vayoshri",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-mukhyamantri-vayoshri",
+      "dom_scheme_id_badge": "scheme-mukhyamantri-vayoshri",
+      "scheme_id_match": true,
+      "api_applicable_m": 4,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 1,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Mukhyamantri Vayoshri Yojana you need 4 papers. You have 0.",
+      "api_headline_en": "To apply for Mukhyamantri Vayoshri Yojana you need 4 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-VAYO-AGE-IDENTITY": "NOT_STARTED",
+        "SLOT-VAYO-INCOME": "NOT_STARTED",
+        "SLOT-VAYO-DOMICILE": "NOT_STARTED",
+        "SLOT-VAYO-BANK": "NOT_STARTED",
+        "SLOT-VAYO-DISABILITY": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-VAYO-AGE-IDENTITY": "NOT_STARTED",
+        "SLOT-VAYO-INCOME": "NOT_STARTED",
+        "SLOT-VAYO-DOMICILE": "NOT_STARTED",
+        "SLOT-VAYO-BANK": "NOT_STARTED",
+        "SLOT-VAYO-DISABILITY": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-igndps-disability-pension",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-igndps-disability-pension",
+      "dom_scheme_id_badge": "scheme-igndps-disability-pension",
+      "scheme_id_match": true,
+      "api_applicable_m": 3,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 3 papers. You have 0.",
+      "api_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 3 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-IGNDPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNDPS-INCOME": "NOT_STARTED",
+        "SLOT-IGNDPS-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-IGNDPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNDPS-INCOME": "NOT_STARTED",
+        "SLOT-IGNDPS-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-ignwps-widow-pension",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-ignwps-widow-pension",
+      "dom_scheme_id_badge": "scheme-ignwps-widow-pension",
+      "scheme_id_match": true,
+      "api_applicable_m": 3,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 3 papers. You have 0.",
+      "api_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 3 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-IGNWPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNWPS-INCOME": "NOT_STARTED",
+        "SLOT-IGNWPS-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-IGNWPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNWPS-INCOME": "NOT_STARTED",
+        "SLOT-IGNWPS-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-ebc-tuition-waiver",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-ebc-tuition-waiver",
+      "dom_scheme_id_badge": "scheme-ebc-tuition-waiver",
+      "scheme_id_match": true,
+      "api_applicable_m": 4,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 4 papers. You have 0.",
+      "api_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 4 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-EBC-DOMICILE": "NOT_STARTED",
+        "SLOT-EBC-INCOME": "NOT_STARTED",
+        "SLOT-EBC-BANK": "NOT_STARTED",
+        "SLOT-EBC-RATION": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-EBC-DOMICILE": "NOT_STARTED",
+        "SLOT-EBC-INCOME": "NOT_STARTED",
+        "SLOT-EBC-BANK": "NOT_STARTED",
+        "SLOT-EBC-RATION": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "candidate-post-matric-obc",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "candidate-post-matric-obc",
+      "dom_scheme_id_badge": "candidate-post-matric-obc",
+      "scheme_id_match": true,
+      "api_applicable_m": 3,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Post-Matric Scholarship for OBC Students - Maharashtra you need 3 papers. You have 0.",
+      "api_headline_en": "To apply for Post-Matric Scholarship for OBC Students - Maharashtra you need 3 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-OBC-INCOME": "NOT_STARTED",
+        "SLOT-OBC-DOMICILE": "NOT_STARTED",
+        "SLOT-OBC-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-OBC-INCOME": "NOT_STARTED",
+        "SLOT-OBC-DOMICILE": "NOT_STARTED",
+        "SLOT-OBC-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-cmegp-self-employment",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-cmegp-self-employment",
+      "dom_scheme_id_badge": "scheme-cmegp-self-employment",
+      "scheme_id_match": true,
+      "api_applicable_m": 3,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 3 papers. You have 0.",
+      "api_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 3 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-CMEGP-IDENTITY": "NOT_STARTED",
+        "SLOT-CMEGP-DOMICILE": "NOT_STARTED",
+        "SLOT-CMEGP-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-CMEGP-IDENTITY": "NOT_STARTED",
+        "SLOT-CMEGP-DOMICILE": "NOT_STARTED",
+        "SLOT-CMEGP-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-annasaheb-patil-ir2",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-annasaheb-patil-ir2",
+      "dom_scheme_id_badge": "scheme-annasaheb-patil-ir2",
+      "scheme_id_match": true,
+      "api_applicable_m": 3,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 3 papers. You have 0.",
+      "api_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 3 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-AP-IDENTITY": "NOT_STARTED",
+        "SLOT-AP-DOMICILE": "NOT_STARTED",
+        "SLOT-AP-INCOME": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-AP-IDENTITY": "NOT_STARTED",
+        "SLOT-AP-DOMICILE": "NOT_STARTED",
+        "SLOT-AP-INCOME": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "scheme-ramai-awas-yojana",
+      "is_pilot_scheme": true,
+      "api_scheme_id": "scheme-ramai-awas-yojana",
+      "dom_scheme_id_badge": "scheme-ramai-awas-yojana",
+      "scheme_id_match": true,
+      "api_applicable_m": 4,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 0,
+      "dom_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 4 papers. You have 0.",
+      "api_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 4 papers. You have 0.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-RAMAI-IDENTITY": "NOT_STARTED",
+        "SLOT-RAMAI-DOMICILE": "NOT_STARTED",
+        "SLOT-RAMAI-INCOME": "NOT_STARTED",
+        "SLOT-RAMAI-BANK": "NOT_STARTED"
+      },
+      "dom_slots": {
+        "SLOT-RAMAI-IDENTITY": "NOT_STARTED",
+        "SLOT-RAMAI-DOMICILE": "NOT_STARTED",
+        "SLOT-RAMAI-INCOME": "NOT_STARTED",
+        "SLOT-RAMAI-BANK": "NOT_STARTED"
+      },
+      "slots_exact_match": true
+    },
+    {
+      "requested_scheme_id": "candidate-majhi-ladki-bahin",
+      "is_pilot_scheme": false,
+      "api_scheme_id": "candidate-majhi-ladki-bahin",
+      "dom_scheme_id_badge": "candidate-majhi-ladki-bahin",
+      "scheme_id_match": true,
+      "api_applicable_m": 0,
+      "api_satisfied_n": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 1,
+      "dom_headline_en": "Document requirements for Mukhyamantri Majhi Ladki Bahin Yojana (Candidate Scheme) are awaiting official confirmation.",
+      "api_headline_en": "Document requirements for Mukhyamantri Majhi Ladki Bahin Yojana (Candidate Scheme) are awaiting official confirmation.",
+      "headline_match": true,
+      "api_slots": {
+        "SLOT-UNCONFIRMED-candidate-majhi-ladki-bahin": "REQUIREMENT_UNCONFIRMED"
+      },
+      "dom_slots": {
+        "SLOT-UNCONFIRMED-candidate-majhi-ladki-bahin": "REQUIREMENT_UNCONFIRMED"
+      },
+      "slots_exact_match": true
+    }
+  ]
+}

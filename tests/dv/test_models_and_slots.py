@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 
+from scheme_navigator.domain.models import CitizenProfile
 from scheme_navigator.dv.models import (
     RequirementKind,
     RequirementTrustTier,
@@ -21,7 +22,9 @@ from scheme_navigator.dv.slots import (
     PILOT_SCHEME_SLOTS,
     TOP_5_DOCTYPES,
     evaluate_slots_for_citizen,
+    extract_slot_relevant_profile,
     get_scheme_slots,
+    map_persisted_doc_to_dv_record,
 )
 
 
@@ -149,3 +152,91 @@ def test_non_pilot_scheme_fallback_unconfirmed():
     assert eval_item.state == SlotState.REQUIREMENT_UNCONFIRMED
     assert eval_item.slot.trust_tier == RequirementTrustTier.UNKNOWN
     assert "aaplesarkar" in eval_item.slot.source_reference
+    assert "0 papers" not in summary.get_headline_text("Test Scheme", lang="en")
+    assert "awaiting official confirmation" in summary.get_headline_text("Test Scheme", lang="en").lower()
+    assert "पडताळणी प्रक्रियेत आहे" in summary.get_headline_text("चाचणी योजना", lang="mr")
+    assert "सत्यापन प्रक्रिया में है" in summary.get_headline_text("परीक्षण योजना", lang="hi")
+
+
+def test_map_persisted_doc_to_dv_record_deterministic_and_honest():
+    """S1.1 §4.2: Valid types map deterministically; unknown/uncertain/quality-failed never falsely satisfy slots."""
+    income_rec = {
+        "document_id": "doc_inc_1",
+        "document_type": "income_certificate",
+        "status": "active",
+        "version": 1,
+        "filename": "income.pdf",
+        "source_file_sha256": "abc123",
+        "extracted": {"document_type": "income_certificate", "annual_family_income": 85000, "confidence": 0.92},
+    }
+    mapped_inc = map_persisted_doc_to_dv_record(income_rec)
+    assert mapped_inc["doc_id"] == "doc_inc_1"
+    assert mapped_inc["doctype_id"] == "DOC-INCOME-CERT"
+    assert mapped_inc["mapping_status"] == "MAPPED"
+    assert mapped_inc["doc_status"] == "RECEIVED"
+
+    unknown_rec = {
+        "document_id": "doc_unk_1",
+        "document_type": "unknown",
+        "status": "active",
+        "extracted": {"document_type": "other"},
+    }
+    mapped_unk = map_persisted_doc_to_dv_record(unknown_rec)
+    assert mapped_unk["doctype_id"] is None
+    assert mapped_unk["mapping_status"] == "UNMAPPED_UNCERTAIN"
+    assert mapped_unk["doc_status"] == "UNSURE"
+
+    blurry_rec = {
+        "document_id": "doc_blur_1",
+        "document_type": "ration_card",
+        "status": "active",
+        "extracted": {"document_type": "ration_card", "processing_method": "QUALITY_FAILURE"},
+    }
+    mapped_blur = map_persisted_doc_to_dv_record(blurry_rec)
+    assert mapped_blur["doctype_id"] == "DOC-RATION-CARD"
+    assert mapped_blur["mapping_status"] == "QUALITY_NEEDS_FIXING"
+    assert mapped_blur["doc_status"] == "NEEDS_FIXING"
+
+    uncertain_rec = {
+        "document_id": "doc_ocr_1",
+        "document_type": "bank_passbook",
+        "status": "active",
+        "extracted": {"document_type": "bank_passbook", "ocr_uncertainty": True},
+    }
+    mapped_ocr = map_persisted_doc_to_dv_record(uncertain_rec)
+    assert mapped_ocr["doctype_id"] == "DOC-BANK-PASSBOOK"
+    assert mapped_ocr["doc_status"] == "UNSURE"
+
+
+def test_extract_slot_relevant_profile_preserves_none():
+    """S1.1 §4.1: Missing has_disability stays omitted/UNKNOWN and is never converted to False."""
+    p_none = CitizenProfile(age=68, district="Pune")
+    assert extract_slot_relevant_profile(p_none) == {}
+
+    p_true = CitizenProfile(age=68, district="Pune", has_disability=True)
+    assert extract_slot_relevant_profile(p_true) == {"is_divyang": True}
+
+    p_false = CitizenProfile(age=68, district="Pune", has_disability=False)
+    assert extract_slot_relevant_profile(p_false) == {"is_divyang": False}
+
+
+def test_quality_and_ocr_uncertain_docs_do_not_satisfy_slots():
+    """Documents with QUALITY_FAILURE or ocr_uncertainty stay pending and never count in satisfied N."""
+    scheme_id = "scheme-mukhyamantri-vayoshri"
+    docs = [
+        {"doc_id": "doc_q", "doctype_id": "DOC-BANK-PASSBOOK", "doc_status": "NEEDS_FIXING"},
+        {"doc_id": "doc_u", "doctype_id": "DOC-INCOME-CERT", "doc_status": "UNSURE"},
+    ]
+    summary = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": None}, uploaded_docs=docs)
+    assert summary.total_applicable_needs_m == 4
+    assert summary.satisfied_needs_n == 0
+    assert summary.unknown_conditional_count == 1
+
+    by_slot = {e.slot.slot_id: e for e in summary.evaluations}
+    assert by_slot["SLOT-VAYO-BANK"].state == SlotState.NEEDS_FIXING
+    assert by_slot["SLOT-VAYO-BANK"].pending_doc_id == "doc_q"
+    assert by_slot["SLOT-VAYO-INCOME"].state == SlotState.UNSURE
+    assert by_slot["SLOT-VAYO-INCOME"].pending_doc_id == "doc_u"
+    assert by_slot["SLOT-VAYO-DISABILITY"].is_applicable is None
+    assert by_slot["SLOT-VAYO-DISABILITY"].explanation_key == "slot.conditional_unknown"
+

@@ -1,8 +1,8 @@
 # Progress Tracker: Verified Catalogue v2 & Document Review Overhaul (PROGRESS.md)
-**Last Updated:** 2026-11-21T01:35:00+05:30  
-**Active Phase:** TRIMURTI v4 — The Final Project Completion Mission (MSN-FINAL-001)  
-**Branch:** `feat/catalogue-v2`  
-**Milestone Tags:** `rc4-accepted`, `sc-m0-accepted`, `sc-g1-accepted`, `sc-g2-accepted`, `project-final-accepted`
+**Last Updated:** 2026-11-29T17:02:00+05:30  
+**Active Phase:** MSN-DV-001 / S1.1 — Real Citizen Integration: Your Papers (`S1_1_ACCEPTED`)  
+**Branch:** `feat/dv-001`  
+**Milestone Tags:** `rc4-accepted`, `sc-m0-accepted`, `sc-g1-accepted`, `sc-g2-accepted`, `project-final-accepted`, `dv-baseline`
 
 ---
 
@@ -110,3 +110,10 @@
   - Authored comprehensive catalogue documentation: Universe Scope (`U-20261120`), Department Source Inventory (32 departments), Provenance Matrix, Lifecycle Register, Canonical Reconciliation, and Rule Completeness Register.
   - Test Suite: **621/621 Pytest tests passing**, **19/19 Playwright browser tests passing**, **12/12 canaries caught**.
   - Milestone Tag: `sc-m0-accepted`.
+
+- [x] **Phase 11: MSN-DV-001 S0, S1 & S1.1 Real Citizen Integration (`Your Papers`)** (Completed 2026-11-29)
+  - Reconciled local `828fec4` and `origin/feat/dv-001` (`852f374`) cleanly via merge commit `5315441`.
+  - Enforced session-authoritative profile & persisted SQLite `citizen_scheme_documents` mapping in `GET /dv/schemes/{scheme_id}/slots` (`src/scheme_navigator/dv/slots.py`, `src/scheme_navigator/api/main.py`).
+  - Integrated `/dv/schemes/{scheme_id}/papers` into Eligibility Results, Details Modal, `#view-prepare`, and `#view-documents` via `openYourPapers(schemeId)` per `docs/adr/dv-002-your-papers-route-and-spa-integration.md`.
+  - Refactored `static/dv_papers.html` and `static/dv_design_kit.js` to be 100% live API-driven with dynamic `N of M` / unconfirmed headlines, stale-request guards, trilingual in-place switching (`sn_language`), and Aaji ergonomic compliance.
+  - Verified `S1_1_ACCEPTED` in `scripts/dv_gates/s1_1_gate.py` (`50/50` DV unit/API/Playwright checks, `11/11` live API-UI parity, `139` symmetric `I18N_PAGE` keys, zero S2 features implemented).

@@ -586,6 +586,90 @@ PILOT_SCHEME_SLOTS: Dict[str, List[RequirementSlot]] = {
 }
 
 
+LEGACY_DOCTYPE_TO_DV: Dict[str, str] = {
+    "income_certificate": "DOC-INCOME-CERT",
+    "domicile_certificate": "DOC-DOMICILE-CERT",
+    "aadhaar_card": "DOC-AADHAAR-CARD",
+    "ration_card": "DOC-RATION-CARD",
+    "bank_passbook": "DOC-BANK-PASSBOOK",
+}
+
+
+def map_persisted_doc_to_dv_record(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Deterministically map a persisted citizen_scheme_documents row to the DV slot evaluator contract.
+
+    Never fabricates a DocTypeProfile ID from OCR predictions or fuzzy filename guesses.
+    If document_type is 'unknown', 'other', or unrecognized, doctype_id remains None and the
+    record is preserved with mapping_status='UNMAPPED_UNCERTAIN'.
+    """
+    doc_id = record.get("document_id") or record.get("doc_id")
+    status = str(record.get("status") or "").strip().lower()
+    ext = record.get("extracted") if isinstance(record.get("extracted"), dict) else {}
+    raw_doc_type = str(ext.get("document_type") or record.get("document_type") or "unknown").strip().lower()
+
+    explicit_dt = ext.get("doctype_id") or record.get("doctype_id")
+    if isinstance(explicit_dt, str) and explicit_dt in TOP_5_DOCTYPES:
+        mapped_dt: Optional[str] = explicit_dt
+    elif raw_doc_type in LEGACY_DOCTYPE_TO_DV:
+        mapped_dt = LEGACY_DOCTYPE_TO_DV[raw_doc_type]
+    else:
+        mapped_dt = None
+
+    processing_method = str(ext.get("processing_method") or "").strip().upper()
+    ocr_uncertainty = bool(ext.get("ocr_uncertainty", False))
+    confidence_val = ext.get("confidence")
+
+    if status and status != "active":
+        mapping_status = "INACTIVE"
+        doc_status = "NOT_ACTIVE"
+    elif mapped_dt is None:
+        mapping_status = "UNMAPPED_UNCERTAIN"
+        doc_status = "UNSURE"
+    elif processing_method == "QUALITY_FAILURE":
+        mapping_status = "QUALITY_NEEDS_FIXING"
+        doc_status = "NEEDS_FIXING"
+    elif ocr_uncertainty or (isinstance(confidence_val, (int, float)) and 0 < float(confidence_val) < 0.5):
+        mapping_status = "OCR_UNCERTAIN"
+        doc_status = "UNSURE"
+    else:
+        mapping_status = "MAPPED"
+        doc_status = "RECEIVED"
+
+    return {
+        "doc_id": doc_id,
+        "doctype_id": mapped_dt,
+        "document_type": raw_doc_type,
+        "mapping_status": mapping_status,
+        "doc_status": doc_status,
+        "version": record.get("version"),
+        "record_status": record.get("status"),
+        "source_file_sha256": record.get("source_file_sha256"),
+        "filename": record.get("filename"),
+        "ration_card_type": ext.get("ration_card_type") or ext.get("card_type"),
+        "annual_family_income": ext.get("annual_family_income"),
+    }
+
+
+def extract_slot_relevant_profile(citizen_profile: Any) -> Dict[str, Any]:
+    """Extract only confirmed slot-relevant fields from a CitizenProfile without inferring False from None."""
+    if citizen_profile is None:
+        return {}
+
+    def _get(field_name: str) -> Any:
+        if isinstance(citizen_profile, dict):
+            return citizen_profile.get(field_name)
+        return getattr(citizen_profile, field_name, None)
+
+    extracted: Dict[str, Any] = {}
+    has_disability = _get("has_disability")
+    disability_pct = _get("disability_percentage")
+    if has_disability is not None:
+        extracted["is_divyang"] = bool(has_disability)
+    elif disability_pct is not None:
+        extracted["is_divyang"] = float(disability_pct) > 0
+    return extracted
+
+
 def get_scheme_slots(scheme_id: str) -> List[RequirementSlot]:
     """Retrieve requirement slots for a scheme, or return honest unconfirmed fallback (§4.4)."""
     if scheme_id in PILOT_SCHEME_SLOTS:
@@ -612,6 +696,20 @@ def get_scheme_slots(scheme_id: str) -> List[RequirementSlot]:
     ]
 
 
+def _doc_matches_accepted_constraints(doc: Dict[str, Any], accepted: AcceptedDocType) -> bool:
+    """Check deterministic constraints only when the field is explicitly recorded on the document."""
+    constraints = accepted.constraints or {}
+    if not constraints:
+        return True
+    expected_card = constraints.get("card_type")
+    recorded_card = doc.get("ration_card_type") or doc.get("card_type")
+    if expected_card and recorded_card:
+        rec_upper = str(recorded_card).strip().upper()
+        if expected_card.upper() not in rec_upper:
+            return False
+    return True
+
+
 def evaluate_slots_for_citizen(
     scheme_id: str,
     citizen_profile: Optional[Dict[str, Any]] = None,
@@ -634,12 +732,12 @@ def evaluate_slots_for_citizen(
     unknown_conditional_count = 0
     unconfirmed_count = 0
 
-    # Index uploaded docs by doctype_id
-    uploaded_by_doctype: Dict[str, Dict[str, Any]] = {}
+    # Index uploaded docs by doctype_id (preserving all candidates per doctype_id)
+    docs_by_doctype: Dict[str, List[Dict[str, Any]]] = {}
     for doc in docs:
         dt = doc.get("doctype_id")
-        if dt:
-            uploaded_by_doctype[dt] = doc
+        if dt and doc.get("doc_status") != "NOT_ACTIVE":
+            docs_by_doctype.setdefault(dt, []).append(doc)
 
     for slot in slots:
         # Check if non-pilot unconfirmed slot
@@ -650,7 +748,7 @@ def evaluate_slots_for_citizen(
                     slot=slot,
                     state=SlotState.REQUIREMENT_UNCONFIRMED,
                     is_applicable=None,
-                    explanation_key="advisory.official_authority_reminder",
+                    explanation_key="slot.unconfirmed",
                 )
             )
             continue
@@ -661,17 +759,17 @@ def evaluate_slots_for_citizen(
             if not slot.applicability_condition:
                 is_applicable = None
             else:
-                # Simple condition check e.g. {"is_divyang": True}
+                # Three-valued condition check e.g. {"is_divyang": True}: missing or None stays UNKNOWN
                 is_met = True
                 has_unknown = False
                 for k, expected_v in slot.applicability_condition.items():
-                    if k not in profile:
+                    if k not in profile or profile[k] is None:
                         has_unknown = True
                         break
                     if profile[k] != expected_v:
                         is_met = False
                         break
-                
+
                 if has_unknown:
                     is_applicable = None
                 else:
@@ -684,6 +782,7 @@ def evaluate_slots_for_citizen(
                     slot=slot,
                     state=SlotState.NOT_STARTED,
                     is_applicable=None,
+                    explanation_key="slot.conditional_unknown",
                 )
             )
             continue
@@ -694,24 +793,42 @@ def evaluate_slots_for_citizen(
                     slot=slot,
                     state=SlotState.NOT_APPLICABLE,
                     is_applicable=False,
+                    explanation_key="slot.conditional_not_applicable",
                 )
             )
             continue
 
         # Slot is applicable -> increments denominator M
-        applicable_count += 1
+        if slot.kind != RequirementKind.OPTIONAL:
+            applicable_count += 1
 
-        # Check alternatives: does any uploaded doc satisfy one of the accepted doctypes?
+        # Check alternatives: does any valid uploaded doc satisfy one of the accepted doctypes?
         satisfied_doc = None
         satisfied_dt = None
+        needs_fixing_doc = None
+        unsure_doc = None
+
         for accepted in slot.accepted:
-            if accepted.doctype_id in uploaded_by_doctype:
-                satisfied_doc = uploaded_by_doctype[accepted.doctype_id]
-                satisfied_dt = accepted.doctype_id
+            candidates = docs_by_doctype.get(accepted.doctype_id, [])
+            for cand in candidates:
+                d_stat = cand.get("doc_status")
+                if d_stat in (None, "RECEIVED", "SATISFIED"):
+                    if _doc_matches_accepted_constraints(cand, accepted):
+                        satisfied_doc = cand
+                        satisfied_dt = accepted.doctype_id
+                        break
+                    elif unsure_doc is None:
+                        unsure_doc = cand
+                elif d_stat == "NEEDS_FIXING" and needs_fixing_doc is None:
+                    needs_fixing_doc = cand
+                elif d_stat == "UNSURE" and unsure_doc is None:
+                    unsure_doc = cand
+            if satisfied_doc:
                 break
 
         if satisfied_doc:
-            satisfied_count += 1
+            if slot.kind != RequirementKind.OPTIONAL:
+                satisfied_count += 1
             evaluations.append(
                 SlotEvaluation(
                     slot=slot,
@@ -722,12 +839,33 @@ def evaluate_slots_for_citizen(
                     explanation_key="ladder.received",
                 )
             )
+        elif needs_fixing_doc:
+            evaluations.append(
+                SlotEvaluation(
+                    slot=slot,
+                    state=SlotState.NEEDS_FIXING,
+                    is_applicable=True,
+                    pending_doc_id=needs_fixing_doc.get("doc_id"),
+                    explanation_key="slot.needs_fixing",
+                )
+            )
+        elif unsure_doc:
+            evaluations.append(
+                SlotEvaluation(
+                    slot=slot,
+                    state=SlotState.UNSURE,
+                    is_applicable=True,
+                    pending_doc_id=unsure_doc.get("doc_id"),
+                    explanation_key="slot.unsure_document",
+                )
+            )
         else:
             evaluations.append(
                 SlotEvaluation(
                     slot=slot,
                     state=SlotState.NOT_STARTED,
                     is_applicable=True,
+                    explanation_key="slot.not_started",
                 )
             )
 

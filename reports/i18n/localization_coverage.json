@@ -1,13 +1,13 @@
 {
-  "gate_timestamp": "2026-11-23T20:44:38.304685",
+  "gate_timestamp": "2026-11-29T17:08:34.709580",
   "mission_id": "MSN-I18N-001",
   "verdict": "LOCALIZATION_ACCEPTED",
   "key_symmetry": {
-    "total_keys": 138,
+    "total_keys": 139,
     "symmetric": true,
-    "en_keys": 138,
-    "mr_keys": 138,
-    "hi_keys": 138,
+    "en_keys": 139,
+    "mr_keys": 139,
+    "hi_keys": 139,
     "missing": {
       "en": [],
       "mr": [],
@@ -22,7 +22,7 @@
     "passed": true,
     "passed_tests": 10,
     "failed_tests": 0,
-    "duration_s": 34.65
+    "duration_s": 67.17
   },
   "supported_locales": [
     "en",

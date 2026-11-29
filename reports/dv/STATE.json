@@ -1,20 +1,31 @@
 {
   "mission_id": "MSN-DV-001",
+  "active_sub_mission": "MSN-DV-S1.1",
   "title": "Your Papers, Ready — Document Readiness Engine",
-  "current_slice": "S2",
-  "completed_slices": ["S0", "S1"],
-  "current_step": "slice_2_capture_secure_intake_persistence_and_deletion",
-  "last_green_commit": "3c97858",
+  "current_slice": "S1.1",
+  "completed_slices": ["S0", "S1", "S1.1"],
+  "current_step": "s1_1_real_citizen_integration_your_papers",
+  "classification": "S1_1_ACCEPTED",
+  "last_green_commit": "5315441",
+  "reconciled_merge_commit": "5315441ae9e8b189f070d8b0c713917a863dda7e",
+  "reconciled_remote_head": "852f374b5d19d4f0df8204d1ba7c563444878872",
   "baseline_commit": "6d4495d",
   "baseline_tag": "dv-baseline",
   "historical_tag": "project-final-accepted",
   "historical_commit": "7adb0f93074f4fc6e4cbc69c1ba172b0cb73eb04",
   "branch": "feat/dv-001",
-  "timestamp": "2026-11-22T18:35:00Z",
+  "timestamp": "2026-11-29T11:32:00Z",
   "open_adrs": [
-    "dv-001-pilot-scheme-selection-and-doctype-hierarchy"
+    "dv-001-pilot-scheme-selection-and-doctype-hierarchy",
+    "dv-002-your-papers-route-and-spa-integration"
   ],
   "blocked_items": [],
+  "known_pre_existing_findings": [
+    {
+      "test": "tests/test_playwright_backend_restart_persistence.py::test_browser_restart_durability_and_document_replacement",
+      "reason": "Commit 828fec4 (MSN-I18N-001) localized active badge to 'v2 (सक्रिय)' in Marathi while the pre-existing test asserts 'v2 (Active)'. Preserved untouched per Preservation Rules 5 and 6."
+    }
+  ],
   "laws_and_tripwires": {
     "L1": {"law": "Evidence before requirement", "tripwire": "test_no_unsourced_requirement_is_mandatory", "status": "PASSED"},
     "L2": {"law": "Dimensions never merge", "tripwire": "test_dimensions_never_merge_no_composite_score", "status": "PASSED"},
@@ -34,16 +45,22 @@
     "existing_pytest_passing": 682,
     "existing_playwright_passing": 94,
     "unique_browser_test_ids": 94,
+    "latest_full_pytest_total": 742,
+    "latest_full_pytest_passing": 741,
+    "latest_full_pytest_failing": 1,
     "dv_s0_tests_passing": 23,
-    "dv_s1_tests_passing": 11,
-    "total_dv_tests_passing": 34,
+    "dv_s1_models_tests_passing": 9,
+    "dv_s1_1_api_tests_passing": 6,
+    "dv_s1_1_j4_browser_tests_passing": 12,
+    "total_dv_tests_passing": 50,
+    "i18n_page_keys": 139,
     "pilot_schemes_configured": 10,
     "top_5_doctypes_configured": 5,
     "quarantined_fixtures": 2,
     "active_canonical_schemes": 87,
     "registry_total": 89,
     "candidate_universe_total": 142,
-    "citizen_copy_strings": 25,
+    "citizen_copy_strings": 31,
     "native_reviewed_ratio": 1.0
   }
 }

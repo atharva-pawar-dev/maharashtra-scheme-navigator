@@ -1,7 +1,7 @@
 # Honest Claims Register (CLAIMS.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-11-19T23:15:00+05:30  
-**Governing Standard:** Production Release Program v2.0 (Part E2, Appendix H4)  
+**Last Updated:** 2026-11-29T17:02:00+05:30  
+**Governing Standard:** Production Release Program v2.0 (Part E2, Appendix H4) & MSN-DV-001 Laws L1–L13  
 **Rule:** Outcome is computed, not asserted. Any claim without direct, reproducible primary-source evidence is refuted.
 
 ---
@@ -84,3 +84,13 @@
 | **CR-01** | "The application has passed 23/24 release gates and is production ready." | Mechanically derived state is `INTERNAL_DEMO_READY` (8 PASS, 11 PARTIAL, 5 BLOCKED). | **REFUTED** |
 | **CR-02** | "Local OCR pre-check guarantees 100% government application approval." | Local pre-checks only verify document readability and consistency; official departments make final eligibility determinations. | **REFUTED** |
 | **CR-03** | "The 24-hour document purge is a universal statutory deadline under the DPDP Act." | The DPDP Act is in staged commencement by MeitY; the 24-hr purge is a platform privacy ceiling under IT SPDI Rules 2011 and data minimization. | **REFUTED** |
+| **CR-04** | "Slice 2 camera capture, mobile upload, and auto-OCR are implemented in Your Papers (`dv_papers.html`)." | MSN-DV-S1.1 completed integration closure only; S2 capture/upload/OCR inside Your Papers has NOT started (`S2` intentionally deferred). | **REFUTED** |
+
+---
+
+## 5. MSN-DV-S1.1 Confirmed Claims
+
+| Claim ID | System Claim | Primary Evidence Reference | Status |
+| :---: | :--- | :--- | :---: |
+| **C-DV-01** | `GET /dv/schemes/{scheme_id}/slots` evaluates requirements from authoritative `sn_session` confirmed `CitizenProfile` and deterministically mapped persisted `citizen_scheme_documents` rows, returning `404` for unknown schemes and `REQUIREMENT_UNCONFIRMED` for non-pilot schemes. | `src/scheme_navigator/api/main.py`, `src/scheme_navigator/dv/slots.py`, `tests/dv/test_s1_1_slots_api.py` (6/6 passed) | **CONFIRMED** |
+| **C-DV-02** | `/dv/schemes/{scheme_id}/papers` (`static/dv_papers.html`) renders 100% dynamically from live `/dv/doctypes` and `/dv/schemes/{scheme_id}/slots` responses with stale-request guards, trilingual in-place switching (`sn_language`), and documented Eligibility Results navigation (`dv-002`). | `docs/adr/dv-002-your-papers-route-and-spa-integration.md`, `tests/dv/test_j4_checklist_logic.py` (12/12 passed), `reports/dv/s1_1_api_ui_parity.json` (11/11 exact parity), `reports/dv/gates/s1_1.json` (`S1_1_ACCEPTED`) | **CONFIRMED** |

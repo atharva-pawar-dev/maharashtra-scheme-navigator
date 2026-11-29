@@ -4,14 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your Papers, Ready | तुमची कागदपत्रे, तयार</title>
-  <link rel="stylesheet" href="dv_design_kit.css">
+  <link rel="stylesheet" href="/static/dv_design_kit.css">
   <style>
+    .dv-utility-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .dv-read-aloud-btn {
+      min-height: var(--dv-target-min);
+      min-width: var(--dv-target-min);
+      padding: 10px 14px;
+      font-weight: 600;
+      color: var(--dv-color-text);
+      background-color: var(--dv-color-surface);
+      border: 2px solid var(--dv-color-border);
+      border-radius: 8px;
+    }
     .dv-next-card {
       border: 3px solid var(--dv-color-primary);
       background-color: #F8FAFC;
       border-radius: 12px;
-      padding: 24px;
+      padding: 20px;
       margin-bottom: 24px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .dv-next-badge {
       display: inline-block;
@@ -29,21 +47,91 @@
       padding: 16px;
       margin-bottom: 16px;
       background-color: #FFFFFF;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .dv-slot-satisfied {
       border-color: #16A34A;
       background-color: #F0FDF4;
     }
+    .dv-slot-attention {
+      border-color: #D97706;
+      background-color: #FFFBEB;
+    }
+    .dv-slot-muted {
+      border-color: #CBD5E1;
+      background-color: #F8FAFC;
+    }
     .dv-slot-header {
       display: flex;
       justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dv-tag-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
       align-items: center;
-      margin-bottom: 8px;
+    }
+    .dv-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: var(--dv-font-min);
+      font-weight: 600;
+    }
+    .dv-tag-mandatory {
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #93C5FD;
+    }
+    .dv-tag-conditional {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+    }
+    .dv-tag-optional {
+      background-color: #F1F5F9;
+      color: #334155;
+      border: 1px solid #CBD5E1;
+    }
+    .dv-tag-satisfied {
+      background-color: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+    }
+    .dv-tag-pending {
+      background-color: #F1F5F9;
+      color: #1E293B;
+      border: 1px solid #94A3B8;
+    }
+    .dv-tag-unsure {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+    }
+    .dv-tag-fixing {
+      background-color: #FFEDD5;
+      color: #9A3412;
+      border: 1px solid #FDBA74;
+    }
+    .dv-tag-na {
+      background-color: #E2E8F0;
+      color: #334155;
+      border: 1px solid #94A3B8;
     }
     .dv-source-ref {
       font-size: var(--dv-font-min);
       color: var(--dv-color-text-muted);
-      margin-top: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #CBD5E1;
+      overflow-wrap: anywhere;
     }
     .dv-how-to-get-box {
       margin-top: 10px;
@@ -51,94 +139,181 @@
       background-color: #F1F5F9;
       border-radius: 6px;
       font-size: var(--dv-font-min);
+      overflow-wrap: anywhere;
     }
-    .dv-tag-mandatory {
+    .dv-trust-notice {
+      margin-top: 8px;
+      padding: 8px 12px;
       background-color: #EFF6FF;
-      color: #1D4ED8;
-      border: 1px solid #93C5FD;
-      padding: 2px 8px;
+      border-left: 4px solid #1D4ED8;
       border-radius: 4px;
       font-size: var(--dv-font-min);
-      font-weight: 600;
+      color: #1E3A8A;
     }
-    .dv-tag-satisfied {
-      background-color: #DCFCE7;
-      color: #15803D;
-      border: 1px solid #86EFAC;
-      padding: 2px 8px;
+    .dv-alt-list {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+    .dv-alt-list li {
+      margin-bottom: 6px;
+    }
+    .dv-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .dv-footer-nav .dv-btn {
+      flex: 1 1 200px;
+    }
+    .dv-scheme-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dv-scheme-id-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      background-color: #E2E8F0;
+      color: #0F172A;
+      padding: 3px 8px;
       border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+    .dv-select {
+      min-height: var(--dv-target-min);
       font-size: var(--dv-font-min);
-      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--dv-color-border);
+      background-color: #FFFFFF;
+      color: var(--dv-color-text);
+      width: 100%;
+      max-width: 100%;
+    }
+    .dv-quote-box {
+      margin-top: 6px;
+      padding: 8px 10px;
+      background-color: #F8FAFC;
+      border-left: 3px solid #64748B;
+      font-size: var(--dv-font-min);
     }
   </style>
 </head>
 <body>
   <div class="dv-container">
-    <!-- Top Utility Bar: Languages & Text Zoom -->
+    <!-- Assisted Mode Banner -->
+    <div id="dv-assisted-banner" class="dv-assisted-banner" style="display: none;" role="region" aria-label="Assisted Mode">
+      <span data-i18n-en="Helper mode is on: Large text and clear step-by-step explanations are active."
+            data-i18n-mr="मदत मोड सुरू आहे: मोठे अक्षर आणि सोपे मार्गदर्शन सक्रिय आहे."
+            data-i18n-hi="सहायता मोड चालू है: बड़े अक्षर और सरल मार्गदर्शन सक्रिय है।">
+        मदत मोड सुरू आहे: मोठे अक्षर आणि सोपे मार्गदर्शन सक्रिय आहे.
+      </span>
+    </div>
+
+    <!-- Top Utility Bar: Navigation, Languages, Text Zoom, Read Aloud -->
     <header class="dv-top-bar" role="banner">
+      <div class="dv-utility-group">
+        <a id="top-back-btn" href="/results" class="dv-btn"
+           data-i18n-en="← Back to Results"
+           data-i18n-mr="← निकालांकडे परत जा"
+           data-i18n-hi="← परिणाम पर वापस जाएं">
+          ← निकालांकडे परत जा
+        </a>
+      </div>
+
       <nav class="dv-lang-switcher" aria-label="Language Switcher">
         <button type="button" class="dv-btn dv-btn-lang" data-lang="en" aria-pressed="false">English</button>
         <button type="button" class="dv-btn dv-btn-lang active" data-lang="mr" aria-pressed="true">मराठी</button>
         <button type="button" class="dv-btn dv-btn-lang" data-lang="hi" aria-pressed="false">हिंदी</button>
       </nav>
 
-      <div class="dv-zoom-controls" aria-label="Text Size Controls">
-        <button type="button" class="dv-btn dv-btn-zoom active" data-zoom="1" aria-pressed="true" aria-label="Normal text">A</button>
-        <button type="button" class="dv-btn dv-btn-zoom" data-zoom="1.25" aria-pressed="false" aria-label="Large text">A+</button>
-        <button type="button" class="dv-btn dv-btn-zoom" data-zoom="1.5" aria-pressed="false" aria-label="Extra large text">A++</button>
-      </div>
+      <div class="dv-utility-group">
+        <div class="dv-zoom-controls" aria-label="Text Size Controls">
+          <button type="button" class="dv-btn dv-btn-zoom active" data-zoom="1" aria-pressed="true" aria-label="Normal text">A</button>
+          <button type="button" class="dv-btn dv-btn-zoom" data-zoom="1.25" aria-pressed="false" aria-label="Large text">A+</button>
+          <button type="button" class="dv-btn dv-btn-zoom" data-zoom="1.5" aria-pressed="false" aria-label="Extra large text">A++</button>
+        </div>
 
-      <button type="button" class="dv-read-aloud-btn" data-read-target="#papers-main" aria-label="Read page aloud">
-        🔊 <span data-i18n-en="Read Aloud" data-i18n-mr="मोठ्याने वाचा" data-i18n-hi="बोलकर सुनाएं">मोठ्याने वाचा</span>
-      </button>
+        <button type="button" class="dv-read-aloud-btn" data-read-target="#papers-main" aria-label="Read page aloud">
+          🔊 <span data-i18n-en="Read Aloud" data-i18n-mr="मोठ्याने वाचा" data-i18n-hi="बोलकर सुनाएं">मोठ्याने वाचा</span>
+        </button>
+
+        <button type="button" class="dv-btn" id="dv-toggle-assisted"
+                data-i18n-en="Someone is helping me"
+                data-i18n-mr="मला कोणीतरी मदत करत आहे"
+                data-i18n-hi="कोई मेरी मदद कर रहा है">
+          मला कोणीतरी मदत करत आहे
+        </button>
+      </div>
     </header>
 
     <main id="papers-main">
-      <!-- Headline: N of M needs covered (§4.3) -->
-      <section class="dv-card" style="border-left: 6px solid var(--dv-color-primary);" aria-labelledby="headline-title">
-        <h1 id="headline-title" style="margin-top: 0; font-size: var(--dv-font-heading);"
-            data-i18n-en="To apply for this scheme you need 4 papers. You have 0."
-            data-i18n-mr="या योजनेसाठी तुम्हाला ४ कागदपत्रे लागतील. तुमच्याकडे ० तयार आहेत."
-            data-i18n-hi="इस योजना के लिए आपको 4 कागज़ात चाहिए। आपके पास 0 तैयार हैं।">
-          या योजनेसाठी तुम्हाला ४ कागदपत्रे लागतील. तुमच्याकडे ० तयार आहेत.
+      <!-- Scheme Context Banner -->
+      <section id="scheme-context-card" class="dv-card" aria-labelledby="scheme-title">
+        <div class="dv-scheme-meta">
+          <span class="dv-scheme-id-pill" id="scheme-id-badge">-</span>
+          <span class="dv-tag dv-tag-pending" id="scheme-eligibility-badge" style="display: none;"></span>
+        </div>
+        <h1 id="scheme-title" style="margin: 0 0 6px 0; font-size: var(--dv-font-heading);">
+          योजनेचा तपशील लोड होत आहे...
         </h1>
-        <p style="margin-bottom: 0; color: var(--dv-color-text-muted);"
-           data-i18n-en="We check your papers step-by-step so you can apply with peace of mind."
-           data-i18n-mr="तुमचे कागदपत्र व्यवस्थित तयार व्हावेत म्हणून आम्ही टप्प्याटप्प्याने मदत करतो."
-           data-i18n-hi="हम आपके कागज़ात चरणबद्ध तरीके से तैयार करने में मदद करते हैं।">
+        <p id="scheme-dept" style="margin: 0; color: var(--dv-color-text-muted);"></p>
+        <div id="scheme-trust-banner" class="dv-trust-notice" style="display: none;"></div>
+
+        <!-- Optional in-session scheme switcher when citizen evaluated multiple schemes -->
+        <div id="session-scheme-switcher" style="display: none; margin-top: 14px;">
+          <label for="scheme-switch-select" id="scheme-switch-label" style="display: block; font-weight: 600; margin-bottom: 6px;"
+                 data-i18n-en="Switch between your evaluated schemes:"
+                 data-i18n-mr="तुमच्या इतर पात्र योजना पहा:"
+                 data-i18n-hi="अपनी अन्य जाँची गई योजनाओं पर जाएँ:">
+            तुमच्या इतर पात्र योजना पहा:
+          </label>
+          <select id="scheme-switch-select" class="dv-select"></select>
+        </div>
+      </section>
+
+      <!-- Dynamic Headline: N of M needs covered (§4.3) -->
+      <section class="dv-card" style="border-left: 6px solid var(--dv-color-primary);" aria-labelledby="headline-title">
+        <h2 id="headline-title" style="margin-top: 0; font-size: var(--dv-font-heading);">
+          कागदपत्रांची माहिती लोड होत आहे...
+        </h2>
+        <p id="headline-subtitle" style="margin-bottom: 0; color: var(--dv-color-text-muted);">
           तुमचे कागदपत्र व्यवस्थित तयार व्हावेत म्हणून आम्ही टप्प्याटप्प्याने मदत करतो.
         </p>
       </section>
 
-      <!-- Next Need Card (Annex C §C2) -->
-      <section id="next-need-section" class="dv-next-card" aria-labelledby="next-need-title">
-        <div class="dv-next-badge"
+      <!-- Existing Documents on File & Multi-purpose Coverage (§6.4) -->
+      <section id="existing-docs-section" class="dv-card" style="display: none;" aria-labelledby="existing-docs-title">
+        <h2 id="existing-docs-title" style="margin-top: 0; font-size: calc(var(--dv-font-heading) * 0.85);"
+            data-i18n-en="Papers already on file for this scheme"
+            data-i18n-mr="या योजनेसाठी आधीच नोंदवलेली कागदपत्रे"
+            data-i18n-hi="इस योजना के लिए पहले से दर्ज कागज़ात">
+          या योजनेसाठी आधीच नोंदवलेली कागदपत्रे
+        </h2>
+        <div id="existing-docs-list"></div>
+      </section>
+
+      <!-- Dynamic Next Need Card (Annex C §C2) -->
+      <section id="next-need-section" class="dv-next-card" aria-labelledby="next-need-title" style="display: none;">
+        <div class="dv-next-badge" id="next-need-badge"
              data-i18n-en="NEXT STEP"
              data-i18n-mr="पुढील पायरी"
              data-i18n-hi="अगला कदम">
           पुढील पायरी
         </div>
-        <h2 id="next-need-title" style="margin-top: 0;"
-            data-i18n-en="Next: Add Proof of Age & Identity"
-            data-i18n-mr="पुढे: वय व ओळख पुरावा जोडा"
-            data-i18n-hi="आगे: आयु एवं पहचान प्रमाण जोड़ें">
-          पुढे: वय व ओळख पुरावा जोडा
-        </h2>
-        <p data-i18n-en="Any one of these papers is accepted: Aadhaar Card or Domicile Certificate."
-           data-i18n-mr="यांपैकी कोणताही एक कागद चालेल: आधार कार्ड किंवा अधिवास दाखला."
-           data-i18n-hi="इनमें से कोई भी एक कागज़ चलेगा: आधार कार्ड या अधिवास प्रमाण-पत्र।">
-          यांपैकी कोणताही एक कागद चालेल: आधार कार्ड किंवा अधिवास दाखला.
-        </p>
+        <h2 id="next-need-title" style="margin-top: 0;"></h2>
+        <p id="next-need-alternatives"></p>
+        <p id="next-need-why" style="color: var(--dv-color-text-muted); margin-bottom: 8px;"></p>
+        <div id="next-need-source" class="dv-trust-notice" style="display: none;"></div>
+
         <div style="margin-top: 16px;">
-          <button type="button" class="dv-btn dv-btn-primary" id="add-paper-btn"
-                  data-i18n-en="Add this paper"
-                  data-i18n-mr="हा कागद जोडा"
-                  data-i18n-hi="यह कागज़ जोड़ें">
-            हा कागद जोडा
-          </button>
+          <a id="add-paper-btn" href="#" class="dv-btn dv-btn-primary"></a>
         </div>
-        <div style="margin-top: 12px; display: flex; gap: 8px;">
-          <button type="button" class="dv-btn" id="dont-have-btn" style="font-size: var(--dv-font-min);"
+        <div id="dont-have-row" style="margin-top: 12px; display: none; gap: 8px;">
+          <button type="button" class="dv-btn" id="dont-have-btn"
                   data-i18n-en="I don't have this paper"
                   data-i18n-mr="माझ्याकडे हा कागद नाही"
                   data-i18n-hi="मेरे पास यह कागज़ नहीं है">
@@ -146,148 +321,1047 @@
           </button>
         </div>
         <div id="how-to-get-card" class="dv-how-to-get-box" style="display: none;">
-          <strong data-i18n-en="How to get this:" data-i18n-mr="हा दाखला कसा मिळवायचा:" data-i18n-hi="यह प्रमाण-पत्र कैसे प्राप्त करें:">
+          <strong id="how-to-get-heading"
+                  data-i18n-en="How to get this:"
+                  data-i18n-mr="हा दाखला कसा मिळवायचा:"
+                  data-i18n-hi="यह प्रमाण-पत्र कैसे प्राप्त करें:">
             हा दाखला कसा मिळवायचा:
           </strong>
-          <p id="how-to-get-text" style="margin-top: 4px; margin-bottom: 0;"
-             data-i18n-en="Aaple Sarkar portal (aaplesarkar.mahaonline.gov.in) or nearest Setu Kendra. Fee: ₹33. Time: 15 days."
-             data-i18n-mr="आपले सरकार पोर्टल (aaplesarkar.mahaonline.gov.in) किंवा नजीकचे सेतू केंद्र. शुल्क: ₹३३. मुदत: १५ दिवस."
-             data-i18n-hi="आपले सरकार पोर्टल या नज़दीकी सेतु केंद्र। शुल्क: ₹33, समय: 15 दिन।">
-            आपले सरकार पोर्टल (aaplesarkar.mahaonline.gov.in) किंवा नजीकचे सेतू केंद्र. शुल्क: ₹३३. मुदत: १५ दिवस.
-          </p>
+          <div id="how-to-get-text" style="margin-top: 6px;"></div>
         </div>
       </section>
 
-      <!-- Remaining Needs List -->
-      <section class="dv-card" aria-labelledby="all-slots-title">
+      <!-- All Needs & Buckets -->
+      <section id="all-slots-section" class="dv-card" aria-labelledby="all-slots-title">
         <h2 id="all-slots-title" style="margin-top: 0; font-size: calc(var(--dv-font-heading) * 0.85);"
             data-i18n-en="All Papers Needed for this Scheme"
             data-i18n-mr="या योजनेसाठी लागणारी सर्व कागदपत्रे"
             data-i18n-hi="इस योजना के लिए आवश्यक सभी कागज़ात">
           या योजनेसाठी लागणारी सर्व कागदपत्रे
         </h2>
-        <div id="slots-container">
-          <!-- Slot 1 -->
-          <div class="dv-slot-item" id="slot-item-1">
-            <div class="dv-slot-header">
-              <strong data-i18n-en="1. Proof of Age & Identity" data-i18n-mr="१. वय व ओळख पुरावा" data-i18n-hi="1. आयु एवं पहचान प्रमाण">
-                १. वय व ओळख पुरावा
-              </strong>
-              <span class="dv-tag-mandatory" data-i18n-en="Required" data-i18n-mr="आवश्यक" data-i18n-hi="ज़रूरी">आवश्यक</span>
-            </div>
-            <div data-i18n-en="Accepted: Aadhaar Card or Domicile Certificate"
-                 data-i18n-mr="स्वीकारले जाणारे कागदपत्र: आधार कार्ड किंवा अधिवास दाखला"
-                 data-i18n-hi="स्वीकार्य दस्तावेज़: आधार कार्ड या अधिवास प्रमाण-पत्र">
-              स्वीकारले जाणारे कागदपत्र: आधार कार्ड किंवा अधिवास दाखला
-            </div>
-            <div class="dv-source-ref">
-              🏛️ <span data-i18n-en="Official Source: GR-SJD-2024-02-05" data-i18n-mr="अधिकृत शासन निर्णय: GR-SJD-2024-02-05" data-i18n-hi="सरकारी निर्णय: GR-SJD-2024-02-05">
-                अधिकृत शासन निर्णय: GR-SJD-2024-02-05
-              </span>
-            </div>
-          </div>
 
-          <!-- Slot 2 -->
-          <div class="dv-slot-item" id="slot-item-2">
-            <div class="dv-slot-header">
-              <strong data-i18n-en="2. Proof of Income" data-i18n-mr="२. उत्पन्न पुरावा" data-i18n-hi="2. आय प्रमाण">
-                २. उत्पन्न पुरावा
-              </strong>
-              <span class="dv-tag-mandatory" data-i18n-en="Required" data-i18n-mr="आवश्यक" data-i18n-hi="ज़रूरी">आवश्यक</span>
-            </div>
-            <div data-i18n-en="Accepted: Tahsildar Income Certificate (under ₹2 Lakh) or Yellow BPL Ration Card"
-                 data-i18n-mr="स्वीकारले जाणारे कागदपत्र: उत्पन्नाचा दाखला (२ लाखांच्या आत) किंवा पिवळे रेशन कार्ड"
-                 data-i18n-hi="स्वीकार्य दस्तावेज़: आय प्रमाण-पत्र (2 लाख के भीतर) या पीला राशन कार्ड">
-              स्वीकारले जाणारे कागदपत्र: उत्पन्नाचा दाखला (२ लाखांच्या आत) किंवा पिवळे रेशन कार्ड
-            </div>
-            <div class="dv-source-ref">
-              🏛️ <span data-i18n-en="Official Source: GR-SJD-2024-02-05" data-i18n-mr="अधिकृत शासन निर्णय: GR-SJD-2024-02-05" data-i18n-hi="सरकारी निर्णय: GR-SJD-2024-02-05">
-                अधिकृत शासन निर्णय: GR-SJD-2024-02-05
-              </span>
-            </div>
-          </div>
+        <!-- Applicable Slots -->
+        <div id="slots-container"></div>
 
-          <!-- Slot 3 -->
-          <div class="dv-slot-item" id="slot-item-3">
-            <div class="dv-slot-header">
-              <strong data-i18n-en="3. Proof of Residence" data-i18n-mr="३. रहिवासी पुरावा" data-i18n-hi="3. निवास प्रमाण">
-                ३. रहिवासी पुरावा
-              </strong>
-              <span class="dv-tag-mandatory" data-i18n-en="Required" data-i18n-mr="आवश्यक" data-i18n-hi="ज़रूरी">आवश्यक</span>
-            </div>
-            <div data-i18n-en="Accepted: Domicile Certificate or 15-year Ration Card"
-                 data-i18n-mr="स्वीकारले जाणारे कागदपत्र: अधिवास दाखला किंवा १५ वर्षांची शिधापत्रिका"
-                 data-i18n-hi="स्वीकार्य दस्तावेज़: अधिवास प्रमाण-पत्र या 15 वर्ष पुराना राशन कार्ड">
-              स्वीकारले जाणारे कागदपत्र: अधिवास दाखला किंवा १५ वर्षांची शिधापत्रिका
-            </div>
-            <div class="dv-source-ref">
-              🏛️ <span data-i18n-en="Official Source: GR-SJD-2024-02-05" data-i18n-mr="अधिकृत शासन निर्णय: GR-SJD-2024-02-05" data-i18n-hi="सरकारी निर्णय: GR-SJD-2024-02-05">
-                अधिकृत शासन निर्णय: GR-SJD-2024-02-05
-              </span>
-            </div>
-          </div>
-
-          <!-- Slot 4 -->
-          <div class="dv-slot-item" id="slot-item-4">
-            <div class="dv-slot-header">
-              <strong data-i18n-en="4. Bank Account Passbook" data-i18n-mr="४. बँक पासबुक" data-i18n-hi="4. बैंक पासबुक">
-                ४. बँक पासबुक
-              </strong>
-              <span class="dv-tag-mandatory" data-i18n-en="Required" data-i18n-mr="आवश्यक" data-i18n-hi="ज़रूरी">आवश्यक</span>
-            </div>
-            <div data-i18n-en="Accepted: Bank Passbook showing IFSC and Account Number"
-                 data-i18n-mr="स्वीकारले जाणारे कागदपत्र: बँक पासबुक किंवा रद्द केलेला धनादेश (IFSC सह)"
-                 data-i18n-hi="स्वीकार्य दस्तावेज़: बैंक पासबुक (IFSC एवं खाता संख्या सहित)">
-              स्वीकारले जाणारे कागदपत्र: बँक पासबुक किंवा रद्द केलेला धनादेश (IFSC सह)
-            </div>
-            <div class="dv-source-ref">
-              🏛️ <span data-i18n-en="Official Source: GR-SJD-2024-02-05" data-i18n-mr="अधिकृत शासन निर्णय: GR-SJD-2024-02-05" data-i18n-hi="सरकारी निर्णय: GR-SJD-2024-02-05">
-                अधिकृत शासन निर्णय: GR-SJD-2024-02-05
-              </span>
-            </div>
-          </div>
+        <!-- Unknown Conditional Slots Bucket (§4.3) -->
+        <div id="conditional-slots-box" class="dv-card dv-card-attention" style="display: none; margin-top: 16px; margin-bottom: 12px;">
+          <strong id="conditional-slots-heading"></strong>
+          <div id="conditional-slots-list" style="margin-top: 10px;"></div>
         </div>
 
-        <!-- Conditional slots reminder (§4.3) -->
-        <div id="conditional-slots-box" class="dv-card dv-card-attention" style="margin-top: 16px; margin-bottom: 0;">
-          <strong data-i18n-en="1 more paper may be needed depending on your answers:"
-                  data-i18n-mr="तुमच्या माहितीनुसार आणखी १ कागदपत्र लागू शकते:"
-                  data-i18n-hi="आपकी जानकारी के अनुसार 1 और कागज़ात लग सकता है:">
-            तुमच्या माहितीनुसार आणखी १ कागदपत्र लागू शकते:
-          </strong>
-          <p style="margin-top: 4px; margin-bottom: 0;"
-             data-i18n-en="Disability certificate is only required if you are applying for assistive physical devices."
-             data-i18n-mr="दिव्यांगत्व प्रमाणपत्र केवळ विशेष सहाय्यक उपकरणांसाठी अर्ज करत असल्यास आवश्यक आहे."
-             data-i18n-hi="दिव्यांगता प्रमाण-पत्र केवल सहायक उपकरणों के लिए आवेदन करने पर आवश्यक है।">
-            दिव्यांगत्व प्रमाणपत्र केवळ विशेष सहाय्यक उपकरणांसाठी अर्ज करत असल्यास आवश्यक आहे.
-          </p>
+        <!-- Not Applicable Slots Bucket -->
+        <div id="not-applicable-slots-box" class="dv-card dv-slot-muted" style="display: none; margin-top: 16px; margin-bottom: 12px;">
+          <strong id="not-applicable-slots-heading"></strong>
+          <div id="not-applicable-slots-list" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- Unconfirmed Requirements Bucket (Non-pilot schemes) -->
+        <div id="unconfirmed-slots-box" class="dv-card dv-card-attention" style="display: none; margin-top: 16px; margin-bottom: 0;">
+          <strong id="unconfirmed-slots-heading"></strong>
+          <div id="unconfirmed-slots-list" style="margin-top: 10px;"></div>
         </div>
       </section>
 
-      <!-- Honest Official Authority Reminder (Law L7) -->
-      <footer class="dv-card" style="border-style: dashed; margin-top: 24px;" aria-label="Official Authority Notice">
-        <p style="font-size: var(--dv-font-min); color: var(--dv-color-text-muted); margin: 0;"
+      <!-- Honest Official Authority Reminder & Navigation (Law L7) -->
+      <footer class="dv-card" style="border-style: dashed; margin-top: 24px;" aria-label="Official Authority Notice and Navigation">
+        <p id="official-authority-reminder" style="font-size: var(--dv-font-min); color: var(--dv-color-text-muted); margin: 0;"
            data-i18n-en="This is a helper check we did for you. The government office makes the final decision."
            data-i18n-mr="ही आम्ही केलेली पूर्वतयारी तपासणी आहे. अंतिम निर्णय संबंधित शासकीय कार्यालयच घेते."
            data-i18n-hi="यह आपकी सुविधा के लिए की गई पूर्व-जाँच है। अंतिम निर्णय सरकारी कार्यालय ही करता है।">
           ही आम्ही केलेली पूर्वतयारी तपासणी आहे. अंतिम निर्णय संबंधित शासकीय कार्यालयच घेते.
         </p>
+
+        <nav class="dv-footer-nav" aria-label="Next actions">
+          <a id="footer-results-link" href="/results" class="dv-btn"
+             data-i18n-en="← Eligibility Results"
+             data-i18n-mr="← पात्रता निकाल"
+             data-i18n-hi="← पात्रता परिणाम">
+            ← पात्रता निकाल
+          </a>
+          <a id="footer-docs-workspace-link" href="/explore" class="dv-btn"
+             data-i18n-en="Document Check Workspace"
+             data-i18n-mr="कागदपत्र तपासणी कार्यक्षेत्र"
+             data-i18n-hi="दस्तावेज़ जाँच कार्यक्षेत्र">
+            कागदपत्र तपासणी कार्यक्षेत्र
+          </a>
+          <a id="footer-roadmap-link" href="/explore" class="dv-btn"
+             data-i18n-en="Preparation Roadmap"
+             data-i18n-mr="पूर्वतयारी मार्गदर्शक"
+             data-i18n-hi="तैयारी रोडमैप">
+            पूर्वतयारी मार्गदर्शक
+          </a>
+          <a id="footer-portal-link" href="https://aaplesarkar.mahaonline.gov.in" target="_blank" rel="noopener noreferrer" class="dv-btn"
+             data-i18n-en="Official Portal ↗"
+             data-i18n-mr="अधिकृत पोर्टल ↗"
+             data-i18n-hi="आधिकारिक पोर्टल ↗">
+            अधिकृत पोर्टल ↗
+          </a>
+        </nav>
       </footer>
     </main>
   </div>
 
-  <script src="dv_design_kit.js"></script>
+  <script src="/static/dv_design_kit.js"></script>
   <script>
-    // Interaction logic for "I don't have this paper"
-    document.addEventListener('DOMContentLoaded', () => {
-      const dontHaveBtn = document.getElementById('dont-have-btn');
-      const howToGetCard = document.getElementById('how-to-get-card');
-      if (dontHaveBtn && howToGetCard) {
-        dontHaveBtn.addEventListener('click', () => {
-          howToGetCard.style.display = howToGetCard.style.display === 'none' ? 'block' : 'none';
-        });
+    (function () {
+      'use strict';
+
+      const LANG_KEY = 'sn_language';
+      const SESSION_KEY = 'scheme_nav_session';
+
+      let currentSchemeId = extractSchemeIdFromPath();
+      let currentLang = getActiveLanguage();
+      let latestSlotsData = null;
+      let latestDoctypesMap = {};
+      let lastErrorState = null; // null | 'NOT_FOUND' | 'LOAD_ERROR' | 'NO_SCHEME'
+
+      // Monotonic request sequence & AbortController guards (J4.11)
+      let activeSchemeSeq = 0;
+      let activeLangSeq = 0;
+      let activeAbortController = null;
+
+      const COPY = {
+        en: {
+          noSchemeTitle: 'No scheme selected',
+          noSchemeHeadline: 'Please choose a scheme from your eligibility results first.',
+          notFoundTitle: 'Scheme not found',
+          notFoundHeadline: 'We could not find this scheme in our official list.',
+          notFoundDesc: 'Please return to your eligibility results or explore schemes to pick a listed scheme.',
+          loadErrorHeadline: 'Could not load paper requirements right now.',
+          loadErrorDesc: 'Please try refreshing the page or return to your results.',
+          browseSchemesBtn: 'Browse Schemes →',
+          backToResultsBtn: '← Back to Eligibility Results',
+          deptPrefix: 'Department: ',
+          pilotTrustBanner: 'Requirements are cited from official government sources. Our team review is pending.',
+          unconfirmedTrustBanner: 'Official document list for this scheme is still awaiting confirmation.',
+          allCoveredHeadlineSuffix: 'All applicable papers for this step are received.',
+          nextPrefix: 'Next: ',
+          allCoveredTitle: 'All required papers for this stage are on file',
+          allCoveredWhy: 'We have received an accepted paper for every applicable need shown below. The government office still makes the final decision.',
+          continueRoadmapBtn: 'Continue to Preparation Guide →',
+          openWorkspaceBtn: 'Open Document Check Workspace →',
+          visitOfficialPortalBtn: 'Visit Official Portal ↗',
+          unconfirmedNextTitle: 'Official requirement list is awaiting confirmation',
+          unconfirmedNextWhy: 'We do not guess document requirements without an official source. Please confirm the required list on the official portal or at your nearest Setu Kendra.',
+          anyOneOf: 'Any one of these papers is accepted: ',
+          requiredPaper: 'Accepted paper: ',
+          orJoin: ' or ',
+          kindMandatory: 'Required',
+          kindConditional: 'Conditional',
+          kindOptional: 'Optional',
+          appTrue: 'Applies to you',
+          appUnknown: 'Depends on your details',
+          appFalse: 'Not needed for you',
+          appUnconfirmed: 'Awaiting confirmation',
+          stateLabels: {
+            NOT_STARTED: 'Not added yet',
+            CITIZEN_HAS_NONE: 'Citizen does not have paper',
+            RECEIVED: 'Received',
+            NEEDS_FIXING: 'Needs a clearer copy',
+            UNSURE: 'Needs confirmation',
+            SATISFIED: 'Received',
+            NOT_APPLICABLE: 'Not needed',
+            REQUIREMENT_UNCONFIRMED: 'Awaiting confirmation'
+          },
+          trustLabels: {
+            APPROVED: 'Reviewed by our team',
+            SOURCE_VERIFIED: 'Official source cited · Team review pending',
+            SECONDARY_ONLY: 'Secondary reference only',
+            UNDER_RESEARCH: 'Under research',
+            CONFLICTING: 'Conflicting sources · Team review pending',
+            UNKNOWN: 'Not confirmed yet'
+          },
+          explanations: {
+            'ladder.received': 'We received an accepted paper for this need.',
+            'slot.not_started': 'Please add one accepted paper for this step when you are ready.',
+            'slot.conditional_unknown': 'We are not sure yet if this paper is needed. Please confirm this detail in your profile.',
+            'slot.conditional_not_applicable': 'Based on your shared details, you do not need this paper.',
+            'slot.unsure_document': 'We kept your paper safely, but could not confirm its type or details yet.',
+            'slot.needs_fixing': 'This paper looks unclear. Please provide a clearer photo or copy in the document workspace.',
+            'slot.unconfirmed': 'Official document rules for this scheme are awaiting confirmation. Please check the official portal.'
+          },
+          sourcePrefix: 'Official Source',
+          origExcerptLabel: 'Original source excerpt',
+          evidenceHashLabel: 'Source hash',
+          validityKnown: 'Validity period: {m} months',
+          validityUnknown: 'Validity period: Follow certificate date or issuing office rule',
+          howToGetLabel: 'Where to get',
+          coveredByLabel: 'Covered by',
+          conditionalHeading: '{count} more paper(s) may be needed depending on your profile answers:',
+          notApplicableHeading: '{count} conditional paper(s) not needed for your profile:',
+          unconfirmedHeading: 'Official document checklist awaiting confirmation:',
+          existingDocCovered: 'Covers {count} needs ({slots}). No duplicate upload needed.',
+          existingDocUncertain: 'On file, but type or clarity could not be confirmed yet. Not counted toward covered needs.',
+          eligibilityLabels: {
+            eligible: 'Eligibility: Meets criteria',
+            meets_verified_criteria: 'Eligibility: Meets criteria',
+            partial: 'Eligibility: Partial match',
+            needs_information: 'Eligibility: More details needed',
+            needs_info: 'Eligibility: More details needed',
+            unknown: 'Eligibility: More details needed',
+            needs_review: 'Eligibility: Caseworker review',
+            caseworker_review: 'Eligibility: Caseworker review',
+            ineligible: 'Eligibility: Not eligible',
+            not_eligible: 'Eligibility: Not eligible'
+          }
+        },
+        mr: {
+          noSchemeTitle: 'कोणतीही योजना निवडलेली नाही',
+          noSchemeHeadline: 'कृपया प्रथम तुमच्या पात्रता निकालांमधून एक योजना निवडा.',
+          notFoundTitle: 'योजना आढळली नाही',
+          notFoundHeadline: 'ही योजना आमच्या अधिकृत यादीत आढळली नाही.',
+          notFoundDesc: 'कृपया पात्रता निकालांकडे परत जा किंवा योजना ग्रंथालयातून उपलब्ध योजना निवडा.',
+          loadErrorHeadline: 'सध्या कागदपत्रांची यादी लोड करता आली नाही.',
+          loadErrorDesc: 'कृपया पृष्ठ पुन्हा लोड करा किंवा पात्रता निकालांकडे परत जा.',
+          browseSchemesBtn: 'योजना पहा →',
+          backToResultsBtn: '← पात्रता निकालांकडे परत जा',
+          deptPrefix: 'विभाग: ',
+          pilotTrustBanner: 'ही कागदपत्रे अधिकृत शासन स्त्रोतांनुसार आहेत. आमच्या चमूची अंतिम तपासणी प्रलंबित आहे.',
+          unconfirmedTrustBanner: 'या योजनेसाठी अधिकृत कागदपत्रांची यादी पडताळणी प्रक्रियेत आहे.',
+          allCoveredHeadlineSuffix: 'या टप्प्यासाठी लागू असलेली सर्व कागदपत्रे मिळाली आहेत.',
+          nextPrefix: 'पुढे: ',
+          allCoveredTitle: 'या टप्प्यासाठी लागणारी सर्व कागदपत्रे नोंदवली आहेत',
+          allCoveredWhy: 'खालील प्रत्येक लागू गरजेसाठी स्वीकारलेले कागदपत्र मिळाले आहे. अंतिम निर्णय शासकीय कार्यालयच घेते.',
+          continueRoadmapBtn: 'पूर्वतयारी मार्गदर्शकाकडे जा →',
+          openWorkspaceBtn: 'कागदपत्र तपासणी कार्यक्षेत्र उघडा →',
+          visitOfficialPortalBtn: 'अधिकृत पोर्टल पहा ↗',
+          unconfirmedNextTitle: 'अधिकृत कागदपत्रांची यादी पडताळणी प्रक्रियेत आहे',
+          unconfirmedNextWhy: 'अधिकृत पुराव्याशिवाय आम्ही कोणतेही कागदपत्र अनिवार्य दाखवत नाही. कृपया अधिकृत पोर्टल किंवा नजीकच्या सेतू केंद्रात तपासा.',
+          anyOneOf: 'यांपैकी कोणताही एक कागद चालेल: ',
+          requiredPaper: 'स्वीकारलेले कागदपत्र: ',
+          orJoin: ' किंवा ',
+          kindMandatory: 'आवश्यक',
+          kindConditional: 'अटीनुसार',
+          kindOptional: 'ऐच्छिक',
+          appTrue: 'तुमच्यासाठी लागू',
+          appUnknown: 'तुमच्या माहितीवर अवलंबून',
+          appFalse: 'तुम्हाला आवश्यक नाही',
+          appUnconfirmed: 'पडताळणी प्रलंबित',
+          stateLabels: {
+            NOT_STARTED: 'अजून जोडलेले नाही',
+            CITIZEN_HAS_NONE: 'नागरिकाकडे उपलब्ध नाही',
+            RECEIVED: 'कागद मिळाला',
+            NEEDS_FIXING: 'अधिक स्पष्ट प्रत हवी',
+            UNSURE: 'खात्री प्रलंबित',
+            SATISFIED: 'कागद मिळाला',
+            NOT_APPLICABLE: 'लागू नाही',
+            REQUIREMENT_UNCONFIRMED: 'पडताळणी प्रलंबित'
+          },
+          trustLabels: {
+            APPROVED: 'आमच्या चमूने तपासले',
+            SOURCE_VERIFIED: 'अधिकृत संदर्भ · चमू तपासणी प्रलंबित',
+            SECONDARY_ONLY: 'केवळ दुय्यम संदर्भ',
+            UNDER_RESEARCH: 'संशोधन सुरू',
+            CONFLICTING: 'वेगवेगळे संदर्भ · तपासणी प्रलंबित',
+            UNKNOWN: 'अद्याप निश्चित नाही'
+          },
+          explanations: {
+            'ladder.received': 'या गरजेसाठी स्वीकारलेले कागदपत्र प्राप्त झाले आहे.',
+            'slot.not_started': 'या पायरीसाठी स्वीकारलेले एक कागदपत्र तयार झाल्यावर जोडा.',
+            'slot.conditional_unknown': 'हे कागदपत्र तुम्हाला लागेल की नाही हे तुमच्या उत्तरांवर अवलंबून आहे.',
+            'slot.conditional_not_applicable': 'तुम्ही दिलेल्या माहितीनुसार तुम्हाला हे कागदपत्र लागणार नाही.',
+            'slot.unsure_document': 'तुमचा कागद सुरक्षित ठेवला आहे, पण त्याचा प्रकार अद्याप स्पष्ट नाही.',
+            'slot.needs_fixing': 'हा कागद थोडा अस्पष्ट आहे. कृपया कागदपत्र कार्यक्षेत्रात अधिक स्पष्ट प्रत जोडा.',
+            'slot.unconfirmed': 'अधिकृत कागदपत्रांची यादी तपासणी प्रक्रियेत आहे. कृपया अधिकृत संकेतस्थळावर तपासा.'
+          },
+          sourcePrefix: 'अधिकृत संदर्भ',
+          origExcerptLabel: 'मूळ शासन संदर्भ उतारा',
+          evidenceHashLabel: 'स्रोत हॅश',
+          validityKnown: 'वैधता कालावधी: {m} महिने',
+          validityUnknown: 'वैधता कालावधी: दाखल्यावरील दिनांक किंवा कार्यालयाच्या नियमानुसार',
+          howToGetLabel: 'कसे मिळवायचे',
+          coveredByLabel: 'द्वारे पूर्ण',
+          conditionalHeading: 'तुमच्या माहितीनुसार आणखी {count} कागदपत्र लागू शकते:',
+          notApplicableHeading: 'तुमच्या माहितीप्रमाणे खालील {count} अटीनुसार कागदपत्रे लागणार नाहीत:',
+          unconfirmedHeading: 'अधिकृत कागदपत्रांची यादी पडताळणी प्रक्रियेत आहे:',
+          existingDocCovered: 'हा १ कागद {count} गरजा पूर्ण करतो ({slots}). पुन्हा प्रत जोडण्याची गरज नाही.',
+          existingDocUncertain: 'कागद नोंदवलेला आहे, पण प्रकार किंवा स्पष्टता अद्याप निश्चित नाही. मोजणीत धरलेला नाही.',
+          eligibilityLabels: {
+            eligible: 'पात्रता: निकष पूर्ण',
+            meets_verified_criteria: 'पात्रता: निकष पूर्ण',
+            partial: 'पात्रता: अंशतः पात्र',
+            needs_information: 'पात्रता: अधिक माहिती आवश्यक',
+            needs_info: 'पात्रता: अधिक माहिती आवश्यक',
+            unknown: 'पात्रता: अधिक माहिती आवश्यक',
+            needs_review: 'पात्रता: समीक्षक तपासणी',
+            caseworker_review: 'पात्रता: समीक्षक तपासणी',
+            ineligible: 'पात्रता: सध्या अपात्र',
+            not_eligible: 'पात्रता: सध्या अपात्र'
+          }
+        },
+        hi: {
+          noSchemeTitle: 'कोई योजना चयनित नहीं है',
+          noSchemeHeadline: 'कृपया पहले अपने पात्रता परिणामों में से एक योजना चुनें।',
+          notFoundTitle: 'योजना नहीं मिली',
+          notFoundHeadline: 'यह योजना हमारी आधिकारिक सूची में नहीं मिली।',
+          notFoundDesc: 'कृपया पात्रता परिणामों पर वापस जाएं या योजना पुस्तकालय से कोई योजना चुनें।',
+          loadErrorHeadline: 'अभी कागज़ात की सूची लोड नहीं हो सकी।',
+          loadErrorDesc: 'कृपया पृष्ठ पुनः लोड करें या परिणामों पर वापस जाएं।',
+          browseSchemesBtn: 'योजनाएं देखें →',
+          backToResultsBtn: '← पात्रता परिणाम पर वापस जाएं',
+          deptPrefix: 'विभाग: ',
+          pilotTrustBanner: 'ये कागज़ात आधिकारिक सरकारी स्रोतों से लिए गए हैं। हमारी टीम की समीक्षा लंबित है।',
+          unconfirmedTrustBanner: 'इस योजना के लिए आधिकारिक दस्तावेज़ सूची की जाँच जारी है।',
+          allCoveredHeadlineSuffix: 'इस चरण के लिए सभी आवश्यक कागज़ात प्राप्त हो गए हैं।',
+          nextPrefix: 'आगे: ',
+          allCoveredTitle: 'इस चरण के सभी आवश्यक कागज़ात दर्ज हैं',
+          allCoveredWhy: 'नीचे दी गई हर लागू आवश्यकता के लिए स्वीकार्य कागज़ प्राप्त हो गया है। अंतिम निर्णय सरकारी कार्यालय ही करता है।',
+          continueRoadmapBtn: 'तैयारी मार्गदर्शक पर जाएं →',
+          openWorkspaceBtn: 'दस्तावेज़ जाँच कार्यक्षेत्र खोलें →',
+          visitOfficialPortalBtn: 'आधिकारिक पोर्टल देखें ↗',
+          unconfirmedNextTitle: 'आधिकारिक दस्तावेज़ सूची की जाँच जारी है',
+          unconfirmedNextWhy: 'बिना आधिकारिक स्रोत के हम कोई दस्तावेज़ अनिवार्य नहीं दिखाते। कृपया आधिकारिक पोर्टल या नज़दीकी सेतु केंद्र पर जानकारी लें।',
+          anyOneOf: 'इनमें से कोई भी एक कागज़ चलेगा: ',
+          requiredPaper: 'स्वीकार्य कागज़: ',
+          orJoin: ' या ',
+          kindMandatory: 'ज़रूरी',
+          kindConditional: 'शर्त के अनुसार',
+          kindOptional: 'वैकल्पिक',
+          appTrue: 'आप पर लागू',
+          appUnknown: 'आपकी जानकारी पर निर्भर',
+          appFalse: 'आपके लिए आवश्यक नहीं',
+          appUnconfirmed: 'जाँच लंबित',
+          stateLabels: {
+            NOT_STARTED: 'अभी जोड़ा नहीं गया',
+            CITIZEN_HAS_NONE: 'नागरिक के पास उपलब्ध नहीं',
+            RECEIVED: 'कागज़ मिला',
+            NEEDS_FIXING: 'साफ़ प्रति आवश्यक',
+            UNSURE: 'पुष्टि लंबित',
+            SATISFIED: 'कागज़ मिला',
+            NOT_APPLICABLE: 'लागू नहीं',
+            REQUIREMENT_UNCONFIRMED: 'जाँच लंबित'
+          },
+          trustLabels: {
+            APPROVED: 'हमारी टीम ने देखा',
+            SOURCE_VERIFIED: 'आधिकारिक स्रोत · टीम समीक्षा लंबित',
+            SECONDARY_ONLY: 'केवल द्वितीयक संदर्भ',
+            UNDER_RESEARCH: 'शोध जारी',
+            CONFLICTING: 'भिन्न स्रोत · समीक्षा लंबित',
+            UNKNOWN: 'अभी निश्चित नहीं'
+          },
+          explanations: {
+            'ladder.received': 'इस आवश्यकता के लिए स्वीकार्य दस्तावेज़ प्राप्त हो गया है।',
+            'slot.not_started': 'इस चरण के लिए स्वीकार्य एक दस्तावेज़ तैयार होने पर जोड़ें।',
+            'slot.conditional_unknown': 'यह कागज़ आपको लगेगा या नहीं, यह आपके उत्तरों पर निर्भर है।',
+            'slot.conditional_not_applicable': 'आपकी दी गई जानकारी के अनुसार यह कागज़ आपको नहीं लगेगा।',
+            'slot.unsure_document': 'आपका कागज़ सुरक्षित है, लेकिन इसका प्रकार अभी स्पष्ट नहीं हो सका।',
+            'slot.needs_fixing': 'यह कागज़ साफ़ नहीं दिख रहा है। कृपया दस्तावेज़ कार्यक्षेत्र में साफ़ प्रति जोड़ें।',
+            'slot.unconfirmed': 'आधिकारिक दस्तावेज़ सूची की जाँच जारी है। कृपया आधिकारिक वेबसाइट देखें।'
+          },
+          sourcePrefix: 'आधिकारिक स्रोत',
+          origExcerptLabel: 'मूल सरकारी स्रोत उद्धरण',
+          evidenceHashLabel: 'स्रोत हैश',
+          validityKnown: 'वैधता अवधि: {m} महीने',
+          validityUnknown: 'वैधता अवधि: प्रमाण-पत्र तिथि या कार्यालय नियम के अनुसार',
+          howToGetLabel: 'कैसे प्राप्त करें',
+          coveredByLabel: 'द्वारा पूर्ण',
+          conditionalHeading: 'आपकी जानकारी के अनुसार {count} और कागज़ात लग सकता है:',
+          notApplicableHeading: 'आपकी जानकारी के अनुसार नीचे दिए {count} शर्त-आधारित कागज़ नहीं लगेंगे:',
+          unconfirmedHeading: 'आधिकारिक दस्तावेज़ सूची की जाँच जारी है:',
+          existingDocCovered: 'यह 1 कागज़ {count} आवश्यकताएँ पूरी करता है ({slots})। दोबारा जोड़ने की ज़रूरत नहीं है।',
+          existingDocUncertain: 'कागज़ दर्ज है, पर प्रकार या स्पष्टता अभी निश्चित नहीं है। गिनती में शामिल नहीं।',
+          eligibilityLabels: {
+            eligible: 'पात्रता: मानदंड पूर्ण',
+            meets_verified_criteria: 'पात्रता: मानदंड पूर्ण',
+            partial: 'पात्रता: आंशिक पात्र',
+            needs_information: 'पात्रता: अधिक जानकारी आवश्यक',
+            needs_info: 'पात्रता: अधिक जानकारी आवश्यक',
+            unknown: 'पात्रता: अधिक जानकारी आवश्यक',
+            needs_review: 'पात्रता: समीक्षक समीक्षा',
+            caseworker_review: 'पात्रता: समीक्षक समीक्षा',
+            ineligible: 'पात्रता: वर्तमान में अपात्र',
+            not_eligible: 'पात्रता: वर्तमान में अपात्र'
+          }
+        }
+      };
+
+      function extractSchemeIdFromPath() {
+        const m = window.location.pathname.match(/\/dv\/schemes\/([^/]+)\/papers/);
+        if (m && m[1]) {
+          try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+        }
+        return null;
       }
-    });
+
+      function getActiveLanguage() {
+        try {
+          const v = localStorage.getItem(LANG_KEY) || localStorage.getItem('dv_lang') || document.documentElement.getAttribute('lang') || 'mr';
+          return ['en', 'mr', 'hi'].includes(v) ? v : 'mr';
+        } catch (e) {
+          return 'mr';
+        }
+      }
+
+      function toLocalizedDigits(val, lang) {
+        if (val === null || val === undefined) return '-';
+        const s = String(val);
+        if (lang === 'en') return s;
+        const devDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+        return s.replace(/[0-9]/g, (d) => devDigits[Number(d)]);
+      }
+
+      function readSavedSpaSession() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          const base = raw ? JSON.parse(raw) : {};
+          const resRaw = sessionStorage.getItem('scheme_nav_results_session');
+          if (resRaw) {
+            const resParsed = JSON.parse(resRaw);
+            if (resParsed && typeof resParsed === 'object') {
+              return Object.assign({}, base, resParsed);
+            }
+          }
+          return base && typeof base === 'object' ? base : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncLanguageToSpaSession(lang) {
+        try {
+          const saved = readSavedSpaSession();
+          if (saved && typeof saved === 'object') {
+            saved.language = lang;
+            if (currentSchemeId) saved.selectedSchemeId = currentSchemeId;
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+          }
+        } catch (e) {}
+      }
+
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function pickLang(dict, lang, fallback = '') {
+        if (!dict || typeof dict !== 'object') return fallback;
+        return dict[lang] || dict.en || dict.mr || dict.hi || fallback;
+      }
+
+      function formatConstraintBadges(constraints, lang) {
+        if (!constraints || typeof constraints !== 'object') return '';
+        const parts = [];
+        if (constraints.max_annual_income !== undefined) {
+          const amt = toLocalizedDigits(constraints.max_annual_income, lang);
+          if (lang === 'mr') parts.push(`वार्षिक उत्पन्न मर्यादा: ₹${amt}`);
+          else if (lang === 'hi') parts.push(`वार्षिक आय सीमा: ₹${amt}`);
+          else parts.push(`Annual income limit: ₹${amt}`);
+        }
+        if (constraints.min_age !== undefined) {
+          const age = toLocalizedDigits(constraints.min_age, lang);
+          if (lang === 'mr') parts.push(`किमान वय: ${age} वर्षे`);
+          else if (lang === 'hi') parts.push(`न्यूनतम आयु: ${age} वर्ष`);
+          else parts.push(`Minimum age: ${age} years`);
+        }
+        if (constraints.card_type) {
+          const ct = String(constraints.card_type).toUpperCase();
+          if (lang === 'mr') parts.push(ct === 'YELLOW' ? 'पिवळे (BPL) रेशन कार्ड' : ct);
+          else if (lang === 'hi') parts.push(ct === 'YELLOW' ? 'पीला (BPL) राशन कार्ड' : ct);
+          else parts.push(ct === 'YELLOW' ? 'Yellow (BPL) card' : ct);
+        }
+        if (constraints.aadhaar_seeded) {
+          if (lang === 'mr') parts.push('आधार संलग्न खाते आवश्यक');
+          else if (lang === 'hi') parts.push('आधार से जुड़ा खाता आवश्यक');
+          else parts.push('Aadhaar-linked bank account');
+        }
+        return parts.length ? ` (${parts.join(', ')})` : '';
+      }
+
+      function getAcceptedNamesText(slot, lang) {
+        const t = COPY[lang] || COPY.mr;
+        const profiles = slot.accepted_doctype_profiles || [];
+        if (profiles.length > 0) {
+          return profiles
+            .map((p) => {
+              const base = pickLang(p.names, lang, p.doctype_id) + formatConstraintBadges(p.constraints, lang);
+              return p.notes ? `${base} [${p.notes}]` : base;
+            })
+            .join(t.orJoin);
+        }
+        const ids = slot.accepted_doctypes || [];
+        return ids
+          .map((id) => {
+            const prof = latestDoctypesMap[id];
+            return prof ? pickLang(prof.names, lang, id) : id;
+          })
+          .join(t.orJoin);
+      }
+
+      function renderSessionSchemeSwitcher(lang) {
+        const switcher = document.getElementById('session-scheme-switcher');
+        const select = document.getElementById('scheme-switch-select');
+        const eligBadge = document.getElementById('scheme-eligibility-badge');
+        const t = COPY[lang] || COPY.mr;
+        const spa = readSavedSpaSession();
+
+        // Show preserved eligibility status for current scheme if available
+        if (eligBadge) {
+          const resList = (spa && Array.isArray(spa.results)) ? spa.results : [];
+          const match = resList.find((r) => r.scheme_id === currentSchemeId);
+          if (match && match.status) {
+            const stKey = String(match.status).toLowerCase();
+            const label = t.eligibilityLabels[stKey] || `${match.status}`;
+            eligBadge.textContent = label;
+            eligBadge.style.display = 'inline-flex';
+          } else {
+            eligBadge.style.display = 'none';
+          }
+        }
+
+        if (!switcher || !select) return;
+        const results = (spa && Array.isArray(spa.results)) ? spa.results : [];
+        const candidates = results.filter((r) => {
+          const st = String(r.status || '').toLowerCase();
+          return st !== 'false' && st !== 'ineligible' && st !== 'not_eligible';
+        });
+        if (candidates.length > 1) {
+          switcher.style.display = 'block';
+          select.innerHTML = candidates
+            .map((r) => `<option value="${esc(r.scheme_id)}" ${r.scheme_id === currentSchemeId ? 'selected' : ''}>${esc(r.scheme_name || r.scheme_id)}</option>`)
+            .join('');
+        } else {
+          switcher.style.display = 'none';
+        }
+      }
+
+      function renderSlotCard(slot, lang, containerTag) {
+        const t = COPY[lang] || COPY.mr;
+        const card = document.createElement('div');
+        card.className = 'dv-slot-item';
+        card.setAttribute('data-slot-id', slot.slot_id);
+        card.setAttribute('data-slot-state', slot.state);
+        card.setAttribute('data-applicability', slot.applicability || 'UNKNOWN');
+
+        if (slot.state === 'SATISFIED') {
+          card.classList.add('dv-slot-satisfied');
+        } else if (slot.state === 'NEEDS_FIXING' || slot.state === 'UNSURE' || slot.state === 'REQUIREMENT_UNCONFIRMED') {
+          card.classList.add('dv-slot-attention');
+        } else if (slot.state === 'NOT_APPLICABLE') {
+          card.classList.add('dv-slot-muted');
+        }
+
+        const kindClass = slot.kind === 'CONDITIONAL'
+          ? 'dv-tag-conditional'
+          : (slot.kind === 'OPTIONAL' ? 'dv-tag-optional' : 'dv-tag-mandatory');
+        const kindLabel = slot.kind === 'CONDITIONAL'
+          ? t.kindConditional
+          : (slot.kind === 'OPTIONAL' ? t.kindOptional : t.kindMandatory);
+
+        let stateClass = 'dv-tag-pending';
+        if (slot.state === 'SATISFIED') stateClass = 'dv-tag-satisfied';
+        else if (slot.state === 'NEEDS_FIXING') stateClass = 'dv-tag-fixing';
+        else if (slot.state === 'UNSURE' || slot.state === 'REQUIREMENT_UNCONFIRMED') stateClass = 'dv-tag-unsure';
+        else if (slot.state === 'NOT_APPLICABLE') stateClass = 'dv-tag-na';
+
+        const stateText = t.stateLabels[slot.state] || slot.state;
+        const appLabel = slot.state === 'REQUIREMENT_UNCONFIRMED'
+          ? t.appUnconfirmed
+          : (slot.is_applicable === true ? t.appTrue : (slot.is_applicable === false ? t.appFalse : t.appUnknown));
+
+        const trustText = t.trustLabels[slot.trust_tier] || slot.trust_tier;
+        const explanationText = t.explanations[slot.explanation_key] || '';
+
+        const profiles = slot.accepted_doctype_profiles || [];
+        let acceptedHtml = '';
+        if (profiles.length > 0) {
+          const intro = profiles.length > 1 ? t.anyOneOf : t.requiredPaper;
+          const listItems = profiles
+            .map((p) => {
+              const dName = esc(pickLang(p.names, lang, p.doctype_id));
+              const dDesc = esc(pickLang(p.plain_description, lang, ''));
+              const dHow = esc(pickLang(p.where_to_get, lang, ''));
+              const cText = esc(formatConstraintBadges(p.constraints, lang));
+              const noteText = p.notes ? ` <em>(${esc(p.notes)})</em>` : '';
+              return `<li><strong>${dName}${cText}</strong>${noteText}${dDesc ? ` — ${dDesc}` : ''}${dHow ? `<div class="dv-how-to-get-box"><strong>${esc(t.howToGetLabel)}:</strong> ${dHow}</div>` : ''}</li>`;
+            })
+            .join('');
+          acceptedHtml = `<div style="margin-top: 8px;"><div><strong>${esc(intro)}</strong></div><ul class="dv-alt-list">${listItems}</ul></div>`;
+        } else if (slot.how_to_get) {
+          const howStr = pickLang(slot.how_to_get, lang, '');
+          if (howStr) {
+            acceptedHtml = `<div class="dv-how-to-get-box"><strong>${esc(t.howToGetLabel)}:</strong> ${esc(howStr)}</div>`;
+          }
+        }
+
+        let satisfiedHtml = '';
+        if (slot.state === 'SATISFIED' && slot.satisfied_by_document) {
+          const sDoc = slot.satisfied_by_document;
+          const sDocName = pickLang(sDoc.doctype_names, lang, sDoc.doctype_id || '');
+          satisfiedHtml = `<div class="dv-trust-notice" style="background:#DCFCE7; border-color:#15803D; color:#14532D;">✓ <strong>${esc(t.coveredByLabel)}:</strong> ${esc(sDocName)} (<code>${esc(sDoc.doc_id)}</code>)</div>`;
+        }
+
+        const validityPolicy = slot.validity_policy || {};
+        const validityText = validityPolicy.validity_months
+          ? t.validityKnown.replace('{m}', toLocalizedDigits(validityPolicy.validity_months, lang))
+          : t.validityUnknown;
+
+        const isUrl = typeof slot.source_reference === 'string' && slot.source_reference.startsWith('http');
+        const sourceRefHtml = isUrl
+          ? `<a href="${esc(slot.source_reference)}" target="_blank" rel="noopener noreferrer">${esc(slot.source_reference)} ↗</a>`
+          : `<span>${esc(slot.source_reference)}</span>`;
+
+        const quoteHtml = slot.source_quote
+          ? `<div class="dv-quote-box"><strong>${esc(t.origExcerptLabel)}:</strong> "${esc(slot.source_quote)}"</div>`
+          : '';
+        const hashHtml = slot.evidence_sha256
+          ? `<div><small>${esc(t.evidenceHashLabel)}: <code>${esc(slot.evidence_sha256)}</code></small></div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="dv-slot-header">
+            <strong style="font-size: calc(var(--dv-font-base) * 1.05);">${esc(pickLang(slot.need_label, lang, slot.slot_id))}</strong>
+            <div class="dv-tag-group">
+              <span class="dv-tag ${kindClass}">${esc(kindLabel)}</span>
+              <span class="dv-tag ${stateClass}">${esc(stateText)}</span>
+            </div>
+          </div>
+          <div style="font-size: var(--dv-font-min); color: var(--dv-color-text-muted); margin-bottom: 6px;">
+            <span>${esc(appLabel)}</span> · <span>${esc(trustText)}</span>
+          </div>
+          ${explanationText ? `<p style="margin: 6px 0;">${esc(explanationText)}</p>` : ''}
+          ${satisfiedHtml}
+          ${acceptedHtml}
+          <div class="dv-source-ref">
+            <div>🏛️ <strong>${esc(t.sourcePrefix)} (${esc(slot.source_type)}):</strong> ${sourceRefHtml}</div>
+            <div>📅 ${esc(validityText)}</div>
+            ${quoteHtml}
+            ${hashHtml}
+          </div>
+        `;
+        return card;
+      }
+
+      function renderErrorOrMissingState(mode, lang) {
+        const t = COPY[lang] || COPY.mr;
+        const schemeTitle = document.getElementById('scheme-title');
+        const schemeBadge = document.getElementById('scheme-id-badge');
+        const schemeDept = document.getElementById('scheme-dept');
+        const trustBanner = document.getElementById('scheme-trust-banner');
+        const headlineEl = document.getElementById('headline-title');
+        const subtitleEl = document.getElementById('headline-subtitle');
+        const nextSection = document.getElementById('next-need-section');
+        const slotsSection = document.getElementById('all-slots-section');
+        const existingSection = document.getElementById('existing-docs-section');
+
+        if (trustBanner) trustBanner.style.display = 'none';
+        if (existingSection) existingSection.style.display = 'none';
+        if (slotsSection) slotsSection.style.display = 'none';
+        if (schemeDept) schemeDept.textContent = '';
+
+        if (schemeBadge) schemeBadge.textContent = currentSchemeId || '-';
+        if (mode === 'NO_SCHEME') {
+          if (schemeTitle) schemeTitle.textContent = t.noSchemeTitle;
+          if (headlineEl) headlineEl.textContent = t.noSchemeHeadline;
+          if (subtitleEl) subtitleEl.textContent = t.notFoundDesc;
+        } else if (mode === 'NOT_FOUND') {
+          if (schemeTitle) schemeTitle.textContent = t.notFoundTitle;
+          if (headlineEl) headlineEl.textContent = t.notFoundHeadline;
+          if (subtitleEl) subtitleEl.textContent = t.notFoundDesc;
+        } else {
+          if (schemeTitle) schemeTitle.textContent = currentSchemeId || '-';
+          if (headlineEl) headlineEl.textContent = t.loadErrorHeadline;
+          if (subtitleEl) subtitleEl.textContent = t.loadErrorDesc;
+        }
+
+        if (nextSection) {
+          nextSection.style.display = 'block';
+          document.getElementById('next-need-title').textContent = mode === 'NOT_FOUND' ? t.notFoundTitle : t.noSchemeTitle;
+          document.getElementById('next-need-alternatives').textContent = mode === 'NOT_FOUND' ? t.notFoundDesc : t.loadErrorDesc;
+          document.getElementById('next-need-why').textContent = '';
+          document.getElementById('next-need-source').style.display = 'none';
+          document.getElementById('dont-have-row').style.display = 'none';
+          document.getElementById('how-to-get-card').style.display = 'none';
+          const cta = document.getElementById('add-paper-btn');
+          cta.textContent = t.backToResultsBtn;
+          cta.setAttribute('href', '/results');
+          cta.removeAttribute('target');
+          cta.removeAttribute('rel');
+        }
+      }
+
+      function renderData(data, lang) {
+        const t = COPY[lang] || COPY.mr;
+        const schemeTitle = document.getElementById('scheme-title');
+        const schemeBadge = document.getElementById('scheme-id-badge');
+        const schemeDept = document.getElementById('scheme-dept');
+        const trustBanner = document.getElementById('scheme-trust-banner');
+        const headlineEl = document.getElementById('headline-title');
+        const subtitleEl = document.getElementById('headline-subtitle');
+        const nextSection = document.getElementById('next-need-section');
+        const slotsSection = document.getElementById('all-slots-section');
+        const slotsContainer = document.getElementById('slots-container');
+        const condBox = document.getElementById('conditional-slots-box');
+        const condList = document.getElementById('conditional-slots-list');
+        const naBox = document.getElementById('not-applicable-slots-box');
+        const naList = document.getElementById('not-applicable-slots-list');
+        const unconfBox = document.getElementById('unconfirmed-slots-box');
+        const unconfList = document.getElementById('unconfirmed-slots-list');
+        const existingSection = document.getElementById('existing-docs-section');
+        const existingList = document.getElementById('existing-docs-list');
+
+        const sName = pickLang(data.scheme_names, lang, data.scheme_id);
+        if (schemeBadge) schemeBadge.textContent = data.scheme_id;
+        if (schemeTitle) schemeTitle.textContent = sName;
+        if (schemeDept) schemeDept.textContent = data.department ? `${t.deptPrefix}${data.department}` : '';
+
+        renderSessionSchemeSwitcher(lang);
+
+        if (trustBanner) {
+          trustBanner.style.display = 'block';
+          trustBanner.textContent = data.is_pilot_scheme ? t.pilotTrustBanner : t.unconfirmedTrustBanner;
+        }
+
+        // Dynamic Headline from API denominator
+        const m = data.total_applicable_needs_m || 0;
+        const n = data.satisfied_needs_n || 0;
+        const mStr = toLocalizedDigits(m, lang);
+        const nStr = toLocalizedDigits(n, lang);
+
+        if (headlineEl) {
+          if (data.unconfirmed_requirements_count > 0 && m === 0) {
+            headlineEl.textContent = lang === 'en'
+              ? (data.headline_en || `${sName} document requirements are awaiting confirmation.`)
+              : (lang === 'hi'
+                ? (data.headline_hi || `${sName} के लिए आधिकारिक दस्तावेज़ सूची सत्यापन प्रक्रिया में है।`)
+                : (data.headline_mr || `${sName} साठी अधिकृत कागदपत्रांची यादी पडताळणी प्रक्रियेत आहे.`));
+          } else {
+            if (lang === 'en') {
+              headlineEl.textContent = `To apply for ${sName} you need ${mStr} papers. You have ${nStr}.`;
+            } else if (lang === 'hi') {
+              headlineEl.textContent = `${sName} के लिए आपको ${mStr} कागज़ात चाहिए। आपके पास ${nStr} तैयार हैं।`;
+            } else {
+              headlineEl.textContent = `${sName} साठी तुम्हाला ${mStr} कागदपत्रे लागतील. तुमच्याकडे ${nStr} तयार आहेत.`;
+            }
+          }
+        }
+        if (subtitleEl) {
+          subtitleEl.textContent = data.is_all_covered
+            ? t.allCoveredHeadlineSuffix
+            : (lang === 'en'
+              ? 'We check your papers step-by-step so you can apply with peace of mind.'
+              : (lang === 'hi'
+                ? 'हम आपके कागज़ात चरणबद्ध तरीके से तैयार करने में मदद करते हैं।'
+                : 'तुमचे कागदपत्र व्यवस्थित तयार व्हावेत म्हणून आम्ही टप्प्याटप्प्याने मदत करतो.'));
+        }
+
+        // Existing persisted documents summary + multi-purpose visibility (§6.4)
+        const existingDocs = Array.isArray(data.existing_documents) ? data.existing_documents : [];
+        const slotsById = {};
+        (data.slots || []).forEach((sl) => { slotsById[sl.slot_id] = sl; });
+
+        if (existingSection && existingList) {
+          if (existingDocs.length > 0) {
+            existingSection.style.display = 'block';
+            existingList.innerHTML = existingDocs.map((doc) => {
+              const dTitle = doc.doctype_names
+                ? pickLang(doc.doctype_names, lang, doc.doctype_id)
+                : (doc.document_type || doc.doc_id);
+              const coveredIds = Array.isArray(doc.satisfied_slot_ids) ? doc.satisfied_slot_ids : [];
+              const coveredNames = coveredIds
+                .map((sid) => slotsById[sid] ? pickLang(slotsById[sid].need_label, lang, sid) : sid)
+                .join(', ');
+              let statusMsg = '';
+              let boxClass = 'dv-slot-item';
+              if (doc.mapping_status === 'MAPPED' && coveredIds.length > 1) {
+                boxClass += ' dv-slot-satisfied';
+                statusMsg = t.existingDocCovered
+                  .replace('{count}', toLocalizedDigits(coveredIds.length, lang))
+                  .replace('{slots}', coveredNames);
+              } else if (doc.mapping_status === 'MAPPED' && coveredIds.length === 1) {
+                boxClass += ' dv-slot-satisfied';
+                statusMsg = `${t.coveredByLabel}: ${coveredNames}`;
+              } else if (doc.mapping_status !== 'MAPPED') {
+                boxClass += ' dv-slot-attention';
+                statusMsg = t.existingDocUncertain;
+              }
+              return `
+                <div class="${boxClass}" data-existing-doc-id="${esc(doc.doc_id)}" style="margin-bottom: 10px;">
+                  <div><strong>📄 ${esc(dTitle)}</strong> <code>${esc(doc.doc_id)}</code></div>
+                  ${statusMsg ? `<div style="margin-top: 4px; font-size: var(--dv-font-min);">${esc(statusMsg)}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+          } else {
+            existingSection.style.display = 'none';
+            existingList.innerHTML = '';
+          }
+        }
+
+        // Partition slots into display buckets
+        const allSlots = Array.isArray(data.slots) ? data.slots : [];
+        const applicableSlots = allSlots.filter((s) => s.state !== 'REQUIREMENT_UNCONFIRMED' && s.is_applicable === true);
+        const unknownCondSlots = allSlots.filter((s) => s.state !== 'REQUIREMENT_UNCONFIRMED' && s.is_applicable === null);
+        const notApplicableSlots = allSlots.filter((s) => s.state !== 'REQUIREMENT_UNCONFIRMED' && s.is_applicable === false);
+        const unconfirmedSlots = allSlots.filter((s) => s.state === 'REQUIREMENT_UNCONFIRMED');
+
+        // Next Need Card (§6.2)
+        if (nextSection) {
+          nextSection.style.display = 'block';
+          const firstOutstanding = applicableSlots.find((s) => s.state !== 'SATISFIED');
+          const cta = document.getElementById('add-paper-btn');
+          const dontHaveRow = document.getElementById('dont-have-row');
+          const howCard = document.getElementById('how-to-get-card');
+          const howText = document.getElementById('how-to-get-text');
+          const nextSource = document.getElementById('next-need-source');
+
+          if (howCard) howCard.style.display = 'none';
+
+          if (firstOutstanding) {
+            document.getElementById('next-need-title').textContent = `${t.nextPrefix}${pickLang(firstOutstanding.need_label, lang, firstOutstanding.slot_id)}`;
+            const profiles = firstOutstanding.accepted_doctype_profiles || [];
+            const intro = profiles.length > 1 ? t.anyOneOf : t.requiredPaper;
+            document.getElementById('next-need-alternatives').textContent = intro + getAcceptedNamesText(firstOutstanding, lang);
+            document.getElementById('next-need-why').textContent = firstOutstanding.source_quote
+              ? `${t.origExcerptLabel}: "${firstOutstanding.source_quote}"`
+              : (t.explanations[firstOutstanding.explanation_key] || '');
+
+            if (nextSource) {
+              nextSource.style.display = 'block';
+              nextSource.textContent = `${t.sourcePrefix}: ${firstOutstanding.source_reference} · ${t.trustLabels[firstOutstanding.trust_tier] || firstOutstanding.trust_tier}`;
+            }
+
+            cta.textContent = t.openWorkspaceBtn;
+            cta.setAttribute('href', `/workspace/${encodeURIComponent(data.scheme_id)}/documents`);
+            cta.removeAttribute('target');
+            cta.removeAttribute('rel');
+
+            if (dontHaveRow) dontHaveRow.style.display = 'flex';
+            if (howText) {
+              if (profiles.length > 0) {
+                howText.innerHTML = profiles
+                  .map((p) => `<p style="margin: 4px 0;"><strong>${esc(pickLang(p.names, lang, p.doctype_id))}:</strong> ${esc(pickLang(p.where_to_get, lang, ''))}</p>`)
+                  .join('');
+              } else {
+                howText.textContent = pickLang(firstOutstanding.how_to_get, lang, '');
+              }
+            }
+          } else if (unconfirmedSlots.length > 0) {
+            document.getElementById('next-need-title').textContent = t.unconfirmedNextTitle;
+            document.getElementById('next-need-alternatives').textContent = t.unconfirmedNextWhy;
+            document.getElementById('next-need-why').textContent = '';
+            if (nextSource) {
+              nextSource.style.display = 'block';
+              nextSource.textContent = `${t.sourcePrefix}: ${data.official_portal_url}`;
+            }
+            if (dontHaveRow) dontHaveRow.style.display = 'none';
+            cta.textContent = t.visitOfficialPortalBtn;
+            cta.setAttribute('href', data.official_portal_url || 'https://aaplesarkar.mahaonline.gov.in');
+            cta.setAttribute('target', '_blank');
+            cta.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            document.getElementById('next-need-title').textContent = t.allCoveredTitle;
+            document.getElementById('next-need-alternatives').textContent = t.allCoveredWhy;
+            document.getElementById('next-need-why').textContent = '';
+            if (nextSource) nextSource.style.display = 'none';
+            if (dontHaveRow) dontHaveRow.style.display = 'none';
+            cta.textContent = t.continueRoadmapBtn;
+            cta.setAttribute('href', `/workspace/${encodeURIComponent(data.scheme_id)}`);
+            cta.removeAttribute('target');
+            cta.removeAttribute('rel');
+          }
+        }
+
+        // Render buckets
+        if (slotsSection) slotsSection.style.display = 'block';
+
+        if (slotsContainer) {
+          slotsContainer.innerHTML = '';
+          applicableSlots.forEach((slot) => {
+            slotsContainer.appendChild(renderSlotCard(slot, lang, 'applicable'));
+          });
+        }
+
+        if (condBox && condList) {
+          if (unknownCondSlots.length > 0) {
+            condBox.style.display = 'block';
+            document.getElementById('conditional-slots-heading').textContent = t.conditionalHeading.replace('{count}', toLocalizedDigits(unknownCondSlots.length, lang));
+            condList.innerHTML = '';
+            unknownCondSlots.forEach((slot) => condList.appendChild(renderSlotCard(slot, lang, 'unknown_conditional')));
+          } else {
+            condBox.style.display = 'none';
+            condList.innerHTML = '';
+          }
+        }
+
+        if (naBox && naList) {
+          if (notApplicableSlots.length > 0) {
+            naBox.style.display = 'block';
+            document.getElementById('not-applicable-slots-heading').textContent = t.notApplicableHeading.replace('{count}', toLocalizedDigits(notApplicableSlots.length, lang));
+            naList.innerHTML = '';
+            notApplicableSlots.forEach((slot) => naList.appendChild(renderSlotCard(slot, lang, 'not_applicable')));
+          } else {
+            naBox.style.display = 'none';
+            naList.innerHTML = '';
+          }
+        }
+
+        if (unconfBox && unconfList) {
+          if (unconfirmedSlots.length > 0) {
+            unconfBox.style.display = 'block';
+            document.getElementById('unconfirmed-slots-heading').textContent = t.unconfirmedHeading;
+            unconfList.innerHTML = '';
+            unconfirmedSlots.forEach((slot) => unconfList.appendChild(renderSlotCard(slot, lang, 'unconfirmed')));
+          } else {
+            unconfBox.style.display = 'none';
+            unconfList.innerHTML = '';
+          }
+        }
+
+        // Update footer links for this exact scheme
+        const docsLink = document.getElementById('footer-docs-workspace-link');
+        const roadmapLink = document.getElementById('footer-roadmap-link');
+        const portalLink = document.getElementById('footer-portal-link');
+        if (docsLink) docsLink.setAttribute('href', `/workspace/${encodeURIComponent(data.scheme_id)}/documents`);
+        if (roadmapLink) roadmapLink.setAttribute('href', `/workspace/${encodeURIComponent(data.scheme_id)}`);
+        if (portalLink && data.official_portal_url) {
+          portalLink.setAttribute('href', data.official_portal_url);
+        }
+      }
+
+      function rerenderCurrentState(lang) {
+        currentLang = lang;
+        if (lastErrorState) {
+          renderErrorOrMissingState(lastErrorState, lang);
+        } else if (latestSlotsData) {
+          renderData(latestSlotsData, lang);
+        }
+      }
+
+      async function loadPapersForScheme(schemeId, options = {}) {
+        const targetId = schemeId || currentSchemeId;
+        const mySchemeSeq = ++activeSchemeSeq;
+        const myLangSeq = options.langSeq || activeLangSeq;
+        const reqLang = options.lang || currentLang;
+
+        currentSchemeId = targetId;
+        if (options.updateUrl && targetId) {
+          const newUrl = `/dv/schemes/${encodeURIComponent(targetId)}/papers`;
+          if (window.location.pathname !== newUrl) {
+            window.history.pushState({ schemeId: targetId }, '', newUrl);
+          }
+        }
+        syncLanguageToSpaSession(reqLang);
+
+        if (!targetId) {
+          lastErrorState = 'NO_SCHEME';
+          renderErrorOrMissingState('NO_SCHEME', currentLang);
+          return;
+        }
+
+        if (activeAbortController) {
+          try { activeAbortController.abort(); } catch (e) {}
+        }
+        activeAbortController = new AbortController();
+        const signal = activeAbortController.signal;
+
+        try {
+          const dtPromise = Object.keys(latestDoctypesMap).length > 0
+            ? Promise.resolve(null)
+            : fetch('/dv/doctypes', { signal }).then((r) => r.ok ? r.json() : null).catch(() => null);
+
+          const slotsUrl = `/dv/schemes/${encodeURIComponent(targetId)}/slots?lang=${encodeURIComponent(reqLang)}`;
+          const [dtPayload, slotsResp] = await Promise.all([
+            dtPromise,
+            fetch(slotsUrl, { signal })
+          ]);
+
+          // Stale/overlapping response guard (J4.11)
+          if (mySchemeSeq !== activeSchemeSeq || myLangSeq !== activeLangSeq) {
+            return;
+          }
+
+          if (dtPayload && Array.isArray(dtPayload.doctypes)) {
+            const map = {};
+            dtPayload.doctypes.forEach((dt) => { map[dt.id] = dt; });
+            latestDoctypesMap = map;
+          }
+
+          if (slotsResp.status === 404) {
+            latestSlotsData = null;
+            lastErrorState = 'NOT_FOUND';
+            renderErrorOrMissingState('NOT_FOUND', currentLang);
+            return;
+          }
+          if (!slotsResp.ok) {
+            latestSlotsData = null;
+            lastErrorState = 'LOAD_ERROR';
+            renderErrorOrMissingState('LOAD_ERROR', currentLang);
+            return;
+          }
+
+          const slotsData = await slotsResp.json();
+          // Re-check after reading JSON stream
+          if (mySchemeSeq !== activeSchemeSeq || myLangSeq !== activeLangSeq) {
+            return;
+          }
+
+          lastErrorState = null;
+          latestSlotsData = slotsData;
+          currentSchemeId = slotsData.scheme_id || targetId;
+          syncLanguageToSpaSession(currentLang);
+          renderData(slotsData, currentLang);
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (mySchemeSeq !== activeSchemeSeq || myLangSeq !== activeLangSeq) return;
+          lastErrorState = 'LOAD_ERROR';
+          renderErrorOrMissingState('LOAD_ERROR', currentLang);
+        }
+      }
+
+      let initialized = false;
+
+      document.addEventListener('dv:languagechange', (e) => {
+        const newLang = (e.detail && e.detail.lang) || getActiveLanguage();
+        if (!['en', 'mr', 'hi'].includes(newLang)) return;
+        const myLangSeq = ++activeLangSeq;
+        currentLang = newLang;
+        syncLanguageToSpaSession(newLang);
+        rerenderCurrentState(newLang);
+        // Also refresh against server with monotonic lang sequence guard (J4.11)
+        if (initialized && currentSchemeId && !lastErrorState) {
+          loadPapersForScheme(currentSchemeId, { lang: newLang, langSeq: myLangSeq });
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        currentLang = getActiveLanguage();
+        initialized = true;
+
+        const dontHaveBtn = document.getElementById('dont-have-btn');
+        const howToGetCard = document.getElementById('how-to-get-card');
+        if (dontHaveBtn && howToGetCard) {
+          dontHaveBtn.addEventListener('click', () => {
+            howToGetCard.style.display = howToGetCard.style.display === 'none' ? 'block' : 'none';
+          });
+        }
+
+        const switcher = document.getElementById('scheme-switch-select');
+        if (switcher) {
+          switcher.addEventListener('change', (e) => {
+            const nextId = e.target.value;
+            if (nextId) {
+              loadPapersForScheme(nextId, { updateUrl: true });
+            }
+          });
+        }
+
+        window.addEventListener('popstate', () => {
+          const nextId = extractSchemeIdFromPath();
+          if (nextId && nextId !== currentSchemeId) {
+            loadPapersForScheme(nextId, { updateUrl: false });
+          }
+        });
+
+        loadPapersForScheme(currentSchemeId);
+      });
+
+      window.loadPapersForScheme = loadPapersForScheme;
+    })();
   </script>
 </body>
 </html>

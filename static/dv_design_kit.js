@@ -49,21 +49,24 @@
 
   // 2. Language Switcher
   function initLanguageSwitcher() {
-    const savedLang = localStorage.getItem(LANG_KEY) || localStorage.getItem(FALLBACK_LANG_KEY) || 'mr'; // Marathi by default per Aaji motto
+    let savedLang = localStorage.getItem(LANG_KEY) || localStorage.getItem(FALLBACK_LANG_KEY) || 'mr'; // Marathi by default per Aaji motto
+    if (!['en', 'mr', 'hi'].includes(savedLang)) savedLang = 'mr';
     setLanguage(savedLang);
 
     const langButtons = document.querySelectorAll('.dv-btn-lang');
     langButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const lang = btn.dataset.lang || 'mr';
+        const lang = ['en', 'mr', 'hi'].includes(btn.dataset.lang) ? btn.dataset.lang : 'mr';
+        try {
+          localStorage.setItem(LANG_KEY, lang);
+          localStorage.setItem(FALLBACK_LANG_KEY, lang);
+        } catch (e) {}
         setLanguage(lang);
-        localStorage.setItem(LANG_KEY, lang);
-        localStorage.setItem(FALLBACK_LANG_KEY, lang);
       });
     });
 
     window.addEventListener('storage', (e) => {
-      if ((e.key === LANG_KEY || e.key === FALLBACK_LANG_KEY) && e.newValue) {
+      if ((e.key === LANG_KEY || e.key === FALLBACK_LANG_KEY) && e.newValue && ['en', 'mr', 'hi'].includes(e.newValue)) {
         setLanguage(e.newValue);
       }
     });
@@ -98,6 +101,10 @@
         btn.setAttribute('aria-pressed', 'false');
       }
     });
+
+    try {
+      document.dispatchEvent(new CustomEvent('dv:languagechange', { detail: { lang } }));
+    } catch (e) {}
   }
 
   // 3. Web Speech API Read-Aloud
