@@ -1,8 +1,8 @@
 # Scheme Navigator — Enterprise Production Deployment Guide
 
-**Document Version:** 1.0.0 (Master Deployment Manual)  
-**Date:** November 12, 2026  
-**Target Territory:** Maharashtra, India  
+**Document Version:** 1.0.0 (Master Deployment Manual)
+**Date:** November 12, 2026
+**Target Territory:** Maharashtra, India
 
 ---
 
@@ -14,7 +14,7 @@ Scheme Navigator is designed to operate seamlessly across two distinct infrastru
 +----------------------------------------------------------------------------------------------------+
 |                                      TOPOLOGY COMPARISON                                           |
 +----------------------------------------------------------------------------------------------------+
-  
+
   [1. LOCAL DEVELOPMENT & SYNTHETIC DEMO]           [2. ENTERPRISE CLOUD PRODUCTION]
   - Host: Local developer workstation (Windows)     - Host: Linux VM / Kubernetes (AWS Mumbai / OCI)
   - Binding: 127.0.0.1:8000                         - Ingress: TLS 1.3 Reverse Proxy (Nginx / Cloudflare)
@@ -39,8 +39,8 @@ Scheme Navigator is designed to operate seamlessly across two distinct infrastru
 ## 3. Strict Network Exposure Conditions (`0.0.0.0`)
 
 > [!WARNING]
-> **MANDATORY SECURITY INVARIANT:**  
-> Binding directly to `0.0.0.0` is strictly forbidden in development or raw network environments.  
+> **MANDATORY SECURITY INVARIANT:**
+> Binding directly to `0.0.0.0` is strictly forbidden in development or raw network environments.
 > Scheme Navigator binds strictly to `127.0.0.1` by default.
 
 Network exposure (`0.0.0.0`) is **only** permitted when all of the following criteria are satisfied:
@@ -66,12 +66,12 @@ WORKERS=4
 DATABASE_URL=postgresql://scheme_user:SECURE_PG_PASSWORD@db-primary.internal:5432/scheme_navigator
 
 # Redis Distributed Cache & Rate Limiting
-REDIS_URL=rediss://:SECURE_REDIS_PASSWORD@redis-cluster.internal:6379/0
+REDIS_URL=rediss://:CHANGE_ME@REDIS_HOST:6379/0
 
 # Cryptographic Master Secrets (Must be 64-char hex strings generated via openssl rand -hex 32)
 # CRITICAL: If these contain defaults or placeholders, the application fails closed on startup.
-SESSION_SECRET=e7b4c9103847291a82f640192837465019283746501928374650192837465019
-CATALOGUE_RELEASE_SIGNING_KEY=a8f9c018273645e9102938475610293847561029384756102938475610293847
+SESSION_SECRET=REPLACE_WITH_OPENSSL_RAND_HEX_32
+CATALOGUE_RELEASE_SIGNING_KEY=REPLACE_WITH_OPENSSL_RAND_HEX_32
 
 # S3 Compatible Encrypted Document Storage
 S3_ENDPOINT_URL=https://s3.ap-south-1.amazonaws.com
