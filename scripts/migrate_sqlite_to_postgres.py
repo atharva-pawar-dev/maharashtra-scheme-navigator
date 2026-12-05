@@ -176,7 +176,106 @@ CREATE TABLE IF NOT EXISTS citizen_progress (
     dismissed_schemes_json JSONB NOT NULL DEFAULT '[]'::jsonb,
     updated_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS citizen_scheme_documents (
+    document_id VARCHAR(255) PRIMARY KEY,
+    session_id VARCHAR(255) NOT NULL,
+    scheme_id VARCHAR(255) NOT NULL,
+    document_type VARCHAR(128) NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    status VARCHAR(64) NOT NULL DEFAULT 'active',
+    source_file_sha256 VARCHAR(64) NOT NULL,
+    filename TEXT NOT NULL,
+    extracted_json TEXT NOT NULL DEFAULT '{}',
+    findings_json TEXT NOT NULL DEFAULT '[]',
+    superseded_by VARCHAR(255),
+    replacement_reason TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS citizen_scheme_audit_history (
+    audit_id VARCHAR(255) PRIMARY KEY,
+    session_id VARCHAR(255) NOT NULL,
+    scheme_id VARCHAR(255) NOT NULL,
+    readiness_percentage INTEGER NOT NULL DEFAULT 0,
+    audit_summary TEXT NOT NULL DEFAULT '',
+    report_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scheme_completeness_attestations (
+    attestation_id VARCHAR(255) PRIMARY KEY,
+    scheme_id VARCHAR(255) NOT NULL,
+    scheme_version VARCHAR(64) NOT NULL,
+    source_hashes_json TEXT NOT NULL,
+    rule_set_hash VARCHAR(64) NOT NULL,
+    exclusion_pass_reference TEXT NOT NULL,
+    document_requirement_graph_version VARCHAR(64) NOT NULL,
+    attested_by VARCHAR(255) NOT NULL,
+    reviewer_role VARCHAR(128) NOT NULL,
+    attested_at TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    mandatory_conditions_confirmed INTEGER NOT NULL,
+    exclusions_confirmed INTEGER NOT NULL,
+    alternative_tracks_confirmed INTEGER NOT NULL,
+    benefit_limitations_confirmed INTEGER NOT NULL,
+    explicit_limitations_json TEXT NOT NULL,
+    is_valid INTEGER NOT NULL,
+    is_fixture INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS scheme_rule_approvals (
+    approval_id VARCHAR(255) PRIMARY KEY,
+    scheme_id VARCHAR(255) NOT NULL,
+    rule_id VARCHAR(255) NOT NULL,
+    rule_version VARCHAR(64) NOT NULL,
+    stage VARCHAR(64) NOT NULL,
+    review_subtype VARCHAR(64) NOT NULL,
+    reviewer_id VARCHAR(255) NOT NULL,
+    reviewer_role VARCHAR(128) NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    status VARCHAR(64) NOT NULL,
+    source_hash VARCHAR(64) NOT NULL,
+    notes TEXT NOT NULL,
+    numeric_double_confirmed INTEGER NOT NULL
+);
 """
+
+
+_TABLE_ORDER = [
+    "schema_migrations",
+    "interview_sessions",
+    "document_reviews",
+    "document_review_events",
+    "source_snapshots",
+    "document_changes",
+    "review_queue",
+    "citizen_profiles",
+    "interview_runs",
+    "citizen_progress",
+    "citizen_scheme_documents",
+    "citizen_scheme_audit_history",
+    "scheme_completeness_attestations",
+    "scheme_rule_approvals",
+]
+
+_PK_COLUMNS: dict[str, tuple[str, ...]] = {
+    "schema_migrations": ("version",),
+    "interview_sessions": ("thread_id",),
+    "document_reviews": ("review_id",),
+    "document_review_events": ("event_id",),
+    "source_snapshots": ("snapshot_id",),
+    "document_changes": ("change_id",),
+    "review_queue": ("item_id",),
+    "citizen_profiles": ("session_id",),
+    "interview_runs": ("thread_id",),
+    "citizen_progress": ("session_id",),
+    "citizen_scheme_documents": ("document_id",),
+    "citizen_scheme_audit_history": ("audit_id",),
+    "scheme_completeness_attestations": ("attestation_id",),
+    "scheme_rule_approvals": ("approval_id",),
+}
 
 
 def extract_sqlite_data(sqlite_path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -211,9 +310,66 @@ def generate_migration_summary(sqlite_dir: Path) -> dict[str, Any]:
     return summary
 
 
+def migrate_sqlite_to_postgres(
+    sqlite_dir: Path,
+    postgres_url: str,
+    *,
+    rollback: bool = False,
+) -> dict[str, Any]:
+    """Execute forward SQLite -> PostgreSQL schema+data migration or rollback."""
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+    from scheme_navigator.core.db import (
+        POSTGRES_ROLLBACK_DDL,
+        PostgresConnectionAdapter,
+        ensure_postgres_schema,
+    )
+
+    if rollback:
+        with PostgresConnectionAdapter(postgres_url) as conn:
+            for stmt in POSTGRES_ROLLBACK_DDL.split(";"):
+                clean = stmt.strip()
+                if clean:
+                    conn.execute(clean)
+        return {"status": "rolled_back"}
+
+    ensure_postgres_schema(postgres_url, force=True)
+
+    db_files = sorted(list(sqlite_dir.glob("*.sqlite3")) + list(sqlite_dir.glob("*.db")))
+    combined: dict[str, list[dict[str, Any]]] = {tbl: [] for tbl in _TABLE_ORDER}
+    for db_file in db_files:
+        for tbl_name, rows in extract_sqlite_data(db_file).items():
+            if tbl_name in combined:
+                combined[tbl_name].extend(rows)
+
+    migrated_counts: dict[str, int] = {}
+    with PostgresConnectionAdapter(postgres_url) as conn:
+        for tbl_name in _TABLE_ORDER:
+            rows = combined.get(tbl_name, [])
+            if not rows:
+                migrated_counts[tbl_name] = 0
+                continue
+            pks = _PK_COLUMNS[tbl_name]
+            count = 0
+            for row in rows:
+                cols = list(row.keys())
+                placeholders = ", ".join("?" for _ in cols)
+                non_pk = [c for c in cols if c not in pks]
+                if non_pk and tbl_name != "citizen_scheme_audit_history":
+                    set_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk)
+                    conflict = f"ON CONFLICT ({', '.join(pks)}) DO UPDATE SET {set_clause}"
+                else:
+                    conflict = f"ON CONFLICT ({', '.join(pks)}) DO NOTHING"
+                sql = f"INSERT INTO {tbl_name} ({', '.join(cols)}) VALUES ({placeholders}) {conflict}"
+                conn.execute(sql, tuple(row[c] for c in cols))
+                count += 1
+            migrated_counts[tbl_name] = count
+    return {"status": "migrated", "migrated_rows": migrated_counts}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Scheme Navigator SQLite to PostgreSQL Migration")
     parser.add_argument("--dry-run", action="store_true", help="Print schema DDL and summary without connecting to DB")
+    parser.add_argument("--rollback", action="store_true", help="Drop PostgreSQL tables cleanly (rollback migration)")
     parser.add_argument("--sqlite-dir", type=Path, default=REPO_ROOT / "data", help="Directory of SQLite databases")
     parser.add_argument("--postgres-url", type=str, default=os.getenv("DATABASE_URL"), help="PostgreSQL connection URL")
     parser.add_argument("--output-ddl", type=Path, help="Write PostgreSQL DDL to file")
@@ -229,7 +385,7 @@ def main():
 
     if args.dry_run or not args.postgres_url:
         print("\n=== POSTGRESQL PRODUCTION DDL PREVIEW ===")
-        print(POSTGRES_SCHEMA_DDL[:500] + "\n... [DDL continues for 10 tables, indices, and constraints] ...\n")
+        print(POSTGRES_SCHEMA_DDL[:500] + "\n... [DDL continues for canonical tables, indices, and constraints] ...\n")
         print("=== SQLITE DATA SUMMARY ===")
         print(json.dumps(summary, indent=2))
         if not args.postgres_url:
@@ -239,16 +395,10 @@ def main():
             )
         return
 
-    # If live postgres connection is provided
     logger.info("Connecting to PostgreSQL at: %s", args.postgres_url.split("@")[-1])
     try:
-        import psycopg2
-        conn = psycopg2.connect(args.postgres_url)
-        cur = conn.cursor()
-        cur.execute(POSTGRES_SCHEMA_DDL)
-        conn.commit()
-        logger.info("PostgreSQL schema successfully applied.")
-        conn.close()
+        result = migrate_sqlite_to_postgres(args.sqlite_dir, args.postgres_url, rollback=args.rollback)
+        logger.info("PostgreSQL operation result: %s", json.dumps(result))
     except Exception as exc:
         logger.error("PostgreSQL migration failed: %s", exc)
         sys.exit(1)

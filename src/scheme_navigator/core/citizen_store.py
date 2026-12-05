@@ -10,6 +10,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from scheme_navigator.core.db import (
+    PostgresConnectionAdapter,
+    ensure_postgres_schema,
+    resolve_database_target,
+)
 from scheme_navigator.core.migrations import CITIZEN_PROFILE_MIGRATIONS, apply_migrations
 from scheme_navigator.domain.models import CitizenProfile
 
@@ -17,18 +22,36 @@ logger = logging.getLogger("scheme_navigator.citizen_store")
 
 
 class CitizenProfileStore:
-    def __init__(self, db_path: Path | str | None = None) -> None:
-        if db_path:
-            self._db_path = Path(db_path).resolve()
+    def __init__(
+        self,
+        db_path: Path | str | None = None,
+        *,
+        database_url: str | None = None,
+    ) -> None:
+        default_path = Path(__file__).resolve().parents[3] / "data" / "citizen_profiles.sqlite3"
+        self._is_postgres, target = resolve_database_target(
+            db_path=db_path,
+            database_url=database_url,
+            default_sqlite_path=default_path,
+        )
+        if self._is_postgres:
+            self._pg_dsn = target
+            self._db_path = default_path
         else:
-            self._db_path = Path(__file__).resolve().parents[3] / "data" / "citizen_profiles.sqlite3"
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._pg_dsn = ""
+            self._db_path = Path(target)
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._ensure_schema()
 
     def _ensure_schema(self) -> None:
-        apply_migrations(self._db_path, CITIZEN_PROFILE_MIGRATIONS)
+        if self._is_postgres:
+            ensure_postgres_schema(self._pg_dsn)
+        else:
+            apply_migrations(self._db_path, CITIZEN_PROFILE_MIGRATIONS)
 
-    def _conn(self) -> sqlite3.Connection:
+    def _conn(self) -> sqlite3.Connection | PostgresConnectionAdapter:
+        if self._is_postgres:
+            return PostgresConnectionAdapter(self._pg_dsn, timeout=15.0)
         conn = sqlite3.connect(str(self._db_path), timeout=15.0)
         conn.execute("PRAGMA foreign_keys = ON")
         conn.row_factory = sqlite3.Row

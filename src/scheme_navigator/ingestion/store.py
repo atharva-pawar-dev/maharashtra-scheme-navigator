@@ -7,6 +7,11 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scheme_navigator.core.db import (
+    PostgresConnectionAdapter,
+    ensure_postgres_schema,
+    resolve_database_target,
+)
 from scheme_navigator.ingestion.models import (
     DocumentChangeEvent,
     IngestedSnapshot,
@@ -17,23 +22,38 @@ from scheme_navigator.ingestion.models import (
 
 
 class IngestionStore:
-    """Persistent SQLite store for official source snapshots, document change detection, and human-review queues."""
+    """Persistent SQLite or PostgreSQL store for official source snapshots, change detection, and review queues."""
 
-    def __init__(self, db_path: str | Path | None = None):
+    def __init__(self, db_path: str | Path | None = None, *, database_url: str | None = None):
         configured_path = db_path or os.getenv(
             "INGESTION_DB_PATH", "data/ingestion.sqlite3"
         )
-        self.db_path = Path(configured_path).expanduser().resolve()
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._is_postgres, target = resolve_database_target(
+            db_path=db_path,
+            database_url=database_url,
+            default_sqlite_path=configured_path,
+        )
+        if self._is_postgres:
+            self._pg_dsn = target
+            self.db_path = Path(configured_path).expanduser().resolve()
+        else:
+            self._pg_dsn = ""
+            self.db_path = Path(target)
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> sqlite3.Connection | PostgresConnectionAdapter:
+        if self._is_postgres:
+            return PostgresConnectionAdapter(self._pg_dsn, timeout=15.0)
         connection = sqlite3.connect(self.db_path, timeout=15.0)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def _initialize(self) -> None:
+        if self._is_postgres:
+            ensure_postgres_schema(self._pg_dsn)
+            return
         with self._connect() as connection:
             connection.execute(
                 """

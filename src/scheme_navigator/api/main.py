@@ -2025,23 +2025,32 @@ def health_check() -> dict:
 @app.get("/readyz", tags=["monitoring"])
 def readiness_check(response: Response) -> dict:
     """Readiness probe checking catalogue, storage, and persistence readiness."""
-    schemes_count = len(catalog.all()) or len(canonical_catalog.all())
+    from scheme_navigator.core.db import check_database_health
     from scheme_navigator.security.storage import get_storage_service
+
+    schemes_count = len(catalog.all()) or len(canonical_catalog.all())
     storage = get_storage_service()
     storage_ok = storage is not None
+    db_health = check_database_health(settings.database_url)
+    db_ok = bool(db_health.get("healthy"))
 
-    is_ready = schemes_count > 0 and storage_ok
+    is_ready = schemes_count > 0 and storage_ok and db_ok
     if not is_ready:
         response.status_code = 503
 
-    return {
+    payload = {
         "status": "ready" if is_ready else "degraded",
         "schemes_loaded": schemes_count,
         "storage_ready": storage_ok,
+        "database_ready": db_ok,
+        "database_backend": db_health.get("backend"),
         "environment": settings.app_env,
         "demo_fixtures_enabled": settings.demo_fixtures_enabled,
         "data_retention_hours": settings.data_retention_hours,
     }
+    if db_health.get("error"):
+        payload["database_error"] = "database_unreachable"
+    return payload
 
 
 class AdminProvisionRequest(BaseModel):

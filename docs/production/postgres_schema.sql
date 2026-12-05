@@ -153,3 +153,189 @@ CREATE TABLE IF NOT EXISTS citizen_progress (
     dismissed_schemes_json JSONB NOT NULL DEFAULT '[]'::jsonb,
     updated_at TIMESTAMPTZ NOT NULL
 );
+
+-- 6. Runtime Operational Tables & Immutability Guards (Phase 4 Closure)
+CREATE TABLE IF NOT EXISTS source_snapshots (
+    snapshot_id VARCHAR(255) PRIMARY KEY,
+    source_url TEXT NOT NULL,
+    final_url TEXT NOT NULL,
+    source_kind VARCHAR(64) NOT NULL,
+    sha256 VARCHAR(64) NOT NULL,
+    byte_size BIGINT NOT NULL,
+    retrieved_at TEXT NOT NULL,
+    publication_date TEXT,
+    official_reference TEXT,
+    title TEXT NOT NULL,
+    extracted_text TEXT NOT NULL,
+    is_aggregator INTEGER NOT NULL DEFAULT 0,
+    etag TEXT,
+    last_modified TEXT,
+    notes TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_pg_snapshots_url ON source_snapshots(source_url);
+
+CREATE TABLE IF NOT EXISTS document_changes (
+    change_id VARCHAR(255) PRIMARY KEY,
+    source_url TEXT NOT NULL,
+    previous_sha256 VARCHAR(64) NOT NULL,
+    new_sha256 VARCHAR(64) NOT NULL,
+    detected_at TEXT NOT NULL,
+    previous_snapshot_id VARCHAR(255) NOT NULL,
+    new_snapshot_id VARCHAR(255) NOT NULL,
+    change_type VARCHAR(64) NOT NULL,
+    summary TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pg_changes_url ON document_changes(source_url);
+
+CREATE TABLE IF NOT EXISTS review_queue (
+    item_id VARCHAR(255) PRIMARY KEY,
+    source_url TEXT NOT NULL,
+    source_title TEXT NOT NULL,
+    source_kind VARCHAR(64) NOT NULL,
+    sha256 VARCHAR(64) NOT NULL,
+    retrieved_at TEXT NOT NULL,
+    review_status VARCHAR(64) NOT NULL,
+    extracted_data_json TEXT NOT NULL DEFAULT '{}',
+    reviewer_id VARCHAR(255),
+    review_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pg_review_status ON review_queue(review_status);
+
+CREATE TABLE IF NOT EXISTS citizen_scheme_documents (
+    document_id VARCHAR(255) PRIMARY KEY,
+    session_id VARCHAR(255) NOT NULL,
+    scheme_id VARCHAR(255) NOT NULL,
+    document_type VARCHAR(128) NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    status VARCHAR(64) NOT NULL DEFAULT 'active',
+    source_file_sha256 VARCHAR(64) NOT NULL,
+    filename TEXT NOT NULL,
+    extracted_json TEXT NOT NULL DEFAULT '{}',
+    findings_json TEXT NOT NULL DEFAULT '[]',
+    superseded_by VARCHAR(255),
+    replacement_reason TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pg_scheme_docs_session_scheme ON citizen_scheme_documents(session_id, scheme_id, status);
+
+CREATE TABLE IF NOT EXISTS citizen_scheme_audit_history (
+    audit_id VARCHAR(255) PRIMARY KEY,
+    session_id VARCHAR(255) NOT NULL,
+    scheme_id VARCHAR(255) NOT NULL,
+    readiness_percentage INTEGER NOT NULL DEFAULT 0,
+    audit_summary TEXT NOT NULL DEFAULT '',
+    report_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pg_audit_history_session_scheme ON citizen_scheme_audit_history(session_id, scheme_id);
+
+CREATE TABLE IF NOT EXISTS scheme_completeness_attestations (
+    attestation_id VARCHAR(255) PRIMARY KEY,
+    scheme_id VARCHAR(255) NOT NULL,
+    scheme_version VARCHAR(64) NOT NULL,
+    source_hashes_json TEXT NOT NULL,
+    rule_set_hash VARCHAR(64) NOT NULL,
+    exclusion_pass_reference TEXT NOT NULL,
+    document_requirement_graph_version VARCHAR(64) NOT NULL,
+    attested_by VARCHAR(255) NOT NULL,
+    reviewer_role VARCHAR(128) NOT NULL,
+    attested_at TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    mandatory_conditions_confirmed INTEGER NOT NULL,
+    exclusions_confirmed INTEGER NOT NULL,
+    alternative_tracks_confirmed INTEGER NOT NULL,
+    benefit_limitations_confirmed INTEGER NOT NULL,
+    explicit_limitations_json TEXT NOT NULL,
+    is_valid INTEGER NOT NULL,
+    is_fixture INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_pg_attestations_scheme_hash ON scheme_completeness_attestations(scheme_id, rule_set_hash, is_valid);
+
+CREATE TABLE IF NOT EXISTS scheme_rule_approvals (
+    approval_id VARCHAR(255) PRIMARY KEY,
+    scheme_id VARCHAR(255) NOT NULL,
+    rule_id VARCHAR(255) NOT NULL,
+    rule_version VARCHAR(64) NOT NULL,
+    stage VARCHAR(64) NOT NULL,
+    review_subtype VARCHAR(64) NOT NULL,
+    reviewer_id VARCHAR(255) NOT NULL,
+    reviewer_role VARCHAR(128) NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    status VARCHAR(64) NOT NULL,
+    source_hash VARCHAR(64) NOT NULL,
+    notes TEXT NOT NULL,
+    numeric_double_confirmed INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pg_rule_approvals_scheme ON scheme_rule_approvals(scheme_id, rule_id);
+
+CREATE TABLE IF NOT EXISTS interview_checkpoints (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    parent_checkpoint_id TEXT,
+    type TEXT NOT NULL,
+    checkpoint_b64 TEXT NOT NULL,
+    metadata_b64 TEXT NOT NULL,
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id)
+);
+
+CREATE TABLE IF NOT EXISTS interview_checkpoint_blobs (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL,
+    version TEXT NOT NULL,
+    type TEXT NOT NULL,
+    blob_b64 TEXT NOT NULL,
+    PRIMARY KEY (thread_id, checkpoint_ns, channel, version)
+);
+
+CREATE TABLE IF NOT EXISTS interview_checkpoint_writes (
+    thread_id TEXT NOT NULL,
+    checkpoint_ns TEXT NOT NULL DEFAULT '',
+    checkpoint_id TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    type TEXT NOT NULL,
+    value_b64 TEXT NOT NULL,
+    PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id, task_id, idx)
+);
+
+-- 7. Immutability Triggers (Legal/Audit Protection)
+CREATE OR REPLACE FUNCTION fn_guard_citizen_scheme_documents_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.source_file_sha256 IS DISTINCT FROM NEW.source_file_sha256
+       OR OLD.extracted_json IS DISTINCT FROM NEW.extracted_json
+       OR OLD.findings_json IS DISTINCT FROM NEW.findings_json
+       OR OLD.filename IS DISTINCT FROM NEW.filename
+       OR OLD.version IS DISTINCT FROM NEW.version
+       OR OLD.created_at IS DISTINCT FROM NEW.created_at THEN
+        RAISE EXCEPTION 'Illegal modification: document audit content, hashes, version, and created_at are immutable';
+    END IF;
+    IF OLD.status = 'superseded' AND NEW.status IS DISTINCT FROM 'superseded' THEN
+        RAISE EXCEPTION 'Illegal modification: superseded audit document record cannot be reactivated';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_guard_citizen_scheme_documents_update ON citizen_scheme_documents;
+CREATE TRIGGER trg_guard_citizen_scheme_documents_update
+BEFORE UPDATE ON citizen_scheme_documents
+FOR EACH ROW EXECUTE FUNCTION fn_guard_citizen_scheme_documents_update();
+
+CREATE OR REPLACE FUNCTION fn_guard_citizen_scheme_audit_history_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'Illegal modification: citizen_scheme_audit_history records are strictly append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_guard_citizen_scheme_audit_history_update ON citizen_scheme_audit_history;
+CREATE TRIGGER trg_guard_citizen_scheme_audit_history_update
+BEFORE UPDATE ON citizen_scheme_audit_history
+FOR EACH ROW EXECUTE FUNCTION fn_guard_citizen_scheme_audit_history_update();

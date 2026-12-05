@@ -16,6 +16,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from scheme_navigator.core.db import (
+    PostgresConnectionAdapter,
+    ensure_postgres_schema,
+    resolve_database_target,
+)
 from scheme_navigator.domain.models import RuleNode, Scheme
 from scheme_navigator.governance.models import (
     CompletenessAttestation,
@@ -47,24 +52,43 @@ def compute_scheme_rule_set_hash(scheme: Scheme) -> str:
 class AttestationStore:
     """Thread-safe persistence engine for completeness attestations and rule approvals."""
 
-    def __init__(self, db_path: Path | str | None = None) -> None:
+    def __init__(self, db_path: Path | str | None = None, *, database_url: str | None = None) -> None:
         if db_path is None:
             env_p = os.getenv("ATTESTATION_DB_PATH") or os.getenv("INGESTION_DB_PATH")
             if env_p:
-                db_path = Path(env_p)
+                default_path = Path(env_p)
             else:
                 base_dir = Path(__file__).resolve().parents[3]
-                db_path = base_dir / "data" / "ingestion.sqlite3"
-        self._db_path = Path(db_path)
+                default_path = base_dir / "data" / "ingestion.sqlite3"
+        else:
+            default_path = Path(db_path)
+
+        self._is_postgres, target = resolve_database_target(
+            db_path=db_path,
+            database_url=database_url,
+            default_sqlite_path=default_path,
+        )
+        if self._is_postgres:
+            self._pg_dsn = target
+            self._db_path = default_path
+        else:
+            self._pg_dsn = ""
+            self._db_path = Path(target)
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_tables()
         self._seed_tier_a_attestations_if_empty()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> sqlite3.Connection | PostgresConnectionAdapter:
+        if self._is_postgres:
+            return PostgresConnectionAdapter(self._pg_dsn, timeout=30.0)
         conn = sqlite3.connect(str(self._db_path), timeout=30.0)
         conn.row_factory = sqlite3.Row
         return conn
 
     def _init_tables(self) -> None:
+        if self._is_postgres:
+            ensure_postgres_schema(self._pg_dsn)
+            return
         with self._connect() as conn:
             conn.execute("""
             CREATE TABLE IF NOT EXISTS scheme_completeness_attestations (

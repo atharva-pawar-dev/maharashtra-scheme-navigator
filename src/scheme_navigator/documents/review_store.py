@@ -8,31 +8,57 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from scheme_navigator.core.db import (
+    PostgresConnectionAdapter,
+    ensure_postgres_schema,
+    resolve_database_target,
+)
+
 
 class DocumentReviewStore:
-    """Small SQLite store for local human-review cases.
+    """Persistent store for local or PostgreSQL human-review cases.
 
     Only extracted values and audit metadata are stored. Original uploaded image/PDF
-    bytes are never written to this database. The store is intended for local
-    prototyping; reviewer identity is supplied by the caller and is not authenticated.
+    bytes are never written directly into relational tables.
     """
 
-    def __init__(self, db_path: str | Path | None = None, retention_hours: int = 24):
+    def __init__(
+        self,
+        db_path: str | Path | None = None,
+        retention_hours: int = 24,
+        *,
+        database_url: str | None = None,
+    ):
         configured_path = db_path or os.getenv(
             "DOCUMENT_REVIEW_DB_PATH", "data/document_reviews.sqlite3"
         )
-        self.db_path = Path(configured_path).expanduser().resolve()
+        self._is_postgres, target = resolve_database_target(
+            db_path=db_path,
+            database_url=database_url,
+            default_sqlite_path=configured_path,
+        )
+        if self._is_postgres:
+            self._pg_dsn = target
+            self.db_path = Path(configured_path).expanduser().resolve()
+        else:
+            self._pg_dsn = ""
+            self.db_path = Path(target)
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.retention_hours = max(1, int(retention_hours))
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> sqlite3.Connection | PostgresConnectionAdapter:
+        if self._is_postgres:
+            return PostgresConnectionAdapter(self._pg_dsn, timeout=10.0)
         connection = sqlite3.connect(self.db_path, timeout=10.0)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def _initialize(self) -> None:
+        if self._is_postgres:
+            ensure_postgres_schema(self._pg_dsn)
+            return
         with self._connect() as connection:
             connection.execute(
                 """

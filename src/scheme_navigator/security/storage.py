@@ -18,8 +18,9 @@ import logging
 import os
 import time
 from abc import ABC, abstractmethod
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from scheme_navigator.security.upload import validate_uploaded_document_security
 
@@ -76,20 +77,40 @@ class ObjectStorageService(ABC):
     def object_exists(self, bucket: str, key: str) -> bool:
         """Check if an object exists in storage."""
 
+    @abstractmethod
+    def list_objects(self, bucket: str, prefix: str = "") -> list[dict[str, Any]]:
+        """List stored object metadata entries in a bucket without returning payloads."""
+
+    @abstractmethod
+    def purge_expired_objects(self, bucket: str, max_age_hours: int = 24) -> dict[str, int]:
+        """Delete objects older than max_age_hours and return {checked, deleted} counts."""
+
+    @abstractmethod
+    def delete_orphaned_objects(self, bucket: str, referenced_keys: set[str]) -> int:
+        """Delete stored objects whose keys are no longer referenced by database metadata."""
+
 
 class LocalStorageService(ObjectStorageService):
     """Private local filesystem storage implementation with signed token emulation."""
 
     def __init__(self, root_dir: Path = DEFAULT_STORAGE_ROOT, signing_key: str | None = None) -> None:
-        self.root_dir = Path(root_dir)
+        self.root_dir = Path(root_dir).resolve()
         self.root_dir.mkdir(parents=True, exist_ok=True)
         self._signing_key = (signing_key or "local-storage-dev-secret-key-32ch").encode("utf-8")
 
     def _get_path(self, bucket: str, key: str) -> Path:
         # Prevent directory traversal in bucket and key
         safe_bucket = os.path.basename(bucket.replace("\\", "/"))
-        safe_key = key.replace("\\", "/").strip("/").replace("..", "")
-        return self.root_dir / safe_bucket / safe_key
+        if not safe_bucket or safe_bucket in {".", ".."}:
+            raise StorageValidationError("Invalid storage bucket name")
+        normalized_parts = [p for p in key.replace("\\", "/").split("/") if p and p != "."]
+        if any(p == ".." for p in normalized_parts) or not normalized_parts:
+            raise StorageValidationError("Invalid or traversing storage object key")
+        bucket_root = (self.root_dir / safe_bucket).resolve()
+        target_path = bucket_root.joinpath(*normalized_parts).resolve()
+        if not target_path.is_relative_to(bucket_root):
+            raise StorageValidationError("Resolved object path escapes bucket root")
+        return target_path
 
     def put_object(
         self,
@@ -123,6 +144,7 @@ class LocalStorageService(ObjectStorageService):
         }
         meta_path = target_path.with_suffix(target_path.suffix + ".meta.json")
         meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        logger.info("storage_put backend=local bucket=%s key=%s byte_size=%d", bucket, key, len(data))
 
         return f"file:///{target_path.as_posix()}"
 
@@ -130,6 +152,7 @@ class LocalStorageService(ObjectStorageService):
         target_path = self._get_path(bucket, key)
         if not target_path.is_file():
             raise StorageError(f"Object not found: {bucket}/{key}")
+        logger.info("storage_get backend=local bucket=%s key=%s", bucket, key)
         return target_path.read_bytes()
 
     def delete_object(self, bucket: str, key: str) -> bool:
@@ -141,6 +164,8 @@ class LocalStorageService(ObjectStorageService):
             deleted = True
         if meta_path.is_file():
             meta_path.unlink()
+        if deleted:
+            logger.info("storage_delete backend=local bucket=%s key=%s", bucket, key)
         return deleted
 
     def generate_presigned_url(
@@ -180,6 +205,63 @@ class LocalStorageService(ObjectStorageService):
 
     def object_exists(self, bucket: str, key: str) -> bool:
         return self._get_path(bucket, key).is_file()
+
+    def list_objects(self, bucket: str, prefix: str = "") -> list[dict[str, Any]]:
+        safe_bucket = os.path.basename(bucket.replace("\\", "/"))
+        bucket_dir = (self.root_dir / safe_bucket).resolve()
+        if not bucket_dir.exists() or not bucket_dir.is_relative_to(self.root_dir):
+            return []
+        clean_prefix = prefix.replace("\\", "/").lstrip("/")
+        items: list[dict[str, Any]] = []
+        for path in bucket_dir.rglob("*"):
+            if not path.is_file() or path.name.endswith(".meta.json"):
+                continue
+            rel_key = path.relative_to(bucket_dir).as_posix()
+            if clean_prefix and not rel_key.startswith(clean_prefix):
+                continue
+            meta_path = path.with_suffix(path.suffix + ".meta.json")
+            stored_at = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat()
+            if meta_path.is_file():
+                try:
+                    meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+                    stored_at = str(meta_obj.get("stored_at") or stored_at)
+                except Exception:
+                    pass
+            items.append(
+                {
+                    "bucket": safe_bucket,
+                    "key": rel_key,
+                    "byte_size": path.stat().st_size,
+                    "stored_at": stored_at,
+                }
+            )
+        return items
+
+    def purge_expired_objects(self, bucket: str, max_age_hours: int = 24) -> dict[str, int]:
+        cutoff = datetime.now(UTC) - timedelta(hours=max(1, int(max_age_hours)))
+        items = self.list_objects(bucket)
+        deleted = 0
+        for item in items:
+            try:
+                ts = datetime.fromisoformat(str(item["stored_at"]))
+                if ts.tzinfo is None:
+                    ts = ts.replace(tzinfo=UTC)
+            except Exception:
+                continue
+            if ts <= cutoff and self.delete_object(bucket, str(item["key"])):
+                deleted += 1
+        logger.info("storage_purge_expired backend=local bucket=%s checked=%d deleted=%d", bucket, len(items), deleted)
+        return {"checked": len(items), "deleted": deleted}
+
+    def delete_orphaned_objects(self, bucket: str, referenced_keys: set[str]) -> int:
+        normalized_refs = {k.replace("\\", "/").lstrip("/") for k in referenced_keys}
+        deleted = 0
+        for item in self.list_objects(bucket):
+            key = str(item["key"])
+            if key not in normalized_refs and self.delete_object(bucket, key):
+                deleted += 1
+        logger.info("storage_delete_orphans backend=local bucket=%s deleted=%d", bucket, deleted)
+        return deleted
 
 
 class S3ObjectStorageService(ObjectStorageService):
@@ -236,12 +318,14 @@ class S3ObjectStorageService(ObjectStorageService):
             ServerSideEncryption="AES256",
             Metadata=metadata or {},
         )
+        logger.info("storage_put backend=s3 bucket=%s key=%s byte_size=%d", bucket, key, len(data))
         return f"s3://{bucket}/{key}"
 
     def get_object(self, bucket: str, key: str) -> bytes:
         client = self._get_client()
         try:
             resp = client.get_object(Bucket=bucket, Key=key)
+            logger.info("storage_get backend=s3 bucket=%s key=%s", bucket, key)
             return resp["Body"].read()
         except Exception as exc:
             raise StorageError(f"Failed to fetch S3 object {bucket}/{key}: {exc}") from exc
@@ -250,6 +334,7 @@ class S3ObjectStorageService(ObjectStorageService):
         client = self._get_client()
         try:
             client.delete_object(Bucket=bucket, Key=key)
+            logger.info("storage_delete backend=s3 bucket=%s key=%s", bucket, key)
             return True
         except Exception:
             return False
@@ -276,6 +361,54 @@ class S3ObjectStorageService(ObjectStorageService):
             return True
         except Exception:
             return False
+
+    def list_objects(self, bucket: str, prefix: str = "") -> list[dict[str, Any]]:
+        client = self._get_client()
+        items: list[dict[str, Any]] = []
+        kwargs: dict[str, Any] = {"Bucket": bucket}
+        if prefix:
+            kwargs["Prefix"] = prefix
+        while True:
+            resp = client.list_objects_v2(**kwargs)
+            for obj in resp.get("Contents", []):
+                last_mod = obj.get("LastModified")
+                items.append(
+                    {
+                        "bucket": bucket,
+                        "key": obj["Key"],
+                        "byte_size": int(obj.get("Size", 0)),
+                        "stored_at": last_mod.isoformat() if last_mod else "",
+                    }
+                )
+            if not resp.get("IsTruncated"):
+                break
+            kwargs["ContinuationToken"] = resp.get("NextContinuationToken")
+        return items
+
+    def purge_expired_objects(self, bucket: str, max_age_hours: int = 24) -> dict[str, int]:
+        cutoff = datetime.now(UTC) - timedelta(hours=max(1, int(max_age_hours)))
+        items = self.list_objects(bucket)
+        deleted = 0
+        for item in items:
+            try:
+                ts = datetime.fromisoformat(str(item["stored_at"]))
+                if ts.tzinfo is None:
+                    ts = ts.replace(tzinfo=UTC)
+            except Exception:
+                continue
+            if ts <= cutoff and self.delete_object(bucket, str(item["key"])):
+                deleted += 1
+        logger.info("storage_purge_expired backend=s3 bucket=%s checked=%d deleted=%d", bucket, len(items), deleted)
+        return {"checked": len(items), "deleted": deleted}
+
+    def delete_orphaned_objects(self, bucket: str, referenced_keys: set[str]) -> int:
+        deleted = 0
+        for item in self.list_objects(bucket):
+            key = str(item["key"])
+            if key not in referenced_keys and self.delete_object(bucket, key):
+                deleted += 1
+        logger.info("storage_delete_orphans backend=s3 bucket=%s deleted=%d", bucket, deleted)
+        return deleted
 
 
 # Singleton factory
