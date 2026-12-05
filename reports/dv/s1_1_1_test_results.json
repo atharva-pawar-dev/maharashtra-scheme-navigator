@@ -128,9 +128,15 @@
     }
   ],
   "github_actions_ci": {
-    "status": "PENDING_PUSH_AFTER_LOCAL_VERIFICATION",
-    "run_url": null,
-    "commit_sha": null,
-    "conclusion": null
+    "status": "COMPLETED",
+    "run_id": 47500229412,
+    "run_url": "https://github.com/atharva-pawar-dev/maharashtra-scheme-navigator/actions/runs/47500229412",
+    "commit_sha": "40f23fc0264ef631c14e9bdbf860dcab856de0cc",
+    "conclusion": "success",
+    "jobs": {
+      "Security Scan & AST Linting": "success",
+      "Test Suite & AST Baseline Invariance (G23)": "success",
+      "Container Build & Verification": "success"
+    }
   }
 }

@@ -70,19 +70,25 @@ All local verification commands executed sequentially against working tree atop 
 | 1 | `python scripts/dv_gates/s0_gate.py` | `GATE VERDICT: PASSED` (`13` laws, `10` ergonomics, `31/31` copy lint) | 70.79s | 0 |
 | 2 | `python scripts/dv_gates/s1_gate.py` | `GATE VERDICT: PASSED` (`9` slot/model + `12` J4 Playwright) | 119.32s | 0 |
 | 3 | `python scripts/dv_gates/s1_1_gate.py` | `CLASSIFICATION: S1_1_ACCEPTED` (`12/12` checks, `11/11` parity) | 496.16s | 0 |
-| 4 | `python scripts/i18n_gate.py` | `LOCALIZATION_ACCEPTED` (`139` keys symmetric, `10/10` i18n tests) | 50.48s | 0 |
-| 5 | `pytest tests/test_playwright_backend_restart_persistence.py -v` | `1 passed in 17.39s` | 24.46s | 0 |
-| 6 | `python -m pytest tests/ --tb=short -q` | `743 passed in 453.29s (0:07:33)` (`0` failed) | 472.80s | 0 |
-| 7 | `pytest` (13 relevant Playwright suites) | `127 passed in 348.53s (0:05:48)` (`0` failed) | 355.67s | 0 |
-| 8 | `python scripts/dv_gates/s1_1_1_gate.py --audit-only` | `CLASSIFICATION: S1_1_1_ACCEPTED` (`18` verified, `15` unconfirmed, `0/31` reviewed) | 15.85s | 0 |
-| 9a | `ruff check src tests` | `All checks passed!` (`0` findings) | 0.31s | 0 |
-| 9b | `python scripts/security_audit_scanner.py` | Scanned `66` files in `src/`. Findings: `0` | 2.16s | 0 |
-| 9c | `python scripts/ast_test_inventory.py` | `VERDICT: PASS` (`86` files, `694` tests, `3186` assertions) | 1.85s | 0 |
-| 9d | `python scripts/verify_deployment.py --in-process` | `all_passed: true` (`/healthz`, security headers, `/readyz`, `/schemes`, `/auth/session`) | 6.69s | 0 |
+| 4 | `python scripts/i18n_gate.py` | `LOCALIZATION_ACCEPTED` (`139` keys symmetric, `10/10` i18n tests) | 74.06s | 0 |
+| 5 | `pytest tests/test_playwright_backend_restart_persistence.py -v` | `1 passed in 26.31s` | 30.68s | 0 |
+| 6 | `python -m pytest tests/ --tb=short -q` | `743 passed in 353.04s (0:05:53)` (`0` failed) | 358.00s | 0 |
+| 7 | `pytest` (13 relevant Playwright suites) | `127 passed in 231.22s (0:03:51)` (`0` failed) | 236.36s | 0 |
+| 8 | `python scripts/dv_gates/s1_1_1_gate.py --audit-only` | `CLASSIFICATION: S1_1_1_ACCEPTED` (`18` verified, `15` unconfirmed, `0/31` reviewed) | 8.42s | 0 |
+| 9a | `ruff check src tests` | `All checks passed!` (`0` findings) | 0.10s | 0 |
+| 9b | `python scripts/security_audit_scanner.py` | Scanned `66` files in `src/`. Findings: `0` | 1.50s | 0 |
+| 9c | `python scripts/ast_test_inventory.py` | `VERDICT: PASS` (`86` files, `694` tests, `3186` assertions) | 0.80s | 0 |
+| 9d | `python scripts/verify_deployment.py --in-process` | `all_passed: true` (`/healthz`, security headers, `/readyz`, `/schemes`, `/auth/session`) | 6.54s | 0 |
 
 ---
 
 ## 5. GitHub Actions CI Run Evidence
 
 - **Workflow File:** `.github/workflows/ci.yml` (`push` + `pull_request` on `feat/dv-001`, `main`, `release/*`)
-- **Status:** Pending push to `origin/feat/dv-001` (to be populated immediately after git commit, push, and live GitHub Actions workflow completion).
+- **Run URL:** https://github.com/atharva-pawar-dev/maharashtra-scheme-navigator/actions/runs/47500229412
+- **Tested Commit SHA:** `40f23fc0264ef631c14e9bdbf860dcab856de0cc`
+- **Overall Conclusion:** `success` (`status: completed`)
+- **Job Breakdown:**
+  - `Security Scan & AST Linting`: `success`
+  - `Test Suite & AST Baseline Invariance (G23)`: `success`
+  - `Container Build & Verification`: `success` (required adding `!README.md` in `.dockerignore` alongside `*.md`)

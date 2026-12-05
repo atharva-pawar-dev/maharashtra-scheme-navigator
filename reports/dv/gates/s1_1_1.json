@@ -2,7 +2,7 @@
   "mission_id": "MSN-DV-S1.1.1",
   "slice": "S1.1.1",
   "title": "Your Papers — Final Quality and Regression Closure",
-  "timestamp": "2026-12-05T08:32:09.083740+00:00",
+  "timestamp": "2026-12-05T08:46:09.043012+00:00",
   "classification": "S1_1_1_ACCEPTED",
   "all_passed": true,
   "steps": [
@@ -10,7 +10,7 @@
       "step": "catalogue_and_provenance_semantic_audit",
       "command": "in-process 10-pilot semantic + source provenance + copy review audit",
       "exit_code": 0,
-      "duration_seconds": 7.57,
+      "duration_seconds": 6.99,
       "passed": true,
       "details": {
         "catalogue_sha256": "b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b",
