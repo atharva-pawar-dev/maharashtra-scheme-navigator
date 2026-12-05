@@ -42,10 +42,28 @@ jobs:
         run: |
           python scripts/security_audit_scanner.py
 
+      - name: Verify DV Law Tripwires & Catalogue Integrity
+        run: |
+          python scripts/dv_gates/s1_1_1_gate.py --audit-only
+
   test-suite:
-    name: Test Suite & AST Baseline Invariance (G23)
+    name: Test Suite, Live PostgreSQL & AST Baseline Invariance (G23)
     runs-on: ubuntu-latest
     needs: security-and-lint
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: msn_ci
+          POSTGRES_PASSWORD: msn_ci_password_only_ephemeral
+          POSTGRES_DB: msn_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U msn_ci -d msn_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -60,6 +78,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,test]"
+          pip check
           python -m playwright install chromium --with-deps
 
       - name: Verify AST Test Baseline Non-Weakening (Gate G23)
@@ -67,14 +86,19 @@ jobs:
           test -f release/evidence/baseline/test_inventory.json
           python scripts/ast_test_inventory.py
 
-      - name: Run Unit & Integrity Test Suite
+      - name: Verify I18N Key Symmetry & Markup Parity
+        run: |
+          python scripts/i18n_gate.py
+
+      - name: Run Complete Test Suite (Backend, Playwright Chromium & Live PostgreSQL 16)
         env:
           APP_ENV: test
           LLM_MODE: "off"
           PYTHONUTF8: "1"
           SCHEME_NAVIGATOR_AUTH_SECRET: "ci_pipeline_dummy_test_secret_32_characters_minimum"
+          TEST_POSTGRES_URL: "postgresql://msn_ci:msn_ci_password_only_ephemeral@127.0.0.1:5432/msn_ci"
         run: |
-          pytest tests/ -v --ignore=tests/browser/
+          pytest tests/ --tb=short -q
 
   container-verification:
     name: Container Build & Verification
@@ -93,7 +117,24 @@ jobs:
           context: .
           file: ./Dockerfile
           push: false
+          load: true
           tags: msn-app:ci-test
+
+      - name: Boot Container & Verify HTTP Probes
+        run: |
+          docker run -d --name msn-ci-smoke -p 127.0.0.1:8000:8000 \
+            -e APP_ENV=staging \
+            -e SCHEME_NAVIGATOR_AUTH_SECRET="ci_container_smoke_secret_32_chars_min" \
+            -e SCHEME_NAVIGATOR_RELEASE_KEY="ci_container_release_key_32_chars_min" \
+            msn-app:ci-test
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8000/healthz; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8000/healthz
+          curl -sf http://127.0.0.1:8000/readyz
+          curl -sf http://127.0.0.1:8000/metrics
+          docker rm -f msn-ci-smoke
 
       - name: Verify Deployment In-Process
         run: |

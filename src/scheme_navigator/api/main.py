@@ -210,6 +210,11 @@ app = FastAPI(
 
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
+    import time
+
+    from scheme_navigator.core.metrics import metrics_registry
+
+    req_started = time.monotonic()
     # Session cookie / stateless session re-hydration:
     is_auth_endpoint = request.url.path.startswith("/auth/session") or request.url.path.startswith("/admin/auth/")
     if not is_auth_endpoint:
@@ -248,6 +253,7 @@ async def security_headers_middleware(request: Request, call_next):
             request.state.new_session_token = new_token
 
     response = await call_next(request)
+    metrics_registry.record_http_response(response.status_code, (time.monotonic() - req_started) * 1000.0)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "0"
@@ -2051,6 +2057,15 @@ def readiness_check(response: Response) -> dict:
     if db_health.get("error"):
         payload["database_error"] = "database_unreachable"
     return payload
+
+
+@app.get("/metrics", tags=["monitoring"])
+def operational_metrics() -> dict:
+    """Return PII-free operational request and readiness counters."""
+    from scheme_navigator.core.metrics import metrics_registry
+
+    schemes_count = len(catalog.all()) or len(canonical_catalog.all())
+    return metrics_registry.snapshot(schemes_loaded=schemes_count)
 
 
 class AdminProvisionRequest(BaseModel):
