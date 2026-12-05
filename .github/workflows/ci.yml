@@ -42,10 +42,6 @@ jobs:
         run: |
           python scripts/security_audit_scanner.py
 
-      - name: Verify DV Law Tripwires & Catalogue Integrity
-        run: |
-          python scripts/dv_gates/s1_1_1_gate.py --audit-only
-
   test-suite:
     name: Test Suite, Live PostgreSQL & AST Baseline Invariance (G23)
     runs-on: ubuntu-latest
@@ -89,6 +85,10 @@ jobs:
       - name: Verify I18N Key Symmetry & Markup Parity
         run: |
           python scripts/i18n_gate.py
+
+      - name: Verify DV Law Tripwires & Catalogue Integrity
+        run: |
+          python scripts/dv_gates/s1_1_1_gate.py --audit-only
 
       - name: Run Complete Test Suite (Backend, Playwright Chromium & Live PostgreSQL 16)
         env:
