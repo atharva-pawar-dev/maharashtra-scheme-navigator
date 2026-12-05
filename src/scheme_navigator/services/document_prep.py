@@ -104,7 +104,9 @@ class IntelligentDocumentPreparationReport(BaseModel):
     conflicts_detected: list[DocumentFinding] = Field(default_factory=list)
     identity_assessments: list[DocumentIdentityAssessment] = Field(default_factory=list)
     document_conflicts: list[dict[str, Any]] = Field(default_factory=list)
-    overall_identity_status: DocumentIdentityStatus = DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    overall_identity_status: DocumentIdentityStatus = (
+        DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    )
     duplicates_detected: list[str] = Field(default_factory=list)
     needs_human_audit: bool
     audit_summary: str
@@ -117,7 +119,9 @@ class IntelligentDocumentPreparationReport(BaseModel):
     identity_consistency_metrics: dict[str, int] = Field(default_factory=dict)
     requirement_completion_metrics: dict[str, Any] = Field(default_factory=dict)
     preparation_readiness_metrics: dict[str, Any] = Field(default_factory=dict)
-    disclaimer: str = "Pre-check of readability, completeness, and applicant identity consistency; not official government verification."
+    disclaimer: str = (
+        "Pre-check of readability, completeness, and applicant identity consistency; not official government verification."
+    )
 
 
 # Authoritative Maharashtra permitted alternative documents registry
@@ -173,16 +177,25 @@ OFFICIAL_ALTERNATIVE_DOCUMENTS: dict[str, list[dict[str, Any]]] = {
 }
 
 ISSUING_AUTHORITY_MAP: dict[str, tuple[str, int | None]] = {
-    "domicile certificate": ("Tehsildar / Sub-Divisional Officer (SDO) via Aaple Sarkar", 15),
+    "domicile certificate": (
+        "Tehsildar / Sub-Divisional Officer (SDO) via Aaple Sarkar",
+        15,
+    ),
     "age nationality domicile certificate": ("Tehsildar / SDO via Aaple Sarkar", 15),
     "income certificate": ("Tehsildar / Nayab Tehsildar via Aaple Sarkar", 15),
-    "caste certificate": ("Sub-Divisional Officer / Deputy Collector via Aaple Sarkar", 21),
+    "caste certificate": (
+        "Sub-Divisional Officer / Deputy Collector via Aaple Sarkar",
+        21,
+    ),
     "non creamy layer certificate": ("Sub-Divisional Officer via Aaple Sarkar", 21),
     "7/12 extract": ("Talathi / Revenue Department (Mahabhulekh)", 7),
     "identity proof": ("Unique Identification Authority of India (UIDAI)", None),
     "aadhaar card": ("UIDAI", None),
     "bank account details": ("Scheduled Commercial Bank / Post Office", None),
-    "disability certificate": ("District Civil Surgeon / UDID Portal (Department of EPwD)", 30),
+    "disability certificate": (
+        "District Civil Surgeon / UDID Portal (Department of EPwD)",
+        30,
+    ),
     "affirmation letter": ("Applicant Self-Declaration / Hamipatra", None),
 }
 
@@ -343,110 +356,379 @@ AUTHORITIES_TRILINGUAL: dict[str, dict[str, str]] = {
 }
 
 DOC_KEYWORD_PATTERNS: list[tuple[str, dict[str, str]]] = [
-    (r'(?i)7/12.*8-?a|8-?a.*7/12', {'en': '7/12 & 8-A Land Extract', 'mr': '७/१२ आणि ८-अ जमीन उतारा', 'hi': '7/12 एवं 8-अ भूमि खतौनी'}),
-    (r'(?i)7/12|seven twelve|सातबारा|जमीन उतारा', {'en': '7/12 Land Extract', 'mr': '७/१२ जमीन उतारा', 'hi': '7/12 भूमि खतौनी'}),
-    (r'(?i)8-?a|holding extract', {'en': '8-A Holding Extract', 'mr': '८-अ जमीन धारणा उतारा', 'hi': '8-अ भूमि जोत खतौनी'}),
-    (r'(?i)caste validity|जात वैधता', {'en': 'Caste Validity Certificate', 'mr': 'जात वैधता प्रमाणपत्र', 'hi': 'जाति वैधता प्रमाण-पत्र'}),
-    (r'(?i)non-?creamy|ncl|नॉन-क्रिमी', {'en': 'Non-Creamy Layer Certificate', 'mr': 'नॉन-क्रिमीलेअर प्रमाणपत्र', 'hi': 'गैर-क्रीमी लेयर प्रमाण-पत्र'}),
-    (r'(?i)caste|tribe|जात|जाति', {'en': 'Caste Certificate', 'mr': 'जात प्रमाणपत्र', 'hi': 'जाति प्रमाण-पत्र'}),
-    (r'(?i)income|उत्पन्न|आय प्रमाण|proof.*2\.5l', {'en': 'Income Certificate', 'mr': 'उत्पन्नाचा दाखला', 'hi': 'आय प्रमाण-पत्र'}),
-    (r'(?i)domicile|residence|resident|अधिवास|रहिवासी', {'en': 'Domicile Certificate', 'mr': 'अधिवास दाखला (रहिवासी दाखला)', 'hi': 'अधिवास प्रमाण-पत्र'}),
-    (r'(?i)aadhaar.*slip|enrolment.*eid', {'en': 'Aadhaar Enrolment Slip (EID)', 'mr': 'आधार नोंदणी पावती (EID)', 'hi': 'आधार नामांकन पर्ची (ईआईडी)'}),
-    (r'(?i)aadhaar|आधार', {'en': 'Aadhaar Card', 'mr': 'आधार कार्ड', 'hi': 'आधार कार्ड'}),
-    (r'(?i)cancelled cheque|cheque', {'en': 'Cancelled Cheque', 'mr': 'रद्द केलेला धनादेश (Cancelled Cheque)', 'hi': 'रद्द चेक (Cancelled Cheque)'}),
-    (r'(?i)bank statement', {'en': 'Bank Account Statement (Bank Stamped)', 'mr': 'बँक खाते विवरण (बँकेचा शिक्का असलेले)', 'hi': 'बैंक खाता विवरण (बैंक मुहर सहित)'}),
-    (r'(?i)bank|passbook|पासबुक', {'en': 'Bank Account Passbook', 'mr': 'बँक खाते पासबुक', 'hi': 'बैंक खाता पासबुक'}),
-    (r'(?i)15-?year ration', {'en': '15-year Ration Card', 'mr': '१५ वर्षांपूर्वीची जुनी शिधापत्रिका', 'hi': '15 वर्ष पुराना राशन कार्ड'}),
-    (r'(?i)yellow.*ration|orange.*ration|antyodaya', {'en': 'Yellow or Orange Ration Card', 'mr': 'पिवळे किंवा केशरी रेशन कार्ड', 'hi': 'पीला या नारंगी राशन कार्ड'}),
-    (r'(?i)ration|शिधापत्रिका|रेशन|राशन', {'en': 'Ration Card', 'mr': 'शिधापत्रिका', 'hi': 'राशन कार्ड'}),
-    (r'(?i)disability|udid|divyang|दिव्यांग', {'en': 'Disability Certificate / UDID', 'mr': 'दिव्यांगत्व प्रमाणपत्र / युडीआयडी (UDID)', 'hi': 'दिव्यांगता प्रमाण-पत्र / यूडीआईडी (UDID)'}),
-    (r'(?i)10th marksheet|ssc', {'en': '10th Marksheet (SSC)', 'mr': '१० वी गुणपत्रिका (SSC)', 'hi': '10वीं अंकतालिका (SSC)'}),
-    (r'(?i)12th marksheet|hsc', {'en': '12th Marksheet (HSC)', 'mr': '१२ वी गुणपत्रिका (HSC)', 'hi': '12वीं अंकतालिका (HSC)'}),
-    (r'(?i)marksheet|गुणपत्रिका|अंकतालिका', {'en': 'Marksheet', 'mr': 'गुणपत्रिका', 'hi': 'अंकतालिका'}),
-    (r'(?i)bonafide|बोनाफाईड', {'en': 'School / College Bonafide Certificate', 'mr': 'शाळा / महाविद्यालय बोनाफाईड प्रमाणपत्र', 'hi': 'स्कूल / कॉलेज बोनाफाइड प्रमाण-पत्र'}),
-    (r'(?i)birth certificate|जन्म दाखला', {'en': 'Birth Certificate', 'mr': 'जन्म दाखला', 'hi': 'जन्म प्रमाण-पत्र'}),
-    (r'(?i)husband death|पतीचा मृत्यू', {'en': 'Death Certificate of Husband', 'mr': 'पतीचा मृत्यू दाखला', 'hi': 'पति का मृत्यु प्रमाण-पत्र'}),
-    (r'(?i)death certificate|मृत्यू दाखला', {'en': 'Death Certificate', 'mr': 'मृत्यू दाखला', 'hi': 'मृत्यु प्रमाण-पत्र'}),
-    (r'(?i)marriage|विवाह', {'en': 'Marriage Registration Certificate', 'mr': 'विवाह नोंदणी प्रमाणपत्र', 'hi': 'विवाह पंजीकरण प्रमाण-पत्र'}),
-    (r'(?i)school leaving|tc|lc|शाळा सोडल्याचा', {'en': 'School Leaving Certificate (TC)', 'mr': 'शाळा सोडल्याचा दाखला (TC)', 'hi': 'स्कूल लीविंग सर्टिफिकेट (टीसी)'}),
-    (r'(?i)fee receipt|शुल्क पावती', {'en': 'College Fee Receipt', 'mr': 'महाविद्यालयीन शुल्क पावती', 'hi': 'कॉलेज शुल्क रसीद'}),
-    (r'(?i)hostel|वसतिगृह', {'en': 'Hostel Certificate', 'mr': 'वसतिगृह प्रमाणपत्र', 'hi': 'छात्रावास प्रमाण-पत्र'}),
-    (r'(?i)voter|मतदार ओळखपत्र', {'en': 'Voter ID Card', 'mr': 'मतदार ओळखपत्र', 'hi': 'मतदाता पहचान पत्र'}),
-    (r'(?i)bpl|दारिद्र्य', {'en': 'BPL Certificate / Survey List', 'mr': 'दारिद्र्यरेषेखालील (BPL) दाखला / सर्वेक्षण यादी', 'hi': 'बीपीएल प्रमाण-पत्र / सर्वेक्षण सूची'}),
-    (r'(?i)self-?declaration|hamipatra|affidavit|हमीपत्र|स्वयंघोषणा', {'en': 'Self-Declaration / Hamipatra', 'mr': 'स्वयंघोषणापत्र (हमीपत्र)', 'hi': 'स्व-घोषणा पत्र (हमीपत्र)'}),
-    (r'(?i)age proof|वयाचा पुरावा', {'en': 'Age Proof', 'mr': 'वयाचा पुरावा', 'hi': 'आयु प्रमाण'}),
-    (r'(?i)photo|छायाचित्र', {'en': 'Passport Size Photograph', 'mr': 'पासपोर्ट आकाराचे छायाचित्र', 'hi': 'पासपोर्ट आकार फोटो'}),
-    (r'(?i)business.*plan|project.*report|quotation', {'en': 'Business Project Proposal / Quotation', 'mr': 'व्यवसाय प्रकल्प प्रस्ताव व कोटेशन', 'hi': 'व्यवसाय परियोजना प्रस्ताव व कोटेशन'}),
-    (r'(?i)ph\.?d|research.*synopsis', {'en': 'Ph.D. Registration / Research Synopsis', 'mr': 'पीएच.डी. नोंदणी / संशोधन रूपरेषा', 'hi': 'पीएचडी पंजीकरण / शोध रूपरेखा'}),
-    (r'(?i)electricity|bill|वीज बिल', {'en': 'Electricity Bill / Consumer No.', 'mr': 'वीज बिल / ग्राहक क्रमांक', 'hi': 'बिजली बिल / उपभोक्ता संख्या'}),
-    (r'(?i)job card|mgnregs|रोजगार हमी', {'en': 'MGNREGS Job Card', 'mr': 'मनरेगा रोजगार हमी जॉब कार्ड', 'hi': 'मनरेगा जॉब कार्ड'}),
-    (r'(?i)identity|ओळख पुरावा', {'en': 'Identity Proof', 'mr': 'ओळख पुरावा', 'hi': 'पहचान प्रमाण'}),
-    (r'(?i)address|पत्त्याचा पुरावा', {'en': 'Address Proof', 'mr': 'पत्त्याचा पुरावा', 'hi': 'पते का प्रमाण'}),
-    (r'(?i)form 16|itr', {'en': 'Form 16 / ITR Acknowledgment', 'mr': 'फॉर्म १६ / आयकर विवरण पावती', 'hi': 'फॉर्म 16 / आईटीआर पावती'}),
+    (
+        r"(?i)7/12.*8-?a|8-?a.*7/12",
+        {
+            "en": "7/12 & 8-A Land Extract",
+            "mr": "७/१२ आणि ८-अ जमीन उतारा",
+            "hi": "7/12 एवं 8-अ भूमि खतौनी",
+        },
+    ),
+    (
+        r"(?i)7/12|seven twelve|सातबारा|जमीन उतारा",
+        {"en": "7/12 Land Extract", "mr": "७/१२ जमीन उतारा", "hi": "7/12 भूमि खतौनी"},
+    ),
+    (
+        r"(?i)8-?a|holding extract",
+        {
+            "en": "8-A Holding Extract",
+            "mr": "८-अ जमीन धारणा उतारा",
+            "hi": "8-अ भूमि जोत खतौनी",
+        },
+    ),
+    (
+        r"(?i)caste validity|जात वैधता",
+        {
+            "en": "Caste Validity Certificate",
+            "mr": "जात वैधता प्रमाणपत्र",
+            "hi": "जाति वैधता प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)non-?creamy|ncl|नॉन-क्रिमी",
+        {
+            "en": "Non-Creamy Layer Certificate",
+            "mr": "नॉन-क्रिमीलेअर प्रमाणपत्र",
+            "hi": "गैर-क्रीमी लेयर प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)caste|tribe|जात|जाति",
+        {"en": "Caste Certificate", "mr": "जात प्रमाणपत्र", "hi": "जाति प्रमाण-पत्र"},
+    ),
+    (
+        r"(?i)income|उत्पन्न|आय प्रमाण|proof.*2\.5l",
+        {"en": "Income Certificate", "mr": "उत्पन्नाचा दाखला", "hi": "आय प्रमाण-पत्र"},
+    ),
+    (
+        r"(?i)domicile|residence|resident|अधिवास|रहिवासी",
+        {
+            "en": "Domicile Certificate",
+            "mr": "अधिवास दाखला (रहिवासी दाखला)",
+            "hi": "अधिवास प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)aadhaar.*slip|enrolment.*eid",
+        {
+            "en": "Aadhaar Enrolment Slip (EID)",
+            "mr": "आधार नोंदणी पावती (EID)",
+            "hi": "आधार नामांकन पर्ची (ईआईडी)",
+        },
+    ),
+    (
+        r"(?i)aadhaar|आधार",
+        {"en": "Aadhaar Card", "mr": "आधार कार्ड", "hi": "आधार कार्ड"},
+    ),
+    (
+        r"(?i)cancelled cheque|cheque",
+        {
+            "en": "Cancelled Cheque",
+            "mr": "रद्द केलेला धनादेश (Cancelled Cheque)",
+            "hi": "रद्द चेक (Cancelled Cheque)",
+        },
+    ),
+    (
+        r"(?i)bank statement",
+        {
+            "en": "Bank Account Statement (Bank Stamped)",
+            "mr": "बँक खाते विवरण (बँकेचा शिक्का असलेले)",
+            "hi": "बैंक खाता विवरण (बैंक मुहर सहित)",
+        },
+    ),
+    (
+        r"(?i)bank|passbook|पासबुक",
+        {
+            "en": "Bank Account Passbook",
+            "mr": "बँक खाते पासबुक",
+            "hi": "बैंक खाता पासबुक",
+        },
+    ),
+    (
+        r"(?i)15-?year ration",
+        {
+            "en": "15-year Ration Card",
+            "mr": "१५ वर्षांपूर्वीची जुनी शिधापत्रिका",
+            "hi": "15 वर्ष पुराना राशन कार्ड",
+        },
+    ),
+    (
+        r"(?i)yellow.*ration|orange.*ration|antyodaya",
+        {
+            "en": "Yellow or Orange Ration Card",
+            "mr": "पिवळे किंवा केशरी रेशन कार्ड",
+            "hi": "पीला या नारंगी राशन कार्ड",
+        },
+    ),
+    (
+        r"(?i)ration|शिधापत्रिका|रेशन|राशन",
+        {"en": "Ration Card", "mr": "शिधापत्रिका", "hi": "राशन कार्ड"},
+    ),
+    (
+        r"(?i)disability|udid|divyang|दिव्यांग",
+        {
+            "en": "Disability Certificate / UDID",
+            "mr": "दिव्यांगत्व प्रमाणपत्र / युडीआयडी (UDID)",
+            "hi": "दिव्यांगता प्रमाण-पत्र / यूडीआईडी (UDID)",
+        },
+    ),
+    (
+        r"(?i)10th marksheet|ssc",
+        {
+            "en": "10th Marksheet (SSC)",
+            "mr": "१० वी गुणपत्रिका (SSC)",
+            "hi": "10वीं अंकतालिका (SSC)",
+        },
+    ),
+    (
+        r"(?i)12th marksheet|hsc",
+        {
+            "en": "12th Marksheet (HSC)",
+            "mr": "१२ वी गुणपत्रिका (HSC)",
+            "hi": "12वीं अंकतालिका (HSC)",
+        },
+    ),
+    (
+        r"(?i)marksheet|गुणपत्रिका|अंकतालिका",
+        {"en": "Marksheet", "mr": "गुणपत्रिका", "hi": "अंकतालिका"},
+    ),
+    (
+        r"(?i)bonafide|बोनाफाईड",
+        {
+            "en": "School / College Bonafide Certificate",
+            "mr": "शाळा / महाविद्यालय बोनाफाईड प्रमाणपत्र",
+            "hi": "स्कूल / कॉलेज बोनाफाइड प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)birth certificate|जन्म दाखला",
+        {"en": "Birth Certificate", "mr": "जन्म दाखला", "hi": "जन्म प्रमाण-पत्र"},
+    ),
+    (
+        r"(?i)husband death|पतीचा मृत्यू",
+        {
+            "en": "Death Certificate of Husband",
+            "mr": "पतीचा मृत्यू दाखला",
+            "hi": "पति का मृत्यु प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)death certificate|मृत्यू दाखला",
+        {"en": "Death Certificate", "mr": "मृत्यू दाखला", "hi": "मृत्यु प्रमाण-पत्र"},
+    ),
+    (
+        r"(?i)marriage|विवाह",
+        {
+            "en": "Marriage Registration Certificate",
+            "mr": "विवाह नोंदणी प्रमाणपत्र",
+            "hi": "विवाह पंजीकरण प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)school leaving|tc|lc|शाळा सोडल्याचा",
+        {
+            "en": "School Leaving Certificate (TC)",
+            "mr": "शाळा सोडल्याचा दाखला (TC)",
+            "hi": "स्कूल लीविंग सर्टिफिकेट (टीसी)",
+        },
+    ),
+    (
+        r"(?i)fee receipt|शुल्क पावती",
+        {
+            "en": "College Fee Receipt",
+            "mr": "महाविद्यालयीन शुल्क पावती",
+            "hi": "कॉलेज शुल्क रसीद",
+        },
+    ),
+    (
+        r"(?i)hostel|वसतिगृह",
+        {
+            "en": "Hostel Certificate",
+            "mr": "वसतिगृह प्रमाणपत्र",
+            "hi": "छात्रावास प्रमाण-पत्र",
+        },
+    ),
+    (
+        r"(?i)voter|मतदार ओळखपत्र",
+        {"en": "Voter ID Card", "mr": "मतदार ओळखपत्र", "hi": "मतदाता पहचान पत्र"},
+    ),
+    (
+        r"(?i)bpl|दारिद्र्य",
+        {
+            "en": "BPL Certificate / Survey List",
+            "mr": "दारिद्र्यरेषेखालील (BPL) दाखला / सर्वेक्षण यादी",
+            "hi": "बीपीएल प्रमाण-पत्र / सर्वेक्षण सूची",
+        },
+    ),
+    (
+        r"(?i)self-?declaration|hamipatra|affidavit|हमीपत्र|स्वयंघोषणा",
+        {
+            "en": "Self-Declaration / Hamipatra",
+            "mr": "स्वयंघोषणापत्र (हमीपत्र)",
+            "hi": "स्व-घोषणा पत्र (हमीपत्र)",
+        },
+    ),
+    (
+        r"(?i)age proof|वयाचा पुरावा",
+        {"en": "Age Proof", "mr": "वयाचा पुरावा", "hi": "आयु प्रमाण"},
+    ),
+    (
+        r"(?i)photo|छायाचित्र",
+        {
+            "en": "Passport Size Photograph",
+            "mr": "पासपोर्ट आकाराचे छायाचित्र",
+            "hi": "पासपोर्ट आकार फोटो",
+        },
+    ),
+    (
+        r"(?i)business.*plan|project.*report|quotation",
+        {
+            "en": "Business Project Proposal / Quotation",
+            "mr": "व्यवसाय प्रकल्प प्रस्ताव व कोटेशन",
+            "hi": "व्यवसाय परियोजना प्रस्ताव व कोटेशन",
+        },
+    ),
+    (
+        r"(?i)ph\.?d|research.*synopsis",
+        {
+            "en": "Ph.D. Registration / Research Synopsis",
+            "mr": "पीएच.डी. नोंदणी / संशोधन रूपरेषा",
+            "hi": "पीएचडी पंजीकरण / शोध रूपरेखा",
+        },
+    ),
+    (
+        r"(?i)electricity|bill|वीज बिल",
+        {
+            "en": "Electricity Bill / Consumer No.",
+            "mr": "वीज बिल / ग्राहक क्रमांक",
+            "hi": "बिजली बिल / उपभोक्ता संख्या",
+        },
+    ),
+    (
+        r"(?i)job card|mgnregs|रोजगार हमी",
+        {
+            "en": "MGNREGS Job Card",
+            "mr": "मनरेगा रोजगार हमी जॉब कार्ड",
+            "hi": "मनरेगा जॉब कार्ड",
+        },
+    ),
+    (
+        r"(?i)identity|ओळख पुरावा",
+        {"en": "Identity Proof", "mr": "ओळख पुरावा", "hi": "पहचान प्रमाण"},
+    ),
+    (
+        r"(?i)address|पत्त्याचा पुरावा",
+        {"en": "Address Proof", "mr": "पत्त्याचा पुरावा", "hi": "पते का प्रमाण"},
+    ),
+    (
+        r"(?i)form 16|itr",
+        {
+            "en": "Form 16 / ITR Acknowledgment",
+            "mr": "फॉर्म १६ / आयकर विवरण पावती",
+            "hi": "फॉर्म 16 / आईटीआर पावती",
+        },
+    ),
 ]
 
 AUTHORITIES_PATTERNS: list[tuple[str, dict[str, str]]] = [
-    (r'(?i)uidai|unique identification authority', {
-        'en': 'Unique Identification Authority of India (UIDAI)',
-        'mr': 'भारतीय विशिष्ट ओळख प्राधिकरण (UIDAI)',
-        'hi': 'भारतीय विशिष्ट पहचान प्राधिकरण (UIDAI)',
-    }),
-    (r'(?i)sub-?divisional officer.*deputy collector', {
-        'en': 'Sub-Divisional Officer (SDO) / Deputy Collector via Aaple Sarkar',
-        'mr': 'उपविभागीय अधिकारी (SDO) / उपजिल्हाधिकारी (आपले सरकार मार्फत)',
-        'hi': 'उपविभागीय अधिकारी (एसडीओ) / उपजिलाधिकारी (आपले सरकार द्वारा)',
-    }),
-    (r'(?i)sub-?divisional officer.*tahsildar|sdo.*tahsildar', {
-        'en': 'Sub-Divisional Officer (SDO) / Tahsildar via Aaple Sarkar',
-        'mr': 'उपविभागीय अधिकारी (SDO) / तहसीलदार (आपले सरकार मार्फत)',
-        'hi': 'उपविभागीय अधिकारी (एसडीओ) / तहसीलदार (आपले सरकार द्वारा)',
-    }),
-    (r'(?i)tahsildar.*nayab.*revenue|tehsildar.*revenue|tahsildar.*aaple|tehsildar.*aaple', {
-        'en': 'Tahsildar / Nayab Tahsildar (Revenue Department) via Aaple Sarkar',
-        'mr': 'तहसीलदार / नायब तहसीलदार (महसूल विभाग, आपले सरकार मार्फत)',
-        'hi': 'तहसीलदार / नायब तहसीलदार (राजस्व विभाग, आपले सरकार द्वारा)',
-    }),
-    (r'(?i)talathi.*mahabhulekh|talathi.*revenue|mahabhumi', {
-        'en': 'Talathi / Revenue Department (Mahabhulekh / Mahabhumi Portal)',
-        'mr': 'तलाठी / महसूल विभाग (महाभूलेख / महाभूमी पोर्टल)',
-        'hi': 'तलाठी / राजस्व विभाग (महाभूलेख / महाभूमि पोर्टल)',
-    }),
-    (r'(?i)district supply officer|food.*civil supplies', {
-        'en': 'District Supply Officer / Tahsildar (Food, Civil Supplies & Consumer Protection Dept)',
-        'mr': 'जिल्हा पुरवठा अधिकारी / तहसीलदार (अन्न, नागरी पुरवठा व ग्राहक संरक्षण विभाग)',
-        'hi': 'जिला आपूर्ति अधिकारी / तहसीलदार (खाद्य, नागरिक आपूर्ति एवं उपभोक्ता संरक्षण विभाग)',
-    }),
-    (r'(?i)scheduled commercial bank|post office|payments bank|bank', {
-        'en': 'Scheduled Commercial Bank / Regional Rural Bank / India Post Payments Bank',
-        'mr': 'अनुसूचित व्यावसायिक बँक / प्रादेशिक ग्रामीण बँक / इंडिया पोस्ट पेमेंट्स बँक',
-        'hi': 'अनुसूचित वाणिज्यिक बैंक / क्षेत्रीय ग्रामीण बैंक / इंडिया पोस्ट पेमेंट्स बैंक',
-    }),
-    (r'(?i)civil surgeon.*swavlamban|civil surgeon.*udid|medical board', {
-        'en': 'District Civil Surgeon / Medical Board via Swavlamban UDID Portal',
-        'mr': 'जिल्हा शल्यचिकित्सक / वैद्यकीय मंडळ (स्वावलंबन युडीआयडी पोर्टल मार्फत)',
-        'hi': 'जिला सिविल सर्जन / चिकित्सा बोर्ड (स्वावलंबन यूडीआईडी पोर्टल द्वारा)',
-    }),
-    (r'(?i)school.*college.*university|examination board', {
-        'en': 'Recognized School / College / University / State Examination Board',
-        'mr': 'मान्यताप्राप्त शाळा / महाविद्यालय / विद्यापीठ / राज्य परीक्षा मंडळ',
-        'hi': 'मान्यता प्राप्त विद्यालय / महाविद्यालय / विश्वविद्यालय / राज्य परीक्षा बोर्ड',
-    }),
-    (r'(?i)gram panchayat.*municipal corp|civil surgeon', {
-        'en': 'Competent Authority (Gram Panchayat / Municipal Corp / Civil Surgeon)',
-        'mr': 'सक्षम प्राधिकारी (ग्रामपंचायत / महानगरपालिका / जिल्हा शल्यचिकित्सक)',
-        'hi': 'सक्षम प्राधिकारी (ग्राम पंचायत / नगर निगम / सिविल सर्जन)',
-    }),
-    (r'(?i)relevant administrative|departmental officer', {
-        'en': 'Relevant Administrative Authority / Departmental Officer',
-        'mr': 'संबंधित प्रशासकीय प्राधिकारी / विभागीय अधिकारी',
-        'hi': 'संबंधित प्रशासनिक प्राधिकारी / विभागीय अधिकारी',
-    }),
-    (r'(?i)competent issuing authority|competent authority', {
-        'en': 'Competent Issuing Authority',
-        'mr': 'सक्षम शासकीय प्राधिकारी',
-        'hi': 'सक्षम सरकारी प्राधिकारी',
-    }),
+    (
+        r"(?i)uidai|unique identification authority",
+        {
+            "en": "Unique Identification Authority of India (UIDAI)",
+            "mr": "भारतीय विशिष्ट ओळख प्राधिकरण (UIDAI)",
+            "hi": "भारतीय विशिष्ट पहचान प्राधिकरण (UIDAI)",
+        },
+    ),
+    (
+        r"(?i)sub-?divisional officer.*deputy collector",
+        {
+            "en": "Sub-Divisional Officer (SDO) / Deputy Collector via Aaple Sarkar",
+            "mr": "उपविभागीय अधिकारी (SDO) / उपजिल्हाधिकारी (आपले सरकार मार्फत)",
+            "hi": "उपविभागीय अधिकारी (एसडीओ) / उपजिलाधिकारी (आपले सरकार द्वारा)",
+        },
+    ),
+    (
+        r"(?i)sub-?divisional officer.*tahsildar|sdo.*tahsildar",
+        {
+            "en": "Sub-Divisional Officer (SDO) / Tahsildar via Aaple Sarkar",
+            "mr": "उपविभागीय अधिकारी (SDO) / तहसीलदार (आपले सरकार मार्फत)",
+            "hi": "उपविभागीय अधिकारी (एसडीओ) / तहसीलदार (आपले सरकार द्वारा)",
+        },
+    ),
+    (
+        r"(?i)tahsildar.*nayab.*revenue|tehsildar.*revenue|tahsildar.*aaple|tehsildar.*aaple",
+        {
+            "en": "Tahsildar / Nayab Tahsildar (Revenue Department) via Aaple Sarkar",
+            "mr": "तहसीलदार / नायब तहसीलदार (महसूल विभाग, आपले सरकार मार्फत)",
+            "hi": "तहसीलदार / नायब तहसीलदार (राजस्व विभाग, आपले सरकार द्वारा)",
+        },
+    ),
+    (
+        r"(?i)talathi.*mahabhulekh|talathi.*revenue|mahabhumi",
+        {
+            "en": "Talathi / Revenue Department (Mahabhulekh / Mahabhumi Portal)",
+            "mr": "तलाठी / महसूल विभाग (महाभूलेख / महाभूमी पोर्टल)",
+            "hi": "तलाठी / राजस्व विभाग (महाभूलेख / महाभूमि पोर्टल)",
+        },
+    ),
+    (
+        r"(?i)district supply officer|food.*civil supplies",
+        {
+            "en": "District Supply Officer / Tahsildar (Food, Civil Supplies & Consumer Protection Dept)",
+            "mr": "जिल्हा पुरवठा अधिकारी / तहसीलदार (अन्न, नागरी पुरवठा व ग्राहक संरक्षण विभाग)",
+            "hi": "जिला आपूर्ति अधिकारी / तहसीलदार (खाद्य, नागरिक आपूर्ति एवं उपभोक्ता संरक्षण विभाग)",
+        },
+    ),
+    (
+        r"(?i)scheduled commercial bank|post office|payments bank|bank",
+        {
+            "en": "Scheduled Commercial Bank / Regional Rural Bank / India Post Payments Bank",
+            "mr": "अनुसूचित व्यावसायिक बँक / प्रादेशिक ग्रामीण बँक / इंडिया पोस्ट पेमेंट्स बँक",
+            "hi": "अनुसूचित वाणिज्यिक बैंक / क्षेत्रीय ग्रामीण बैंक / इंडिया पोस्ट पेमेंट्स बैंक",
+        },
+    ),
+    (
+        r"(?i)civil surgeon.*swavlamban|civil surgeon.*udid|medical board",
+        {
+            "en": "District Civil Surgeon / Medical Board via Swavlamban UDID Portal",
+            "mr": "जिल्हा शल्यचिकित्सक / वैद्यकीय मंडळ (स्वावलंबन युडीआयडी पोर्टल मार्फत)",
+            "hi": "जिला सिविल सर्जन / चिकित्सा बोर्ड (स्वावलंबन यूडीआईडी पोर्टल द्वारा)",
+        },
+    ),
+    (
+        r"(?i)school.*college.*university|examination board",
+        {
+            "en": "Recognized School / College / University / State Examination Board",
+            "mr": "मान्यताप्राप्त शाळा / महाविद्यालय / विद्यापीठ / राज्य परीक्षा मंडळ",
+            "hi": "मान्यता प्राप्त विद्यालय / महाविद्यालय / विश्वविद्यालय / राज्य परीक्षा बोर्ड",
+        },
+    ),
+    (
+        r"(?i)gram panchayat.*municipal corp|civil surgeon",
+        {
+            "en": "Competent Authority (Gram Panchayat / Municipal Corp / Civil Surgeon)",
+            "mr": "सक्षम प्राधिकारी (ग्रामपंचायत / महानगरपालिका / जिल्हा शल्यचिकित्सक)",
+            "hi": "सक्षम प्राधिकारी (ग्राम पंचायत / नगर निगम / सिविल सर्जन)",
+        },
+    ),
+    (
+        r"(?i)relevant administrative|departmental officer",
+        {
+            "en": "Relevant Administrative Authority / Departmental Officer",
+            "mr": "संबंधित प्रशासकीय प्राधिकारी / विभागीय अधिकारी",
+            "hi": "संबंधित प्रशासनिक प्राधिकारी / विभागीय अधिकारी",
+        },
+    ),
+    (
+        r"(?i)competent issuing authority|competent authority",
+        {
+            "en": "Competent Issuing Authority",
+            "mr": "सक्षम शासकीय प्राधिकारी",
+            "hi": "सक्षम सरकारी प्राधिकारी",
+        },
+    ),
 ]
+
 
 def get_localized_doc_name(name: str | None, lang: str = "en") -> str:
     if not name:
@@ -464,10 +746,15 @@ def get_localized_doc_name(name: str | None, lang: str = "en") -> str:
         if re.search(pat, name):
             return trans.get(lang, name)
     if lang == "mr":
-        return name.replace("Certificate", "प्रमाणपत्र").replace("certificate", "प्रमाणपत्र")
+        return name.replace("Certificate", "प्रमाणपत्र").replace(
+            "certificate", "प्रमाणपत्र"
+        )
     elif lang == "hi":
-        return name.replace("Certificate", "प्रमाण-पत्र").replace("certificate", "प्रमाण-पत्र")
+        return name.replace("Certificate", "प्रमाण-पत्र").replace(
+            "certificate", "प्रमाण-पत्र"
+        )
     return name
+
 
 def get_localized_authority(auth: str | None, lang: str = "en") -> str:
     if not auth:
@@ -507,12 +794,19 @@ def get_all_scheme_document_requirements() -> dict[str, dict[str, Any]]:
     if _SCHEME_REQ_CACHE is not None:
         return _SCHEME_REQ_CACHE
 
-    reg_path = Path(__file__).resolve().parents[3] / "data" / "source_registry" / "scheme_document_requirements.json"
+    reg_path = (
+        Path(__file__).resolve().parents[3]
+        / "data"
+        / "source_registry"
+        / "scheme_document_requirements.json"
+    )
     if reg_path.exists():
         try:
             with open(reg_path, encoding="utf-8") as f:
                 data = json.load(f)
-            _SCHEME_REQ_CACHE = {item["scheme_id"]: item for item in data if "scheme_id" in item}
+            _SCHEME_REQ_CACHE = {
+                item["scheme_id"]: item for item in data if "scheme_id" in item
+            }
             return _SCHEME_REQ_CACHE
         except Exception:
             pass
@@ -537,13 +831,15 @@ def _match_document_type(
     """Check if an extracted document matches a requirement directly or as an approved alternative."""
     d_type = (doc.document_type or "").casefold()
 
-    text_haystack = " ".join([
-        doc.field_evidence.get("document_title", ""),
-        doc.field_evidence.get("title", ""),
-        doc.field_evidence.get("doc_type", ""),
-        doc.document_id,
-        *doc.extraction_notes,
-    ]).casefold()
+    text_haystack = " ".join(
+        [
+            doc.field_evidence.get("document_title", ""),
+            doc.field_evidence.get("title", ""),
+            doc.field_evidence.get("doc_type", ""),
+            doc.document_id,
+            *doc.extraction_notes,
+        ]
+    ).casefold()
 
     r_lower = req_canon.casefold()
     # Evaluate approved alternatives FIRST when evidence indicates an alternative instrument
@@ -554,11 +850,17 @@ def _match_document_type(
         alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])
         if not alternatives:
             if "domicile" in r_lower or "residence" in r_lower:
-                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("domicile certificate", [])
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(
+                    "domicile certificate", []
+                )
             elif "income" in r_lower:
-                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("income certificate", [])
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(
+                    "income certificate", []
+                )
             elif r_lower == "caste certificate":
-                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("caste certificate", [])
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(
+                    "caste certificate", []
+                )
 
     for alt in alternatives:
         if not isinstance(alt, dict):
@@ -568,12 +870,22 @@ def _match_document_type(
         # Only match alternative by type_alias when requirement is NOT strictly identical to the alias
         # or when evidence explicitly identifies the alternative document title
         if (alt_name and alt_name in text_haystack) or (
-            alt_alias and (alt_alias in text_haystack or (d_type == alt_alias and alt_alias not in req_canon.replace(" ", "_")))
+            alt_alias
+            and (
+                alt_alias in text_haystack
+                or (
+                    d_type == alt_alias and alt_alias not in req_canon.replace(" ", "_")
+                )
+            )
         ):
             return True, True, str(alt["name"])
         if alt_alias == "caste_validity" and d_type == "caste_validity_certificate":
             return True, True, str(alt["name"])
-        if alt_alias == "ration_card" and (d_type == "ration_card" or "ration card" in text_haystack) and "ration" not in r_lower:
+        if (
+            alt_alias == "ration_card"
+            and (d_type == "ration_card" or "ration card" in text_haystack)
+            and "ration" not in r_lower
+        ):
             return True, True, str(alt["name"])
 
     # Direct mapping checks (strictly distinct Caste Certificate vs Caste Validity Certificate)
@@ -600,32 +912,52 @@ def _match_document_type(
         return True, False, None
 
     if req_canon in text_haystack or req_canon.replace(" ", "_") in text_haystack:
-        if "caste validity" in r_lower and d_type == "caste_certificate" and "caste validity" not in text_haystack:
+        if (
+            "caste validity" in r_lower
+            and d_type == "caste_certificate"
+            and "caste validity" not in text_haystack
+        ):
             return False, False, None
         return True, False, None
 
     # Robust semantic and keyword matching
-    if ("income" in r_lower) and (d_type == "income_certificate" or "income" in text_haystack):
+    if ("income" in r_lower) and (
+        d_type == "income_certificate" or "income" in text_haystack
+    ):
         return True, False, None
-    if ("domicile" in r_lower or "residence" in r_lower) and (d_type == "domicile_certificate" or "domicile" in text_haystack):
+    if ("domicile" in r_lower or "residence" in r_lower) and (
+        d_type == "domicile_certificate" or "domicile" in text_haystack
+    ):
         return True, False, None
-    if ("aadhaar" in r_lower or "identity" in r_lower) and (d_type == "aadhaar_card" or "aadhaar" in text_haystack):
+    if ("aadhaar" in r_lower or "identity" in r_lower) and (
+        d_type == "aadhaar_card" or "aadhaar" in text_haystack
+    ):
         return True, False, None
     if ("bank" in r_lower or "passbook" in r_lower) and (
         d_type in ("bank_passbook", "bank_account_details")
-        or (d_type == "other" and ("bank" in text_haystack or "passbook" in text_haystack))
+        or (
+            d_type == "other"
+            and ("bank" in text_haystack or "passbook" in text_haystack)
+        )
         or "bank passbook" in text_haystack
     ):
         return True, False, None
-    if "disability" in r_lower and (d_type == "disability_certificate" or "disability" in text_haystack):
+    if "disability" in r_lower and (
+        d_type == "disability_certificate" or "disability" in text_haystack
+    ):
         return True, False, None
     if "caste validity" in r_lower:
         if d_type == "caste_validity_certificate" or "caste validity" in text_haystack:
             return True, False, None
         return False, False, None
-    if ("caste" in r_lower or "creamy" in r_lower) and (d_type == "caste_certificate" or ("caste" in text_haystack and "validity" not in text_haystack)):
+    if ("caste" in r_lower or "creamy" in r_lower) and (
+        d_type == "caste_certificate"
+        or ("caste" in text_haystack and "validity" not in text_haystack)
+    ):
         return True, False, None
-    if ("7/12" in r_lower or "seven twelve" in r_lower or "land" in r_lower) and (d_type == "seven_twelve_extract" or "7/12" in text_haystack):
+    if ("7/12" in r_lower or "seven twelve" in r_lower or "land" in r_lower) and (
+        d_type == "seven_twelve_extract" or "7/12" in text_haystack
+    ):
         return True, False, None
     if ("ration" in r_lower) and (d_type == "ration_card" or "ration" in text_haystack):
         return True, False, None
@@ -653,34 +985,47 @@ def _normalize_requirement_descriptors(
             req_str = r_spec["document_name"]
             req_canon = canonical_document(req_str)
             authority = r_spec.get("issuing_authority") or "Competent Issuing Authority"
-            alt_list = [alt["name"] if isinstance(alt, dict) else str(alt) for alt in r_spec.get("accepted_alternatives", [])]
+            alt_list = [
+                alt["name"] if isinstance(alt, dict) else str(alt)
+                for alt in r_spec.get("accepted_alternatives", [])
+            ]
             is_mandatory = r_spec.get("is_mandatory", True)
             descriptors.append(
                 {
-                    "requirement_id": r_spec.get("requirement_id") or f"req_{idx}_{req_canon.replace(' ', '_')}",
+                    "requirement_id": r_spec.get("requirement_id")
+                    or f"req_{idx}_{req_canon.replace(' ', '_')}",
                     "req_str": req_str,
                     "req_canon": req_canon,
                     "loc_doc_name": get_localized_doc_name(req_str, lang_code),
                     "loc_authority": get_localized_authority(authority, lang_code),
                     "rts_limit": r_spec.get("rts_statutory_days"),
-                    "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "loc_alts": [
+                        get_localized_doc_name(a, lang_code) for a in alt_list
+                    ],
                     "raw_alternatives": r_spec.get("accepted_alternatives", []),
                     "is_mandatory": is_mandatory,
-                    "req_type": r_spec.get("requirement_type", "MANDATORY" if is_mandatory else "OPTIONAL"),
+                    "req_type": r_spec.get(
+                        "requirement_type", "MANDATORY" if is_mandatory else "OPTIONAL"
+                    ),
                     "val_cond": r_spec.get("validity_conditions"),
                     "src_ref": r_spec.get("source_reference"),
                     "v_status": r_spec.get("verification_status", "VERIFIED"),
                     "cond_desc": r_spec.get("condition_description"),
                     "explicit_subject_role": r_spec.get("subject_role"),
-                    "role_source": r_spec.get("role_source") or r_spec.get("source_reference"),
+                    "role_source": r_spec.get("role_source")
+                    or r_spec.get("source_reference"),
                     "role_reason": r_spec.get("role_reason"),
                 }
             )
     else:
         for idx, req_str in enumerate(list(dict.fromkeys(scheme.required_documents))):
             req_canon = canonical_document(req_str)
-            authority, rts_limit = ISSUING_AUTHORITY_MAP.get(req_canon, ("Competent Issuing Authority", None))
-            alt_list = [alt["name"] for alt in OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])]
+            authority, rts_limit = ISSUING_AUTHORITY_MAP.get(
+                req_canon, ("Competent Issuing Authority", None)
+            )
+            alt_list = [
+                alt["name"] for alt in OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])
+            ]
             descriptors.append(
                 {
                     "requirement_id": f"req_{idx}_{req_canon.replace(' ', '_')}",
@@ -689,7 +1034,9 @@ def _normalize_requirement_descriptors(
                     "loc_doc_name": get_localized_doc_name(req_str, lang_code),
                     "loc_authority": get_localized_authority(authority, lang_code),
                     "rts_limit": rts_limit,
-                    "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "loc_alts": [
+                        get_localized_doc_name(a, lang_code) for a in alt_list
+                    ],
                     "raw_alternatives": None,
                     "is_mandatory": True,
                     "req_type": "MANDATORY",
@@ -705,14 +1052,18 @@ def _normalize_requirement_descriptors(
     return descriptors
 
 
-def _find_alt_role_meta(desc: dict[str, Any], alt_used_name: str | None) -> tuple[str | None, str | None]:
+def _find_alt_role_meta(
+    desc: dict[str, Any], alt_used_name: str | None
+) -> tuple[str | None, str | None]:
     if not alt_used_name:
         return None, None
     raw_alts = desc.get("raw_alternatives") or []
     target = alt_used_name.casefold()
     for alt in raw_alts:
         if isinstance(alt, dict) and str(alt.get("name") or "").casefold() == target:
-            return alt.get("alternative_subject_role"), alt.get("alternative_role_source") or alt.get("statutory_basis")
+            return alt.get("alternative_subject_role"), alt.get(
+                "alternative_role_source"
+            ) or alt.get("statutory_basis")
     if "ration card" in target or "bpl" in target:
         return "household_or_family", "scheme_permitted_household_alternative"
     return None, None
@@ -727,23 +1078,36 @@ def _select_candidate_document(
     """Select candidate document deterministically (independent of upload order)."""
     matches: list[tuple[ExtractedDocument, bool, str | None]] = []
     for doc in sorted_docs:
-        match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc, raw_alternatives=raw_alternatives)
+        match_ok, alt_ok, alt_name = _match_document_type(
+            req_canon, doc, raw_alternatives=raw_alternatives
+        )
         if match_ok:
             matches.append((doc, alt_ok, alt_name))
     if not matches:
         return None, False, None
 
-    def _rank(item: tuple[ExtractedDocument, bool, str | None]) -> tuple[int, int, int, float, str]:
+    def _rank(
+        item: tuple[ExtractedDocument, bool, str | None],
+    ) -> tuple[int, int, int, float, str]:
         doc, alt_ok, _ = item
         purged = 1 if _is_purged_document(doc) else 0
         # If multiple candidates exist for the same slot, never mask an identity conflict
         conflict_pri = 0
         if assessments and doc.document_id in assessments:
-            if assessments[doc.document_id].identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH:
+            if (
+                assessments[doc.document_id].identity_status
+                == DocumentIdentityStatus.IDENTITY_MISMATCH
+            ):
                 conflict_pri = 0
             else:
                 conflict_pri = 1
-        return (conflict_pri, purged, 1 if alt_ok else 0, -(doc.confidence or 0.0), doc.document_id)
+        return (
+            conflict_pri,
+            purged,
+            1 if alt_ok else 0,
+            -(doc.confidence or 0.0),
+            doc.document_id,
+        )
 
     matches.sort(key=_rank)
     return matches[0]
@@ -789,23 +1153,48 @@ def _evaluate_requirement_item(
         s_state = DocumentMatchStatus.NOT_PROVIDED
         app_state = "NOT_PROVIDED"
         alt_info = (
-            f" Permitted alternatives: {', '.join(loc_alts)}." if lang_code == "en"
-            else (f" स्वीकार्य पर्यायी कागदपत्रे: {', '.join(loc_alts)}." if lang_code == "mr"
-                  else f" स्वीकार्य वैकल्पिक दस्तावेज़: {', '.join(loc_alts)}।")
-        ) if loc_alts else ""
+            (
+                f" Permitted alternatives: {', '.join(loc_alts)}."
+                if lang_code == "en"
+                else (
+                    f" स्वीकार्य पर्यायी कागदपत्रे: {', '.join(loc_alts)}."
+                    if lang_code == "mr"
+                    else f" स्वीकार्य वैकल्पिक दस्तावेज़: {', '.join(loc_alts)}।"
+                )
+            )
+            if loc_alts
+            else ""
+        )
         rts_info = (
-            f" Statutory RTS timeline: {rts_limit} days." if lang_code == "en"
-            else (f" लोकसेवा हमी कायदा (RTS) मुदत: {rts_limit} दिवस." if lang_code == "mr"
-                  else f" लोक सेवा गारंटी अधिनियम (RTS) समय सीमा: {rts_limit} दिन।")
-        ) if rts_limit else ""
+            (
+                f" Statutory RTS timeline: {rts_limit} days."
+                if lang_code == "en"
+                else (
+                    f" लोकसेवा हमी कायदा (RTS) मुदत: {rts_limit} दिवस."
+                    if lang_code == "mr"
+                    else f" लोक सेवा गारंटी अधिनियम (RTS) समय सीमा: {rts_limit} दिन।"
+                )
+            )
+            if rts_limit
+            else ""
+        )
         exp_text = (
-            f"Required document is missing.{alt_info}{rts_info}" if lang_code == "en"
-            else (f"आवश्यक कागदपत्र उपलब्ध नाही.{alt_info}{rts_info}" if lang_code == "mr"
-                  else f"आवश्यक दस्तावेज़ उपलब्ध नहीं है।{alt_info}{rts_info}")
+            f"Required document is missing.{alt_info}{rts_info}"
+            if lang_code == "en"
+            else (
+                f"आवश्यक कागदपत्र उपलब्ध नाही.{alt_info}{rts_info}"
+                if lang_code == "mr"
+                else f"आवश्यक दस्तावेज़ उपलब्ध नहीं है।{alt_info}{rts_info}"
+            )
         )
         action_text = (
-            f"Apply through {loc_authority}." if lang_code == "en"
-            else (f"{loc_authority} मार्फत अर्ज करा." if lang_code == "mr" else f"{loc_authority} के माध्यम से आवेदन करें।")
+            f"Apply through {loc_authority}."
+            if lang_code == "en"
+            else (
+                f"{loc_authority} मार्फत अर्ज करा."
+                if lang_code == "mr"
+                else f"{loc_authority} के माध्यम से आवेदन करें।"
+            )
         )
         return (
             DocumentRequirementStatus(
@@ -831,10 +1220,16 @@ def _evaluate_requirement_item(
             False,
         )
 
-    doc_label = matched_doc.field_evidence.get("document_title") or matched_doc.document_type
+    doc_label = (
+        matched_doc.field_evidence.get("document_title") or matched_doc.document_type
+    )
     is_purged = _is_purged_document(matched_doc)
     id_assessment = assessments.get(matched_doc.document_id)
-    id_status = id_assessment.identity_status if id_assessment else DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    id_status = (
+        id_assessment.identity_status
+        if id_assessment
+        else DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    )
     c_doc_ids = list(id_assessment.conflicting_document_ids) if id_assessment else []
     c_fields = list(id_assessment.conflicting_fields) if id_assessment else []
 
@@ -890,7 +1285,11 @@ def _evaluate_requirement_item(
         action_text = (
             "Upload a clearer scan or photo."
             if lang_code == "en"
-            else ("अधिक स्पष्ट स्कॅन किंवा फोटो अपलोड करा." if lang_code == "mr" else "अधिक साफ़ स्कैन या फ़ोटो अपलोड करें।")
+            else (
+                "अधिक स्पष्ट स्कॅन किंवा फोटो अपलोड करा."
+                if lang_code == "mr"
+                else "अधिक साफ़ स्कैन या फ़ोटो अपलोड करें।"
+            )
         )
     elif matched_doc.valid_until and matched_doc.valid_until < now:
         quality_passed = True
@@ -916,7 +1315,10 @@ def _evaluate_requirement_item(
             )
         )
     elif (
-        ("income" in req_canon or getattr(matched_doc, "document_type", "") == "income_certificate")
+        (
+            "income" in req_canon
+            or getattr(matched_doc, "document_type", "") == "income_certificate"
+        )
         and matched_doc.valid_financial_year
         and matched_doc.valid_financial_year != target_financial_year
     ):
@@ -948,11 +1350,19 @@ def _evaluate_requirement_item(
         m_status = DocumentMatchStatus.CONFLICTING
         s_state = DocumentMatchStatus.INCONSISTENT_INFORMATION
         app_state = "IDENTITY_MISMATCH"
-        exp_text = id_assessment.explanation if id_assessment else (
-            "The uploaded document appears to belong to a different person. "
-            "This document cannot satisfy this applicant's requirement. Please upload the correct document."
+        exp_text = (
+            id_assessment.explanation
+            if id_assessment
+            else (
+                "The uploaded document appears to belong to a different person. "
+                "This document cannot satisfy this applicant's requirement. Please upload the correct document."
+            )
         )
-        action_text = id_assessment.recommended_next_action if id_assessment else "Upload the correct document."
+        action_text = (
+            id_assessment.recommended_next_action
+            if id_assessment
+            else "Upload the correct document."
+        )
     elif id_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED:
         quality_passed = True
         validity_passed = True
@@ -960,8 +1370,16 @@ def _evaluate_requirement_item(
         m_status = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
         s_state = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
         app_state = "IDENTITY_REVIEW_REQUIRED"
-        exp_text = id_assessment.explanation if id_assessment else "Identity details require manual review."
-        action_text = id_assessment.recommended_next_action if id_assessment else "Verify applicant identity manually."
+        exp_text = (
+            id_assessment.explanation
+            if id_assessment
+            else "Identity details require manual review."
+        )
+        action_text = (
+            id_assessment.recommended_next_action
+            if id_assessment
+            else "Verify applicant identity manually."
+        )
     elif id_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED:
         quality_passed = True
         validity_passed = True
@@ -969,8 +1387,16 @@ def _evaluate_requirement_item(
         m_status = DocumentMatchStatus.IDENTITY_UNCONFIRMED
         s_state = DocumentMatchStatus.IDENTITY_UNCONFIRMED
         app_state = "IDENTITY_UNCONFIRMED"
-        exp_text = id_assessment.explanation if id_assessment else "Applicant identity could not be established."
-        action_text = id_assessment.recommended_next_action if id_assessment else "Provide corroborating identity evidence."
+        exp_text = (
+            id_assessment.explanation
+            if id_assessment
+            else "Applicant identity could not be established."
+        )
+        action_text = (
+            id_assessment.recommended_next_action
+            if id_assessment
+            else "Provide corroborating identity evidence."
+        )
     elif matched_doc.confidence < 0.75:
         quality_passed = False
         validity_passed = True
@@ -990,15 +1416,25 @@ def _evaluate_requirement_item(
         action_text = (
             "Upload a clearer copy or confirm details during review."
             if lang_code == "en"
-            else ("अधिक स्पष्ट प्रत अपलोड करा किंवा पुनरावलोकनादरम्यान माहिती तपासा." if lang_code == "mr" else "अधिक स्पष्ट प्रति अपलोड करें या समीक्षा के दौरान विवरण की पुष्टि करें।")
+            else (
+                "अधिक स्पष्ट प्रत अपलोड करा किंवा पुनरावलोकनादरम्यान माहिती तपासा."
+                if lang_code == "mr"
+                else "अधिक स्पष्ट प्रति अपलोड करें या समीक्षा के दौरान विवरण की पुष्टि करें।"
+            )
         )
     elif is_alt:
         quality_passed = True
         validity_passed = True
         m_status = DocumentMatchStatus.ALTERNATIVE_MATCHED
         s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-        app_state = "IDENTITY_CONSISTENT" if id_status == DocumentIdentityStatus.IDENTITY_MATCHED else "ROLE_PERMITTED"
-        alt_label = get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else ""
+        app_state = (
+            "IDENTITY_CONSISTENT"
+            if id_status == DocumentIdentityStatus.IDENTITY_MATCHED
+            else "ROLE_PERMITTED"
+        )
+        alt_label = (
+            get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else ""
+        )
         exp_text = (
             f"Document type matched permitted alternative '{alt_label}' and identity check is consistent."
             if lang_code == "en"
@@ -1008,13 +1444,21 @@ def _evaluate_requirement_item(
                 else f"स्वीकृत वैकल्पिक दस्तावेज़ '{alt_label}' प्रकार और पहचान जांच संगत है (पूर्व-जांच)।"
             )
         )
-        action_text = id_assessment.recommended_next_action if id_assessment else "Keep original ready for departmental check."
+        action_text = (
+            id_assessment.recommended_next_action
+            if id_assessment
+            else "Keep original ready for departmental check."
+        )
     else:
         quality_passed = True
         validity_passed = True
         m_status = DocumentMatchStatus.MATCHED
         s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-        app_state = "IDENTITY_CONSISTENT" if id_status == DocumentIdentityStatus.IDENTITY_MATCHED else "ROLE_PERMITTED"
+        app_state = (
+            "IDENTITY_CONSISTENT"
+            if id_status == DocumentIdentityStatus.IDENTITY_MATCHED
+            else "ROLE_PERMITTED"
+        )
         exp_text = (
             f"Document type '{loc_doc_name}' successfully matched and applicant identity check is consistent (pre-audit only)."
             if lang_code == "en"
@@ -1024,7 +1468,11 @@ def _evaluate_requirement_item(
                 else f"दस्तावेज़ प्रकार '{loc_doc_name}' सफलतापूर्वक मेल खाया और आवेदक की पहचान संगत है (केवल पूर्व-जांच)।"
             )
         )
-        action_text = id_assessment.recommended_next_action if id_assessment else "Keep original ready for departmental check."
+        action_text = (
+            id_assessment.recommended_next_action
+            if id_assessment
+            else "Keep original ready for departmental check."
+        )
 
     satisfied = s_state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
     blocks_mandatory = is_mandatory and not satisfied
@@ -1050,7 +1498,11 @@ def _evaluate_requirement_item(
             conflicting_document_ids=c_doc_ids,
             conflicting_fields=c_fields,
             permitted_alternatives=loc_alts,
-            alternative_used=get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else None,
+            alternative_used=(
+                get_localized_doc_name(alt_used_name, lang_code)
+                if alt_used_name
+                else None
+            ),
             issuing_authority=loc_authority,
             rts_notified_days=rts_limit,
             validity_conditions=desc["val_cond"],
@@ -1078,7 +1530,9 @@ def prepare_intelligent_document_audit(
     and requirement readiness into one honest citizen pre-audit report.
     """
     now = today or date.today()
-    lang_code = language.value if isinstance(language, Language) else str(language).lower()
+    lang_code = (
+        language.value if isinstance(language, Language) else str(language).lower()
+    )
 
     # Process documents in deterministic order so upload sequence never alters outcome
     sorted_docs = sorted(
@@ -1111,7 +1565,10 @@ def prepare_intelligent_document_audit(
                         code="DUPLICATE_DOCUMENT_UPLOAD",
                         severity="warning",
                         message=dup_msg,
-                        document_ids=[doc.document_id, seen_hashes[doc.source_file_sha256]],
+                        document_ids=[
+                            doc.document_id,
+                            seen_hashes[doc.source_file_sha256],
+                        ],
                     )
                 )
             else:
@@ -1121,8 +1578,14 @@ def prepare_intelligent_document_audit(
 
     # Build requirement descriptors & map document subject roles BEFORE identity gate
     target_sid = scheme_id or scheme.scheme_id
-    scheme_spec = get_scheme_document_requirements(target_sid) or get_scheme_document_requirements(scheme.scheme_id)
-    detailed_reqs = scheme_spec["requirements"] if (scheme_spec and scheme_spec.get("requirements")) else None
+    scheme_spec = get_scheme_document_requirements(
+        target_sid
+    ) or get_scheme_document_requirements(scheme.scheme_id)
+    detailed_reqs = (
+        scheme_spec["requirements"]
+        if (scheme_spec and scheme_spec.get("requirements"))
+        else None
+    )
     descriptors = _normalize_requirement_descriptors(scheme, detailed_reqs, lang_code)
 
     document_roles: dict[str, tuple[SubjectRole, str]] = {}
@@ -1145,7 +1608,11 @@ def prepare_intelligent_document_audit(
                 field_evidence=doc.field_evidence,
             )
             existing = document_roles.get(doc.document_id)
-            if existing is None or existing[0] == SubjectRole.UNKNOWN or role == SubjectRole.APPLICANT:
+            if (
+                existing is None
+                or existing[0] == SubjectRole.UNKNOWN
+                or role == SubjectRole.APPLICANT
+            ):
                 document_roles[doc.document_id] = (role, basis)
 
     # Applicant Identity Consistency Gate (symmetric, order-independent, PII-redacted)
@@ -1160,7 +1627,9 @@ def prepare_intelligent_document_audit(
 
     # Profile income / caste / age-vs-DOB consistency checks (only for applicant-role docs)
     if profile:
-        p_name = getattr(profile, "name", None) or (profile.get("name") if isinstance(profile, dict) else None)
+        p_name = getattr(profile, "name", None) or (
+            profile.get("name") if isinstance(profile, dict) else None
+        )
         p_income = getattr(profile, "annual_family_income", None)
         if p_income is None and isinstance(profile, dict):
             p_income = profile.get("annual_family_income")
@@ -1172,7 +1641,9 @@ def prepare_intelligent_document_audit(
             p_caste = profile.get("caste_category")
 
         for doc in sorted_docs:
-            doc_role = document_roles.get(doc.document_id, (SubjectRole.APPLICANT, "default"))[0]
+            doc_role = document_roles.get(
+                doc.document_id, (SubjectRole.APPLICANT, "default")
+            )[0]
             doc_name = getattr(doc, "person_name", None)
             if doc_role == SubjectRole.APPLICANT and doc_name and p_name:
                 comparison, _score = compare_person_names(doc_name, p_name)
@@ -1210,7 +1681,11 @@ def prepare_intelligent_document_audit(
                 if scheme and getattr(scheme, "eligibility_rule", None):
                     leaves = _collect_eligibility_leaves(scheme.eligibility_rule)
                     for f, op, val in leaves:
-                        if f == "annual_family_income" and op in ("lte", "lt") and isinstance(val, (int, float)):
+                        if (
+                            f == "annual_family_income"
+                            and op in ("lte", "lt")
+                            and isinstance(val, (int, float))
+                        ):
                             if doc_income > val:
                                 findings.append(
                                     DocumentFinding(
@@ -1226,9 +1701,18 @@ def prepare_intelligent_document_audit(
                                 )
                                 income_threshold_failed = True
 
-            if doc_role == SubjectRole.APPLICANT and getattr(doc, "date_of_birth", None) is not None and p_age is not None:
-                calc_age = now.year - doc.date_of_birth.year - (
-                    (now.month, now.day) < (doc.date_of_birth.month, doc.date_of_birth.day)
+            if (
+                doc_role == SubjectRole.APPLICANT
+                and getattr(doc, "date_of_birth", None) is not None
+                and p_age is not None
+            ):
+                calc_age = (
+                    now.year
+                    - doc.date_of_birth.year
+                    - (
+                        (now.month, now.day)
+                        < (doc.date_of_birth.month, doc.date_of_birth.day)
+                    )
                 )
                 if abs(calc_age - p_age) > 1:
                     findings.append(
@@ -1246,7 +1730,11 @@ def prepare_intelligent_document_audit(
                     )
 
             doc_caste = getattr(doc, "caste_category", None)
-            if doc_caste and p_caste and doc_caste.strip().casefold() != p_caste.strip().casefold():
+            if (
+                doc_caste
+                and p_caste
+                and doc_caste.strip().casefold() != p_caste.strip().casefold()
+            ):
                 findings.append(
                     DocumentFinding(
                         code="CASTE_CATEGORY_MISMATCH",
@@ -1292,8 +1780,12 @@ def prepare_intelligent_document_audit(
         f.model_copy(
             update={
                 "message": redact_sensitive_identifiers(f.message) or f.message,
-                "recommended_action": redact_sensitive_identifiers(f.recommended_action),
-                "evidence": [redact_sensitive_identifiers(ev) or ev for ev in f.evidence],
+                "recommended_action": redact_sensitive_identifiers(
+                    f.recommended_action
+                ),
+                "evidence": [
+                    redact_sensitive_identifiers(ev) or ev for ev in f.evidence
+                ],
             }
         )
         for f in findings
@@ -1312,10 +1804,19 @@ def prepare_intelligent_document_audit(
                 seen_conflict_pairs.add(pair_key)
                 document_conflicts.append(
                     {
-                        "severity": "error" if a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH else "warning",
+                        "severity": (
+                            "error"
+                            if a.identity_status
+                            == DocumentIdentityStatus.IDENTITY_MISMATCH
+                            else "warning"
+                        ),
                         "identity_status": a.identity_status.value,
                         "document_ids": list(pair_key),
-                        "document_types": [assessments_by_doc[d].document_type for d in pair_key if d in assessments_by_doc],
+                        "document_types": [
+                            assessments_by_doc[d].document_type
+                            for d in pair_key
+                            if d in assessments_by_doc
+                        ],
                         "conflicting_fields": a.conflicting_fields,
                         "explanation": a.explanation,
                     }
@@ -1328,8 +1829,10 @@ def prepare_intelligent_document_audit(
         1
         for r in mand_reqs
         if r.state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
-        and r.match_status in {DocumentMatchStatus.MATCHED, DocumentMatchStatus.ALTERNATIVE_MATCHED}
-        and r.identity_status not in {
+        and r.match_status
+        in {DocumentMatchStatus.MATCHED, DocumentMatchStatus.ALTERNATIVE_MATCHED}
+        and r.identity_status
+        not in {
             DocumentIdentityStatus.IDENTITY_MISMATCH,
             DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED,
             DocumentIdentityStatus.IDENTITY_UNCONFIRMED,
@@ -1337,13 +1840,16 @@ def prepare_intelligent_document_audit(
     )
 
     has_identity_mismatch = any(
-        a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH for a in assessments_by_doc.values()
+        a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH
+        for a in assessments_by_doc.values()
     )
     has_identity_review = any(
-        a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED for a in assessments_by_doc.values()
+        a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED
+        for a in assessments_by_doc.values()
     )
     has_identity_unconfirmed = any(
-        a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED for a in assessments_by_doc.values()
+        a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+        for a in assessments_by_doc.values()
     )
 
     if has_identity_mismatch:
@@ -1354,7 +1860,8 @@ def prepare_intelligent_document_audit(
     elif has_identity_unconfirmed:
         overall_identity_status = DocumentIdentityStatus.IDENTITY_UNCONFIRMED
     elif assessments_by_doc and all(
-        a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE for a in assessments_by_doc.values()
+        a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE
+        for a in assessments_by_doc.values()
     ):
         overall_identity_status = DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE
     elif assessments_by_doc:
@@ -1367,24 +1874,58 @@ def prepare_intelligent_document_audit(
     else:
         readiness_pct = 0 if has_identity_mismatch else 100
 
-    all_mand_satisfied = all_mand_satisfied and (mand_satisfied == mand_total) and not has_identity_mismatch
+    all_mand_satisfied = (
+        all_mand_satisfied
+        and (mand_satisfied == mand_total)
+        and not has_identity_mismatch
+    )
 
     type_matched_count = sum(1 for r in req_statuses if r.document_type_matched)
     quality_passed_count = sum(1 for r in req_statuses if r.quality_passed)
-    quality_failed_count = sum(1 for r in req_statuses if r.document_type_matched and not r.quality_passed)
+    quality_failed_count = sum(
+        1 for r in req_statuses if r.document_type_matched and not r.quality_passed
+    )
 
     id_counts = {
-        "matched": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_MATCHED),
-        "mismatch": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH),
-        "review_required": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED),
-        "unconfirmed": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED),
-        "not_applicable": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE),
+        "matched": sum(
+            1
+            for a in assessments_by_doc.values()
+            if a.identity_status == DocumentIdentityStatus.IDENTITY_MATCHED
+        ),
+        "mismatch": sum(
+            1
+            for a in assessments_by_doc.values()
+            if a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH
+        ),
+        "review_required": sum(
+            1
+            for a in assessments_by_doc.values()
+            if a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED
+        ),
+        "unconfirmed": sum(
+            1
+            for a in assessments_by_doc.values()
+            if a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+        ),
+        "not_applicable": sum(
+            1
+            for a in assessments_by_doc.values()
+            if a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE
+        ),
     }
 
-    has_blocking_error = any(f.severity == "error" for f in cleaned_findings) or has_identity_mismatch
+    has_blocking_error = (
+        any(f.severity == "error" for f in cleaned_findings) or has_identity_mismatch
+    )
     if has_identity_mismatch:
         readiness_status = "IDENTITY_CONFLICT"
-    elif all_mand_satisfied and not has_blocking_error and readiness_pct == 100 and not has_identity_review and not has_identity_unconfirmed:
+    elif (
+        all_mand_satisfied
+        and not has_blocking_error
+        and readiness_pct == 100
+        and not has_identity_review
+        and not has_identity_unconfirmed
+    ):
         readiness_status = "PRE_AUDIT_COMPLETE"
     elif has_identity_review:
         readiness_status = "IDENTITY_REVIEW_REQUIRED"
@@ -1439,8 +1980,14 @@ def prepare_intelligent_document_audit(
         mandatory_total=mand_total,
         mandatory_satisfied=mand_satisfied,
         readiness_status=readiness_status,
-        document_type_metrics={"matched": type_matched_count, "total_requirements": len(req_statuses)},
-        document_quality_metrics={"passed": quality_passed_count, "failed_or_low": quality_failed_count},
+        document_type_metrics={
+            "matched": type_matched_count,
+            "total_requirements": len(req_statuses),
+        },
+        document_quality_metrics={
+            "passed": quality_passed_count,
+            "failed_or_low": quality_failed_count,
+        },
         identity_consistency_metrics=id_counts,
         requirement_completion_metrics={
             "mandatory_satisfied": mand_satisfied,
@@ -1452,6 +1999,7 @@ def prepare_intelligent_document_audit(
             "readiness_status": readiness_status,
             "all_mandatory_satisfied": all_mand_satisfied,
             "blocked_by_identity_conflict": has_identity_mismatch,
-            "blocked_by_identity_review_or_unconfirmed": has_identity_review or has_identity_unconfirmed,
+            "blocked_by_identity_review_or_unconfirmed": has_identity_review
+            or has_identity_unconfirmed,
         },
     )

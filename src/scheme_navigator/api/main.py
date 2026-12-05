@@ -1146,8 +1146,11 @@ def start_interview(
     else:
         effective_mode = InterviewMode.DISCOVERY
 
-    # Persist and merge persistent citizen profile
-    if persisted_profile:
+    if effective_mode == InterviewMode.DISCOVERY:
+        target_scheme_id = None
+
+    # Persist and merge persistent citizen profile unless explicitly starting fresh
+    if persisted_profile and not payload.fresh_start:
         incoming_dump = payload.profile.model_dump(mode="python", exclude_none=True)
         merged_dump = persisted_profile.model_dump(mode="python")
         merged_dump.update(incoming_dump)

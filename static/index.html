@@ -2897,7 +2897,7 @@
     const isHi = state.language === 'hi';
     const dateStr = s.last_verified_date || s.last_verified || s.verified_date || '2026-10-15';
     const d = new Date(dateStr);
-    const now = new Date('2026-11-14');
+    const now = new Date();
     const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24));
     const isOutdated = diffDays > 90;
 
@@ -2968,7 +2968,35 @@
     };
   }
 
+  function resetTransientInterviewAnswers() {
+    const keepName = state.profile && state.profile.name ? state.profile.name : null;
+    const keepDob = state.profile && state.profile.date_of_birth ? state.profile.date_of_birth : null;
+    state.profile = {
+      name: keepName,
+      date_of_birth: keepDob,
+      gender: null,
+      age_years: null,
+      resident_state: 'maharashtra',
+      district: null,
+      local_government_type: null,
+      municipal_corporation: null,
+      annual_family_income: null,
+      caste_category: null,
+      is_student: null,
+      bpl: null,
+      has_land: null,
+      landholding_hectares: null,
+      disability_percentage: null,
+      has_disability: null,
+      marital_status: null,
+      ration_card_type: null,
+      documents_available: []
+    };
+    updateProfileDisplay();
+  }
+
   function startFindSchemesJourney() {
+    resetTransientInterviewAnswers();
     state.interviewMode = 'DISCOVERY';
     state.targetSchemeId = null;
     state.selectedSchemeId = null;
@@ -2983,7 +3011,7 @@
     const qr = document.getElementById('quick-replies');
     if (qr) qr.innerHTML = '';
     showView('interview');
-    startGuidedInterview();
+    startGuidedInterview(null, { freshStart: true });
   }
 
   async function loadSchemes() {
@@ -3505,14 +3533,14 @@
     }
   }
 
-  async function startGuidedInterview(schemeId = null) {
+  async function startGuidedInterview(schemeId = null, options = {}) {
     if (state._startingInterview) return;
     state._startingInterview = true;
     state.interviewStarted = true;
     const isMr = state.language === 'mr';
     const isHi = state.language === 'hi';
-    const effectiveTargetId = schemeId || state.targetSchemeId;
-    const isFocused = Boolean(effectiveTargetId) || state.interviewMode === 'FOCUSED_SCHEME';
+    const effectiveTargetId = schemeId || (options.freshStart ? null : state.targetSchemeId);
+    const isFocused = Boolean(effectiveTargetId) || (state.interviewMode === 'FOCUSED_SCHEME' && Boolean(state.targetSchemeId));
     if (isFocused) {
       state.interviewMode = 'FOCUSED_SCHEME';
       state.targetSchemeId = effectiveTargetId;
@@ -3580,7 +3608,8 @@
         mode: state.interviewMode,
         scheme_id: state.targetSchemeId,
         target_scheme_id: state.targetSchemeId,
-        scope: "canonical"
+        scope: "canonical",
+        fresh_start: Boolean(options.freshStart)
       };
 
       const res = await api('/interview/start', {
@@ -3919,22 +3948,24 @@
     if (stream) stream.innerHTML = '';
     const qr = document.getElementById('quick-replies');
     if (qr) qr.innerHTML = '';
+    resetTransientInterviewAnswers();
     state.interviewStarted = false;
     state.interviewComplete = false;
     state.runResults = null;
 
     if (state.interviewMode === 'FOCUSED_SCHEME' && state.targetSchemeId) {
       state.threadId = 'run_foc_' + Math.random().toString(36).substring(2, 10);
-      startGuidedInterview(state.targetSchemeId);
+      startGuidedInterview(state.targetSchemeId, { freshStart: true });
     } else {
       state.interviewMode = 'DISCOVERY';
       state.targetSchemeId = null;
       state.threadId = 'run_disc_' + Math.random().toString(36).substring(2, 10);
-      startGuidedInterview();
+      startGuidedInterview(null, { freshStart: true });
     }
   }
 
   async function startFocusedAssessment(schemeId) {
+    resetTransientInterviewAnswers();
     state.selectedSchemeId = schemeId;
     state.targetSchemeId = schemeId;
     state.interviewMode = 'FOCUSED_SCHEME';
@@ -3948,7 +3979,7 @@
     const qr = document.getElementById('quick-replies');
     if (qr) qr.innerHTML = '';
     showView('interview');
-    await startGuidedInterview(schemeId);
+    await startGuidedInterview(schemeId, { freshStart: true });
   }
 
   async function triggerEvaluationFromProfile() {

@@ -489,6 +489,7 @@ class InterviewStart(BaseModel):
     target_scheme_id: str | None = Field(default=None, max_length=80)
     target_jurisdiction_id: str | None = Field(default=None, max_length=80)
     scope: str | None = None
+    fresh_start: bool = False
 
     @field_validator("profile", mode="before")
     @classmethod

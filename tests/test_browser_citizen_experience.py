@@ -263,3 +263,48 @@ def test_20_marathi_mode_purity(page, live_server):
     import re
     devanagari_chars = re.findall(r'[\u0900-\u097F]', header)
     assert len(devanagari_chars) > 0, "Marathi mode did not render Devanagari title"
+
+
+def test_21_explore_check_eligibility_starts_fresh_without_stale_answers(page, live_server):
+    """Verify Explore -> Check My Eligibility starts a fresh FOCUSED_SCHEME interview without stale profile answers,
+    and DISCOVERY mode ignores any leftover target_scheme_id."""
+    page.goto(f"{live_server}/interview")
+    page.wait_for_selector("#view-interview", timeout=10000)
+
+    # Seed stale profile values from a previous discovery/profile session
+    page.evaluate(
+        """async () => {
+            state.profile.age_years = 72;
+            state.profile.annual_family_income = 15000;
+            state.profile.gender = 'female';
+            await fetch('/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profile: state.profile })
+            });
+        }"""
+    )
+
+    # Navigate to Explore and launch Check My Eligibility for Post-Matric SC
+    page.goto(f"{live_server}/explore")
+    page.wait_for_selector("#schemes-grid-container .scheme-card", timeout=10000)
+    sc_card = page.locator(".scheme-card", has_text="candidate-post-matric-sc")
+    assert sc_card.count() >= 1
+    sc_card.first.locator("button.btn-primary").click()
+
+    page.wait_for_selector("#view-interview", timeout=10000)
+    page.wait_for_function("() => document.querySelectorAll('#chat-stream .message.bot').length >= 2", timeout=10000)
+
+    assert page.evaluate("() => state.interviewMode") == "FOCUSED_SCHEME"
+    assert page.evaluate("() => state.targetSchemeId") == "candidate-post-matric-sc"
+    # Transient eligibility answers must have been cleared cleanly so fresh interview asks questions anew
+    assert page.evaluate("() => state.profile.age_years") is None
+    assert page.evaluate("() => state.profile.annual_family_income") is None
+    assert page.locator("#prof-val-age").inner_text().strip() == "-"
+
+    # Now switch to Find All Schemes for Me (DISCOVERY) -> must clear focused targetSchemeId
+    page.evaluate("() => startFindSchemesJourney()")
+    page.wait_for_function("() => document.querySelectorAll('#chat-stream .message.bot').length >= 2", timeout=10000)
+    assert page.evaluate("() => state.interviewMode") == "DISCOVERY"
+    assert page.evaluate("() => state.targetSchemeId") is None
+    assert not page.locator("#focused-scheme-banner").is_visible()
