@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import base64
+import logging
 import os
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -11,6 +13,8 @@ import httpx
 
 from scheme_navigator.core.config import settings
 from scheme_navigator.domain.models import Language
+
+logger = logging.getLogger("scheme_navigator.voice")
 
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 SUPPORTED_AUDIO_TYPES = {"audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4", "audio/webm", "audio/ogg", "audio/flac"}
@@ -115,7 +119,9 @@ class BhashiniASRTranscriber:
                 (item for item in (asr_task.get("config") or []) if item.get("language", {}).get("sourceLanguage") == language),
                 None,
             )
-        if not (callback_url and auth.get("name") and auth.get("value") and service_config):
+        if not (callback_url and isinstance(callback_url, str) and callback_url.startswith("https://")):
+            raise RuntimeError("Bhashini inference callbackUrl must use HTTPS.")
+        if not (auth.get("name") and auth.get("value") and service_config):
             raise RuntimeError("Bhashini pipeline config has no ASR service for the requested language.")
         audio_format = Path(filename).suffix.lower().lstrip(".") or "wav"
         if audio_format == "mp3":
@@ -137,14 +143,27 @@ class BhashiniASRTranscriber:
             "pipelineTasks": [task_config],
             "inputData": {"audio": [{"audioContent": base64.b64encode(audio_bytes).decode("ascii")}], "input": [{"source": None}]},
         }
-        response = httpx.post(callback_url, json=payload, headers={auth["name"]: auth["value"]}, timeout=90)
-        response.raise_for_status()
+        start_ts = time.monotonic()
+        response = None
+        for attempt in range(2):
+            try:
+                response = httpx.post(callback_url, json=payload, headers={auth["name"]: auth["value"]}, timeout=90)
+                if response.status_code in {429, 502, 503, 504} and attempt == 0:
+                    continue
+                response.raise_for_status()
+                break
+            except (httpx.TimeoutException, httpx.TransportError):
+                if attempt == 0:
+                    continue
+                raise
+        assert response is not None
         data = response.json()
         pipeline_response = data.get("pipelineResponse", [])
         outputs = pipeline_response[0].get("output", []) if pipeline_response else []
         text = outputs[0].get("source", "").strip() if outputs else ""
         if not text:
             raise ValueError("Bhashini returned no transcription text")
+        logger.info("voice_transcribed provider=bhashini language=%s elapsed_ms=%d", language, int((time.monotonic() - start_ts) * 1000))
         return Transcription(text, language, None, "bhashini")
 
 

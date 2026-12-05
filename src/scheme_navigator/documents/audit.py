@@ -265,8 +265,15 @@ class GeminiVisionExtractor:
         client: object | None = None,
         api_key: str | None = None,
         force_ipv4: bool | None = None,
+        timeout_seconds: float = 45.0,
+        max_retries: int = 2,
+        retry_backoff_seconds: float = 0.25,
     ):
         from scheme_navigator.core.config import settings
+
+        self.timeout_seconds = max(1.0, float(timeout_seconds))
+        self.max_retries = max(0, int(max_retries))
+        self.retry_backoff_seconds = max(0.0, float(retry_backoff_seconds))
 
         # Priority: explicit api_key -> settings.gemini_api_key -> os.getenv("GEMINI_API_KEY")
         effective_key = (
@@ -311,8 +318,13 @@ class GeminiVisionExtractor:
                 # multi-minute timeouts caused by unroutable IPv6 routes on host networks.
                 # Standard DNS hostname resolution and TLS certificates remain fully intact.
                 transport = httpx.HTTPTransport(local_address="0.0.0.0")
-                self._httpx_client = httpx.Client(transport=transport, timeout=60.0)
+                self._httpx_client = httpx.Client(transport=transport, timeout=self.timeout_seconds)
                 http_options = types.HttpOptions(httpx_client=self._httpx_client)
+            else:
+                try:
+                    http_options = types.HttpOptions(timeout=int(self.timeout_seconds * 1000))
+                except Exception:
+                    http_options = None
 
             try:
                 try:
@@ -417,33 +429,87 @@ class GeminiVisionExtractor:
         source document and verify it through an appropriate official channel.
         """
 
-        try:
-            interaction = self.client.interactions.create(
-                model=self.model,
-                input=[
-                    {"type": "text", "text": prompt},
-                    {
-                        "type": "image",
-                        "data": base64.b64encode(image_bytes).decode("utf-8"),
-                        "mime_type": mime_type,
+        import time
+
+        def _is_transient_gemini_error(exc: Exception) -> bool:
+            msg = str(exc).lower()
+            status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+            if status in {401, 403, 400}:
+                return False
+            if any(tok in msg for tok in ("401", "403", "unauthorized", "permission_denied", "invalid api key")):
+                return False
+            if status in {408, 429, 500, 502, 503, 504}:
+                return True
+            return any(tok in msg for tok in ("429", "503", "502", "504", "timeout", "timed out", "rate limit", "temporarily unavailable", "connection reset"))
+
+        start_ts = time.monotonic()
+        interaction = None
+        last_exc: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                interaction = self.client.interactions.create(
+                    model=self.model,
+                    input=[
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image",
+                            "data": base64.b64encode(image_bytes).decode("utf-8"),
+                            "mime_type": mime_type,
+                        },
+                    ],
+                    generation_config={"thinking_level": "minimal"},
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": GeminiCertificateExtraction.model_json_schema(),
                     },
-                ],
-                generation_config={"thinking_level": "minimal"},
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": GeminiCertificateExtraction.model_json_schema(),
-                },
-            )
-        except Exception as exc:
-            logger.exception("gemini_model_request_failed")
-            raise RuntimeError(f"Gemini model request failed: {exc}") from exc
+                )
+                break
+            except Exception as exc:
+                last_exc = exc
+                if attempt < self.max_retries and _is_transient_gemini_error(exc):
+                    delay = self.retry_backoff_seconds * (2 ** attempt)
+                    logger.warning(
+                        "gemini_transient_retry attempt=%d max_retries=%d model=%s delay_s=%.2f",
+                        attempt + 1,
+                        self.max_retries,
+                        self.model,
+                        delay,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+                    continue
+                elapsed_ms = int((time.monotonic() - start_ts) * 1000)
+                logger.error(
+                    "gemini_model_request_failed model=%s attempts=%d elapsed_ms=%d err_type=%s",
+                    self.model,
+                    attempt + 1,
+                    elapsed_ms,
+                    type(exc).__name__,
+                )
+                raise RuntimeError(f"Gemini model request failed: {exc}") from exc
+
+        if interaction is None and last_exc is not None:
+            raise RuntimeError(f"Gemini model request failed: {last_exc}") from last_exc
 
         output_text = getattr(interaction, "output_text", None)
         if not isinstance(output_text, str) or not output_text.strip():
+            logger.error("gemini_empty_response model=%s", self.model)
             raise RuntimeError("Gemini returned an empty extraction response.")
 
-        parsed = GeminiCertificateExtraction.model_validate_json(output_text)
+        cleaned_json = output_text.strip()
+        if cleaned_json.startswith("```"):
+            cleaned_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned_json, flags=re.IGNORECASE | re.DOTALL).strip()
+
+        parsed = GeminiCertificateExtraction.model_validate_json(cleaned_json)
+        elapsed_ms = int((time.monotonic() - start_ts) * 1000)
+        logger.info(
+            "gemini_extraction_succeeded model=%s doc_type=%s confidence=%.2f elapsed_ms=%d",
+            self.model,
+            parsed.document_type,
+            float(parsed.confidence),
+            elapsed_ms,
+        )
         extracted = parsed.model_dump()
         extracted["document_id"] = hashlib.sha256(
             (filename or "upload").encode("utf-8")
@@ -496,13 +562,19 @@ class GeminiVisionExtractor:
 
         certificate_number = extracted.get("certificate_number_masked")
         if certificate_number and full_aadhaar_pattern.search(str(certificate_number)):
-            extracted["certificate_number_masked"] = full_aadhaar_pattern.sub(
-                lambda m: f"XXXX-XXXX-{''.join(ch for ch in m.group(0) if ch.isdigit())[-4:]}",
-                str(certificate_number),
-            )
-            notes.append(
-                "A possible full Aadhaar number was masked by a post-extraction guard."
-            )
+            if extracted.get("document_type") == "aadhaar_card":
+                extracted["certificate_number_masked"] = None
+                notes.append(
+                    "A possible full Aadhaar number in certificate_number_masked was suppressed."
+                )
+            else:
+                extracted["certificate_number_masked"] = full_aadhaar_pattern.sub(
+                    lambda m: f"XXXX-XXXX-{''.join(ch for ch in m.group(0) if ch.isdigit())[-4:]}",
+                    str(certificate_number),
+                )
+                notes.append(
+                    "A possible full Aadhaar number was masked and raw digits were suppressed by a post-extraction guard."
+                )
 
         if isinstance(extracted.get("caste_category"), str):
             extracted["caste_category"] = extracted["caste_category"].strip() or None

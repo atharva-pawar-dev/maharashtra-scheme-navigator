@@ -48,6 +48,9 @@ def compile_gr_text_offline(
     """Compile a source excerpt using local Ollama. No rule activation occurs in this function."""
     if len(source_text.strip()) < 50:
         raise ValueError("Source text is too short to compile safely")
+    # Fail closed before any LLM inference if source provenance is invalid.
+    if not source.source_url.startswith("https://") or len(source.evidence_excerpt) < 12:
+        raise ValueError("Compiler requires an HTTPS source and a hash-validated evidence excerpt")
     model_name = model or settings.ollama_model
     resolved_base_url = (base_url or settings.ollama_base_url).rstrip("/")
     parsed_endpoint = urlparse(resolved_base_url)
@@ -72,16 +75,14 @@ def compile_gr_text_offline(
         response.raise_for_status()
     body = response.json()
     content = body.get("message", {}).get("content", "")
+    if not isinstance(content, str) or len(content) > 200_000:
+        raise ValueError("Compiler response content was empty or exceeded size limit")
     parsed = json.loads(content)
     draft = CompiledRuleDraft(
         **parsed,
         compiler_model=model_name,
         compiled_at=datetime.now(UTC),
     )
-    # A source must be attached to the resulting scheme in the registry; this check prevents
-    # accidentally compiling text detached from the evidence package passed by the caller.
-    if not source.source_url.startswith("https://") or len(source.evidence_excerpt) < 12:
-        raise ValueError("Compiler requires an HTTPS source and a hash-validated evidence excerpt")
     return draft
 
 
