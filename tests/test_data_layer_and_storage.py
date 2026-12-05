@@ -153,7 +153,19 @@ def test_postgres_ddl_completeness():
 
 
 def test_migration_summary_scans_sqlite_data():
-    """Verify SQLite database summary scans real data in data/."""
+    """Verify SQLite database summary scans real data in data/ even on a clean or purged workspace."""
+    from scheme_navigator.agents.interview_store import InterviewSessionStore
+    from scheme_navigator.core.citizen_store import citizen_store
+    from scheme_navigator.domain.models import CitizenProfile
+
+    if not citizen_store.get_profile("migration-probe-seed"):
+        citizen_store.save_profile("migration-probe-seed", CitizenProfile(age=30), {"age": "test"})
+    istore = InterviewSessionStore()
+    try:
+        istore.create_session("migration-probe-thread")
+    finally:
+        istore.close()
+
     summary = generate_migration_summary(REPO_ROOT / "data")
     assert "citizen_profiles.sqlite3" in summary
     assert "interviews.sqlite3" in summary

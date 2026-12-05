@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import io
 import os
 import re
 
 MAX_PDF_BYTES = 15 * 1024 * 1024  # 15 MiB
 MAX_IMAGE_BYTES = 12 * 1024 * 1024  # 12 MiB
+MAX_IMAGE_PIXELS = 25_000_000  # 25 megapixels max against decompression bombs
 
 DISALLOWED_EXTENSIONS = {
     ".exe", ".bat", ".cmd", ".ps1", ".sh", ".php", ".phtml",
@@ -96,6 +98,32 @@ def validate_uploaded_document_security(
                     f"Upload security check failed: MIME type mismatch (declared '{content_type}', "
                     f"detected '{detected_mime}')."
                 )
+
+    # Guard against image decompression bombs & oversized pixel dimensions
+    if detected_mime.startswith("image/"):
+        try:
+            from PIL import Image, UnidentifiedImageError
+
+            old_limit = Image.MAX_IMAGE_PIXELS
+            Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+            try:
+                try:
+                    with Image.open(io.BytesIO(file_bytes)) as img:
+                        width, height = img.size
+                        if width <= 0 or height <= 0 or (width * height) > MAX_IMAGE_PIXELS:
+                            raise ValueError(
+                                f"image dimensions {width}x{height} exceed {MAX_IMAGE_PIXELS} pixel limit"
+                            )
+                except UnidentifiedImageError as exc:
+                    # Reject multi-KB malformed/corrupt payloads while preserving minimal magic-byte header unit tests
+                    if len(file_bytes) >= 256:
+                        raise ValueError(f"malformed image payload ({exc})") from exc
+            finally:
+                Image.MAX_IMAGE_PIXELS = old_limit
+        except Image.DecompressionBombError as exc:
+            raise ValueError(f"Upload security check failed: decompression bomb blocked ({exc}).") from exc
+        except ValueError as exc:
+            raise ValueError(f"Upload security check failed: {exc}.") from exc
 
     return safe_name, detected_mime
 

@@ -69,7 +69,15 @@ Enforced by `security_headers_middleware` on all responses:
 
 ---
 
-## 5. External VAPT Readiness Pack
+## 5. Third-Party AI & Secrets Hygiene Controls
+
+- **Secrets Management:** `docker-compose.yml` enforces required secret injection via `${VAR:?must be set}` with zero hardcoded passwords or fallback signing keys. Backend services (`postgres`, `minio`) run on an internal Docker bridge network (`backend: { internal: true }`).
+- **Decompression Bomb Protection:** `src/scheme_navigator/security/upload.py` validates magic bytes, rejects disallowed extensions, caps PDF at 15 MiB and images at 12 MiB, and enforces a 25-megapixel decoded dimension ceiling (`MAX_IMAGE_PIXELS = 25_000_000`) via Pillow.
+- **PII Redaction & AI Processing:** 12-digit Aadhaar numbers are masked to `XXXX-XXXX-NNNN` in extracted outputs, logs, and UI responses (`mask_aadhaar_numbers()`). When `GEMINI_API_KEY` is configured, uploaded document bytes are sent to Google Gemini Vision solely for extraction; deterministic statutory rules never send citizen PII to third-party LLMs.
+
+---
+
+## 6. External VAPT Readiness Pack & Current Status
 
 Located at `docs/production/vapt_pack/`:
 - `scope.md`: Detailed asset inventory and out-of-scope third-party systems
@@ -77,3 +85,6 @@ Located at `docs/production/vapt_pack/`:
 - `credentials_and_test_accounts.md`: 5 test personas from `CITIZEN` to `CATALOGUE_ADMIN`
 - `threat_model.md`: STRIDE matrix covering 7 attack categories
 - `roe.md`: Assessment schedule, safety rules, and CERT-In compliance boundaries
+
+> [!WARNING]
+> **External Sign-off Required (`BLOCKED`):** Automated AST security scans (`scripts/security_audit_scanner.py`) and OWASP header/session/upload tests pass locally, but independent third-party penetration testing (VAPT) by a CERT-In empaneled auditor remains `BLOCKED` pending external vendor engagement against a live staging environment.

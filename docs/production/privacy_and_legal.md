@@ -67,7 +67,19 @@ In accordance with Section 9 of the DPDP Act 2023:
 
 ---
 
-## 5. User-Facing Multilingual Legal Notice Artifacts
+## 5. Third-Party Cloud AI & Subprocessor Disclosure
+
+| Subprocessor / Service | Purpose | Condition | Data Sent & Safeguards |
+|---|---|---|---|
+| **Google Gemini Vision API** (`gemini_api_key`) | Document layout & certificate field extraction (optional if configured) | Transmitted over TLS only when citizen uploads a certificate; deterministic eligibility never calls Gemini | Uploaded image/PDF bytes; extracted 12-digit Aadhaar patterns masked to `XXXX-XXXX-NNNN` before persistence/UI/logs |
+| **Bhashini ULCA** (`bhashini_*`) | Optional regional ASR/NMT voice pipeline | Disabled by default (`BHASHINI_*` unset); requires explicit `/bhashini/consent` opt-in | Transient voice audio clip; local Whisper fallback remains available offline |
+
+> [!WARNING]
+> **Remaining External Legal Sign-Offs (`BLOCKED`):** Final sign-off on Data Fiduciary / DPDP Act 2023 obligations, Data Processing Addenda with cloud subprocessors, CERT-In audit attestation, and native Marathi/Hindi human review of statutory legal notices (`needs_human_translation_review: true`) remain `PENDING / BLOCKED` awaiting designated legal counsel and accredited native reviewers.
+
+---
+
+## 6. User-Facing Multilingual Legal Notice Artifacts
 
 All legal notices are maintained in structured format with explicit translation provenance flags:
 - English: `data/legal/privacy_notice_en.json` (authoritative)

@@ -68,6 +68,8 @@ class Settings(BaseSettings):
             forbidden_defaults = {
                 "sn-prod-auth-secret-key-32-chars-long-minimum-safe-entropy",
                 "sn-prod-catalogue-signing-key-high-entropy-64-bytes-sample-key",
+                "default_dev_secret_must_be_32_chars_minimum",
+                "distinct_dev_release_key_must_be_32_chars_min",
                 "default",
                 "secret",
                 "changeme",
@@ -76,6 +78,10 @@ class Settings(BaseSettings):
                 raise RuntimeError(
                     "CRITICAL SECURITY CONFIGURATION ERROR: Default sample signing keys from repository "
                     "are strictly forbidden in production."
+                )
+            if self.admin_bootstrap_key is not None and len(self.admin_bootstrap_key.strip()) < 16:
+                raise RuntimeError(
+                    "CRITICAL SECURITY CONFIGURATION ERROR: ADMIN_BOOTSTRAP_KEY must be at least 16 characters when configured in production."
                 )
 
     def validate_production_startup(self) -> None:

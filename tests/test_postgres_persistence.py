@@ -143,6 +143,7 @@ def test_live_postgres_end_to_end_stores_immutability_and_migration(tmp_path, mo
     from scheme_navigator.core.citizen_store import CitizenProfileStore
     from scheme_navigator.core.db import PostgresConnectionAdapter, ensure_postgres_schema
     from scheme_navigator.documents.review_store import DocumentReviewStore
+    from scheme_navigator.domain.models import CitizenProfile
     from scheme_navigator.governance.attestation_store import AttestationStore
     from scheme_navigator.ingestion.store import IngestionStore
     from scripts.migrate_sqlite_to_postgres import migrate_sqlite_to_postgres
@@ -154,28 +155,24 @@ def test_live_postgres_end_to_end_stores_immutability_and_migration(tmp_path, mo
 
     # 1. Exercise CitizenProfileStore across restart
     c_store1 = CitizenProfileStore(db_path=None)
-    c_store1.upsert_profile("pg-sess-1", {"age": 28, "state": "Maharashtra"}, {"age": "citizen"})
-    doc_v1 = c_store1.record_scheme_document(
+    c_store1.save_profile("pg-sess-1", CitizenProfile(age=28, state="Maharashtra"), {"age": "citizen"})
+    doc_v1 = c_store1.save_scheme_document(
         session_id="pg-sess-1",
         scheme_id="scheme-ladki-bahin",
-        document_type="aadhaar_card",
+        doc_dict={"document_type": "aadhaar_card", "holder_name": "Asha"},
         filename="aadhaar.pdf",
         source_file_sha256="abc123",
-        extracted={"holder_name": "Asha"},
-        findings=[],
     )
-    c_store1.append_scheme_audit_history(
+    c_store1.save_scheme_audit_report(
         session_id="pg-sess-1",
         scheme_id="scheme-ladki-bahin",
-        readiness_percentage=50,
-        audit_summary="First upload",
-        report={"readiness": 50},
+        report_data={"readiness_percentage": 50, "audit_summary": "First upload"},
     )
 
     c_store2 = CitizenProfileStore(db_path=None)
     loaded = c_store2.get_profile("pg-sess-1")
     assert loaded is not None
-    assert loaded["profile"]["age"] == 28
+    assert loaded.age == 28
 
     # Verify PostgreSQL immutability trigger rejects tampering
     with pytest.raises(psycopg.Error):
@@ -197,9 +194,9 @@ def test_live_postgres_end_to_end_stores_immutability_and_migration(tmp_path, mo
     _ = IngestionStore(db_path=None)
     _ = AttestationStore(db_path=None)
 
-    # 4. Exercise SQLite -> Postgres migration from a temporary SQLite store + rollback
+    # 4. Exercise SQLite -> Postgres migration from a temporary SQLite store
     sq_store = CitizenProfileStore(db_path=tmp_path / "citizen_profiles.sqlite3")
-    sq_store.upsert_profile("migrated-sess-1", {"age": 42}, {"age": "citizen"})
+    sq_store.save_profile("migrated-sess-1", CitizenProfile(age=42), {"age": "citizen"})
     mig_res = migrate_sqlite_to_postgres(tmp_path, pg_url)
     assert mig_res["status"] == "migrated"
     assert mig_res["migrated_rows"]["citizen_profiles"] >= 1

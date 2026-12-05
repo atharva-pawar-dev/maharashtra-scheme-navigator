@@ -10,20 +10,24 @@ services:
       APP_ENV: ${APP_ENV:-staging}
       DATA_RETENTION_HOURS: "${DATA_RETENTION_HOURS:-24}"
       PRIVILEGED_SESSION_TTL_HOURS: "${PRIVILEGED_SESSION_TTL_HOURS:-1}"
-      DATABASE_URL: postgresql://msn_user:msn_secure_pass_123@postgres:5432/scheme_navigator
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-scheme_navigator}
       S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: minio_admin_msn
-      AWS_SECRET_ACCESS_KEY: minio_secret_msn_pass_123
-      SCHEME_NAVIGATOR_AUTH_SECRET: ${SCHEME_NAVIGATOR_AUTH_SECRET:-default_dev_secret_must_be_32_chars_minimum}
-      SCHEME_NAVIGATOR_RELEASE_KEY: ${SCHEME_NAVIGATOR_RELEASE_KEY:-distinct_dev_release_key_must_be_32_chars_min}
-      ADMIN_BOOTSTRAP_KEY: ${ADMIN_BOOTSTRAP_KEY:-}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?MINIO_ROOT_USER must be set}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD must be set}
+      SCHEME_NAVIGATOR_AUTH_SECRET: ${SCHEME_NAVIGATOR_AUTH_SECRET:?SCHEME_NAVIGATOR_AUTH_SECRET must be set (>= 32 chars)}
+      SCHEME_NAVIGATOR_RELEASE_KEY: ${SCHEME_NAVIGATOR_RELEASE_KEY:?SCHEME_NAVIGATOR_RELEASE_KEY must be set (>= 32 chars)}
+      ADMIN_BOOTSTRAP_KEY: ${ADMIN_BOOTSTRAP_KEY:?ADMIN_BOOTSTRAP_KEY must be set}
     depends_on:
       postgres:
         condition: service_healthy
       minio:
         condition: service_healthy
+    networks:
+      - backend
     volumes:
       - app_data:/app/data
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/healthz"]
@@ -34,16 +38,18 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: msn_user
-      POSTGRES_PASSWORD: msn_secure_pass_123
-      POSTGRES_DB: scheme_navigator
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-scheme_navigator}
+    networks:
+      - backend
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:5432:5432"
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U msn_user -d scheme_navigator"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB:-scheme_navigator}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -52,19 +58,25 @@ services:
     image: minio/minio:latest
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minio_admin_msn
-      MINIO_ROOT_PASSWORD: minio_secret_msn_pass_123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER must be set}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD must be set}
+    networks:
+      - backend
     volumes:
       - minio_data:/data
-    ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 3
+
+networks:
+  backend:
+    driver: bridge
+    internal: true
 
 volumes:
   app_data:
