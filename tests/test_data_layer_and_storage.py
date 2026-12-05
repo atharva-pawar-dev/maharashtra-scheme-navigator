@@ -1,4 +1,5 @@
 """Tests for WS4: Production Data Layer and S3-Compatible Object Storage."""
+
 from __future__ import annotations
 
 import tempfile
@@ -24,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # -------------------------------------------------------------------------
 # 1. Object Storage Tests: Magic-byte Validation & CRUD
 # -------------------------------------------------------------------------
+
 
 def test_storage_put_and_get_valid_pdf():
     """Verify storing a valid PDF document with metadata."""
@@ -65,12 +67,21 @@ def test_storage_rejects_malicious_or_forged_headers():
         storage = LocalStorageService(root_dir=Path(tmpdir))
         # Plain text claiming to be a PDF
         fake_pdf = b"Hello world, I am not a real PDF!"
-        with pytest.raises(StorageValidationError, match="unrecognized or forged file header"):
-            storage.put_object("documents", "fake.pdf", fake_pdf, content_type="application/pdf")
+        with pytest.raises(
+            StorageValidationError, match="unrecognized or forged file header"
+        ):
+            storage.put_object(
+                "documents", "fake.pdf", fake_pdf, content_type="application/pdf"
+            )
 
         # Dangerous extension
         with pytest.raises(StorageValidationError, match="forbidden"):
-            storage.put_object("documents", "malware.exe", b"%PDF-dummy", content_type="application/pdf")
+            storage.put_object(
+                "documents",
+                "malware.exe",
+                b"%PDF-dummy",
+                content_type="application/pdf",
+            )
 
 
 def test_storage_delete_object():
@@ -91,11 +102,14 @@ def test_storage_delete_object():
 # 2. Signed URL & Token Lifecycle (15-min TTL)
 # -------------------------------------------------------------------------
 
+
 def test_presigned_url_max_ttl_ceiling():
     """Verify signed URLs enforce the 15-minute (900 second) ceiling."""
     storage = LocalStorageService(signing_key="secure-test-signing-key-for-test")
     # Request 3600 seconds (1 hour); must be capped at 900
-    url = storage.generate_presigned_url("documents", "doc.pdf", expires_in_seconds=3600)
+    url = storage.generate_presigned_url(
+        "documents", "doc.pdf", expires_in_seconds=3600
+    )
     assert "token=" in url
     assert "expires=" in url
 
@@ -129,6 +143,7 @@ def test_presigned_token_verification():
 # 3. PostgreSQL 16+ DDL Schema and Migration Parity
 # -------------------------------------------------------------------------
 
+
 def test_postgres_ddl_completeness():
     """Verify all 10 canonical tables and critical indices are present in DDL."""
     required_tables = [
@@ -159,7 +174,9 @@ def test_migration_summary_scans_sqlite_data():
     from scheme_navigator.domain.models import CitizenProfile
 
     if not citizen_store.get_profile("migration-probe-seed"):
-        citizen_store.save_profile("migration-probe-seed", CitizenProfile(age=30), {"age": "test"})
+        citizen_store.save_profile(
+            "migration-probe-seed", CitizenProfile(age=30), {"age": "test"}
+        )
     istore = InterviewSessionStore()
     try:
         istore.create_session("migration-probe-thread")
