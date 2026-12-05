@@ -19,3 +19,4 @@ tests
 docs
 release/evidence
 *.md
+!README.md
