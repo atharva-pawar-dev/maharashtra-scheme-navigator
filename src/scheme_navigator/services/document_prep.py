@@ -532,31 +532,11 @@ def get_scheme_document_requirements(scheme_id: str) -> dict[str, Any] | None:
 def _match_document_type(
     req_canon: str,
     doc: ExtractedDocument,
+    raw_alternatives: list[dict[str, Any]] | None = None,
 ) -> tuple[bool, bool, str | None]:
     """Check if an extracted document matches a requirement directly or as an approved alternative."""
     d_type = (doc.document_type or "").casefold()
 
-    # Direct mapping checks
-    direct_types = {
-        "income certificate": {"income_certificate"},
-        "domicile certificate": {"domicile_certificate"},
-        "age nationality domicile certificate": {"domicile_certificate"},
-        "caste certificate": {"caste_certificate"},
-        "caste validity certificate": {"caste_validity_certificate", "caste_certificate"},
-        "non creamy layer certificate": {"caste_certificate"},
-        "disability certificate": {"disability_certificate"},
-        "7/12 extract": {"seven_twelve_extract"},
-        "identity proof": {"aadhaar_card"},
-        "aadhaar card": {"aadhaar_card"},
-        "bank passbook": {"bank_passbook", "other"},
-        "bank account details": {"bank_passbook", "other"},
-        "ration card": {"ration_card", "domicile_certificate", "other"},
-    }
-
-    if d_type in direct_types.get(req_canon, set()):
-        return True, False, None
-
-    # Check evidence / title / notes for direct match
     text_haystack = " ".join([
         doc.field_evidence.get("document_title", ""),
         doc.field_evidence.get("title", ""),
@@ -565,45 +545,90 @@ def _match_document_type(
         *doc.extraction_notes,
     ]).casefold()
 
+    r_lower = req_canon.casefold()
+    # Evaluate approved alternatives FIRST when evidence indicates an alternative instrument
+    # (e.g. a 15-year Ration Card used in place of Maharashtra Domicile Certificate)
+    if raw_alternatives is not None:
+        alternatives = raw_alternatives
+    else:
+        alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])
+        if not alternatives:
+            if "domicile" in r_lower or "residence" in r_lower:
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("domicile certificate", [])
+            elif "income" in r_lower:
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("income certificate", [])
+            elif r_lower == "caste certificate":
+                alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("caste certificate", [])
+
+    for alt in alternatives:
+        if not isinstance(alt, dict):
+            continue
+        alt_name = str(alt.get("name") or "").casefold()
+        alt_alias = str(alt.get("type_alias") or "").casefold()
+        # Only match alternative by type_alias when requirement is NOT strictly identical to the alias
+        # or when evidence explicitly identifies the alternative document title
+        if (alt_name and alt_name in text_haystack) or (
+            alt_alias and (alt_alias in text_haystack or (d_type == alt_alias and alt_alias not in req_canon.replace(" ", "_")))
+        ):
+            return True, True, str(alt["name"])
+        if alt_alias == "caste_validity" and d_type == "caste_validity_certificate":
+            return True, True, str(alt["name"])
+        if alt_alias == "ration_card" and (d_type == "ration_card" or "ration card" in text_haystack) and "ration" not in r_lower:
+            return True, True, str(alt["name"])
+
+    # Direct mapping checks (strictly distinct Caste Certificate vs Caste Validity Certificate)
+    direct_types = {
+        "income certificate": {"income_certificate"},
+        "domicile certificate": {"domicile_certificate"},
+        "age nationality domicile certificate": {"domicile_certificate"},
+        "caste certificate": {"caste_certificate"},
+        "caste validity certificate": {"caste_validity_certificate"},
+        "non creamy layer certificate": {"caste_certificate"},
+        "disability certificate": {"disability_certificate"},
+        "7/12 extract": {"seven_twelve_extract"},
+        "identity proof": {"aadhaar_card"},
+        "aadhaar card": {"aadhaar_card"},
+        "bank passbook": {"bank_passbook"},
+        "bank account details": {"bank_passbook"},
+        "ration card": {"ration_card"},
+    }
+
+    if d_type in direct_types.get(req_canon, set()):
+        # Prevent Ration Card specimen marked domicile_certificate from matching Domicile directly if not alt
+        if d_type == "domicile_certificate" and "ration" in text_haystack:
+            return True, False, None
+        return True, False, None
+
     if req_canon in text_haystack or req_canon.replace(" ", "_") in text_haystack:
+        if "caste validity" in r_lower and d_type == "caste_certificate" and "caste validity" not in text_haystack:
+            return False, False, None
         return True, False, None
 
     # Robust semantic and keyword matching
-    r_lower = req_canon.casefold()
     if ("income" in r_lower) and (d_type == "income_certificate" or "income" in text_haystack):
         return True, False, None
     if ("domicile" in r_lower or "residence" in r_lower) and (d_type == "domicile_certificate" or "domicile" in text_haystack):
         return True, False, None
     if ("aadhaar" in r_lower or "identity" in r_lower) and (d_type == "aadhaar_card" or "aadhaar" in text_haystack):
         return True, False, None
-    if ("bank" in r_lower or "passbook" in r_lower) and (d_type in ("bank_passbook", "bank_account_details", "other") or "bank" in text_haystack or "passbook" in text_haystack):
+    if ("bank" in r_lower or "passbook" in r_lower) and (
+        d_type in ("bank_passbook", "bank_account_details")
+        or (d_type == "other" and ("bank" in text_haystack or "passbook" in text_haystack))
+        or "bank passbook" in text_haystack
+    ):
         return True, False, None
     if "disability" in r_lower and (d_type == "disability_certificate" or "disability" in text_haystack):
         return True, False, None
-    if "caste validity" in r_lower and (d_type in ("caste_validity_certificate", "caste_certificate") or "caste validity" in text_haystack):
-        return True, False, None
-    if ("caste" in r_lower or "creamy" in r_lower) and (d_type == "caste_certificate" or "caste" in text_haystack):
+    if "caste validity" in r_lower:
+        if d_type == "caste_validity_certificate" or "caste validity" in text_haystack:
+            return True, False, None
+        return False, False, None
+    if ("caste" in r_lower or "creamy" in r_lower) and (d_type == "caste_certificate" or ("caste" in text_haystack and "validity" not in text_haystack)):
         return True, False, None
     if ("7/12" in r_lower or "seven twelve" in r_lower or "land" in r_lower) and (d_type == "seven_twelve_extract" or "7/12" in text_haystack):
         return True, False, None
-    if ("ration" in r_lower) and (d_type in ("ration_card", "domicile_certificate", "other") or "ration" in text_haystack):
+    if ("ration" in r_lower) and (d_type == "ration_card" or "ration" in text_haystack):
         return True, False, None
-
-    # Alternative checks
-    alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])
-    if not alternatives:
-        if "domicile" in r_lower or "residence" in r_lower:
-            alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("domicile certificate", [])
-        elif "income" in r_lower:
-            alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("income certificate", [])
-        elif "caste" in r_lower:
-            alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("caste certificate", [])
-
-    for alt in alternatives:
-        if alt["name"].casefold() in text_haystack or alt["type_alias"] in text_haystack:
-            return True, True, alt["name"]
-        if alt["type_alias"] == "caste_validity" and d_type == "caste_validity_certificate":
-            return True, True, alt["name"]
 
     return False, False, None
 
@@ -639,6 +664,7 @@ def _normalize_requirement_descriptors(
                     "loc_authority": get_localized_authority(authority, lang_code),
                     "rts_limit": r_spec.get("rts_statutory_days"),
                     "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "raw_alternatives": r_spec.get("accepted_alternatives", []),
                     "is_mandatory": is_mandatory,
                     "req_type": r_spec.get("requirement_type", "MANDATORY" if is_mandatory else "OPTIONAL"),
                     "val_cond": r_spec.get("validity_conditions"),
@@ -646,6 +672,8 @@ def _normalize_requirement_descriptors(
                     "v_status": r_spec.get("verification_status", "VERIFIED"),
                     "cond_desc": r_spec.get("condition_description"),
                     "explicit_subject_role": r_spec.get("subject_role"),
+                    "role_source": r_spec.get("role_source") or r_spec.get("source_reference"),
+                    "role_reason": r_spec.get("role_reason"),
                 }
             )
     else:
@@ -662,6 +690,7 @@ def _normalize_requirement_descriptors(
                     "loc_authority": get_localized_authority(authority, lang_code),
                     "rts_limit": rts_limit,
                     "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "raw_alternatives": None,
                     "is_mandatory": True,
                     "req_type": "MANDATORY",
                     "val_cond": None,
@@ -669,20 +698,36 @@ def _normalize_requirement_descriptors(
                     "v_status": "VERIFIED",
                     "cond_desc": None,
                     "explicit_subject_role": None,
+                    "role_source": None,
+                    "role_reason": None,
                 }
             )
     return descriptors
+
+
+def _find_alt_role_meta(desc: dict[str, Any], alt_used_name: str | None) -> tuple[str | None, str | None]:
+    if not alt_used_name:
+        return None, None
+    raw_alts = desc.get("raw_alternatives") or []
+    target = alt_used_name.casefold()
+    for alt in raw_alts:
+        if isinstance(alt, dict) and str(alt.get("name") or "").casefold() == target:
+            return alt.get("alternative_subject_role"), alt.get("alternative_role_source") or alt.get("statutory_basis")
+    if "ration card" in target or "bpl" in target:
+        return "household_or_family", "scheme_permitted_household_alternative"
+    return None, None
 
 
 def _select_candidate_document(
     req_canon: str,
     sorted_docs: list[ExtractedDocument],
     assessments: dict[str, DocumentIdentityAssessment] | None = None,
+    raw_alternatives: list[dict[str, Any]] | None = None,
 ) -> tuple[ExtractedDocument | None, bool, str | None]:
     """Select candidate document deterministically (independent of upload order)."""
     matches: list[tuple[ExtractedDocument, bool, str | None]] = []
     for doc in sorted_docs:
-        match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc)
+        match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc, raw_alternatives=raw_alternatives)
         if match_ok:
             matches.append((doc, alt_ok, alt_name))
     if not matches:
@@ -727,11 +772,15 @@ def _evaluate_requirement_item(
     loc_alts = desc["loc_alts"]
     is_mandatory = desc["is_mandatory"]
 
+    alt_role, alt_role_src = _find_alt_role_meta(desc, alt_used_name)
     expected_role, _ = resolve_expected_subject_role(
         requirement_name=desc["req_str"],
         document_type=matched_doc.document_type if matched_doc else None,
         explicit_subject_role=desc["explicit_subject_role"],
+        source_basis=desc.get("role_source"),
         alternative_used=alt_used_name,
+        alternative_subject_role=alt_role,
+        alternative_role_source=alt_role_src,
         field_evidence=matched_doc.field_evidence if matched_doc else None,
     )
 
@@ -1079,14 +1128,20 @@ def prepare_intelligent_document_audit(
     document_roles: dict[str, tuple[SubjectRole, str]] = {}
     for desc in descriptors:
         for doc in sorted_docs:
-            match_ok, _alt_ok, alt_name = _match_document_type(desc["req_canon"], doc)
+            match_ok, _alt_ok, alt_name = _match_document_type(
+                desc["req_canon"], doc, raw_alternatives=desc.get("raw_alternatives")
+            )
             if not match_ok:
                 continue
+            alt_role, alt_role_src = _find_alt_role_meta(desc, alt_name)
             role, basis = resolve_expected_subject_role(
                 requirement_name=desc["req_str"],
                 document_type=doc.document_type,
                 explicit_subject_role=desc["explicit_subject_role"],
+                source_basis=desc.get("role_source"),
                 alternative_used=alt_name,
+                alternative_subject_role=alt_role,
+                alternative_role_source=alt_role_src,
                 field_evidence=doc.field_evidence,
             )
             existing = document_roles.get(doc.document_id)
@@ -1210,7 +1265,10 @@ def prepare_intelligent_document_audit(
     all_mand_satisfied = not income_threshold_failed
     for desc in descriptors:
         matched_doc, is_alt, alt_used_name = _select_candidate_document(
-            desc["req_canon"], sorted_docs, assessments_by_doc
+            desc["req_canon"],
+            sorted_docs,
+            assessments_by_doc,
+            raw_alternatives=desc.get("raw_alternatives"),
         )
         req_item, blocks_mand, req_human = _evaluate_requirement_item(
             desc=desc,

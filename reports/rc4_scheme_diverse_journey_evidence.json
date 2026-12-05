@@ -54,7 +54,7 @@
       "uploaded_test_document": "alternative_domicile_ration_card.pdf",
       "extracted_document_type": "domicile_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
-      "readiness_percentage": 25,
+      "readiness_percentage": 50,
       "conflicts_count": 0,
       "duplicates_count": 0,
       "sqlite_persisted": true,
@@ -74,7 +74,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 1,
+      "conflicts_count": 2,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"

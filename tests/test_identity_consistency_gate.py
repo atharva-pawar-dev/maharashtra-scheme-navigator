@@ -502,3 +502,224 @@ def test_17_no_full_aadhaar_in_extractor_identity_assessments_or_logs(caplog):
     payload_text = json.dumps(rep.model_dump(mode="json"))
     assert not FULL_AADHAAR_RE.search(payload_text), f"Full Aadhaar leaked in audit report: {payload_text}"
     assert not FULL_AADHAAR_RE.search(caplog.text), f"Full Aadhaar leaked in logs: {caplog.text}"
+
+
+# =============================================================================
+# MSN-DV-IDENTITY-002 — Phase 1 Extraction Parity, Matching & Subject Roles
+# =============================================================================
+
+
+def test_18_gemini_and_local_extractor_taxonomy_parity_with_mocked_adapter():
+    """Verify GeminiCertificateExtraction schema and GeminiVisionExtractor cover full doc taxonomy."""
+    import base64
+    from io import BytesIO
+    from types import SimpleNamespace
+    from typing import get_args
+
+    from PIL import Image
+
+    from scheme_navigator.documents.audit import (
+        GeminiCertificateExtraction,
+        GeminiVisionExtractor,
+    )
+
+    schema_types = set(get_args(GeminiCertificateExtraction.model_fields["document_type"].annotation))
+    expected_types = {
+        "caste_certificate",
+        "caste_validity_certificate",
+        "aadhaar_card",
+        "bank_passbook",
+        "income_certificate",
+        "domicile_certificate",
+        "seven_twelve_extract",
+        "disability_certificate",
+        "ration_card",
+        "other",
+        "unknown",
+    }
+    assert expected_types.issubset(schema_types)
+
+    class _FakeInteractions:
+        def __init__(self, payloads_by_sha: dict[str, str]):
+            self.payloads_by_sha = payloads_by_sha
+            self.calls: list[dict] = []
+
+        def create(self, **kwargs):
+            img_b64 = kwargs["input"][1]["data"]
+            raw_sha = hashlib.sha256(base64.b64decode(img_b64)).hexdigest()
+            self.calls.append({"model": kwargs["model"], "mime": kwargs["input"][1]["mime_type"]})
+            return SimpleNamespace(output_text=self.payloads_by_sha[raw_sha])
+
+    def _png_bytes(color: tuple[int, int, int]) -> tuple[bytes, str]:
+        buf = BytesIO()
+        Image.new("RGB", (320, 320), color=color).save(buf, format="PNG")
+        raw = buf.getvalue()
+        return raw, hashlib.sha256(raw).hexdigest()
+
+    img_cv, sha_cv = _png_bytes((200, 10, 10))
+    img_bank, sha_bank = _png_bytes((10, 200, 10))
+    fake_client = SimpleNamespace(
+        interactions=_FakeInteractions(
+            {
+                sha_cv: json.dumps(
+                    {
+                        "document_type": "caste_validity_certificate",
+                        "person_name": "Priya Anand Shinde",
+                        "date_of_birth": "10/04/1998",
+                        "caste_category": "SC",
+                        "certificate_number_masked": "1234 5678 9012",
+                        "field_evidence": {
+                            "document_title": "Caste Validity Certificate",
+                            "raw_aadhaar": "1234 5678 9012",
+                        },
+                        "confidence": 0.95,
+                        "extraction_notes": ["Committee certificate note"],
+                    }
+                ),
+                sha_bank: json.dumps(
+                    {
+                        "document_type": "bank_passbook",
+                        "person_name": "Priya Anand Shinde",
+                        "date_of_birth": None,
+                        "certificate_number_masked": "XXXX-4411",
+                        "field_evidence": {"document_title": "State Bank Passbook"},
+                        "confidence": 0.93,
+                        "extraction_notes": [],
+                    }
+                ),
+            }
+        )
+    )
+
+    gemini_ext = GeminiVisionExtractor(client=fake_client)
+    doc_cv = gemini_ext.extract(img_cv, "caste_validity.png")
+    doc_bank = gemini_ext.extract(img_bank, "passbook.png")
+
+    assert doc_cv.document_type == "caste_validity_certificate"
+    assert doc_cv.date_of_birth == date(1998, 4, 10)
+    assert doc_cv.caste_category == "SC"
+    assert doc_cv.processing_method == "MULTIMODAL_VLM_OCR"
+    assert doc_cv.certificate_number_masked == "XXXX-XXXX-9012"
+    assert not FULL_AADHAAR_RE.search(json.dumps(doc_cv.model_dump(mode="json")))
+
+    assert doc_bank.document_type == "bank_passbook"
+    assert doc_bank.person_name == "Priya Anand Shinde"
+    assert doc_bank.date_of_birth is None
+
+    # Local fallback also distinguishes Ration Card vs Caste Validity vs Bank Passbook
+    local_ext = LocalFallbackDocumentExtractor()
+    ration_pdf = _pdf_bytes(
+        [
+            "Public Distribution System Ration Card",
+            "Ration Card No: RC-MH-12345",
+            "Head of Family: Priya Anand Shinde",
+        ]
+    )
+    local_ration = local_ext.extract(ration_pdf, "ration.pdf")
+    assert local_ration.document_type == "ration_card"
+
+
+def test_19_caste_certificate_never_satisfies_caste_validity_requirement():
+    """Wrong document type with matching applicant identity must NEVER satisfy Caste Validity."""
+    scheme = _make_scheme(
+        scheme_id="test-caste-validity-strict",
+        req_docs=["Caste Validity Certificate", "Aadhaar Card"],
+    )
+    profile = CitizenProfile(name="Priya Anand Shinde", date_of_birth=date(1998, 4, 10), caste_category="SC")
+    plain_caste_cert = _doc("caste_plain", "caste_certificate", name="Priya Anand Shinde", dob=date(1998, 4, 10), title="SC Caste Certificate")
+    aadhaar = _doc("aadhaar_a", "aadhaar_card", name="Priya Anand Shinde", dob=date(1998, 4, 10), title="Aadhaar Card")
+
+    rep = prepare_intelligent_document_audit(scheme, [plain_caste_cert, aadhaar], profile=profile, language=Language.EN)
+
+    cv_req = next(r for r in rep.requirements if "validity" in r.document_name.lower())
+    assert cv_req.document_type_matched is False
+    assert cv_req.match_status == DocumentMatchStatus.MISSING
+    assert cv_req.state == DocumentMatchStatus.NOT_PROVIDED
+    assert rep.all_mandatory_satisfied is False
+    assert rep.mandatory_satisfied == 1
+    assert rep.readiness_percentage == 50
+
+
+def test_20_explicit_source_backed_subject_roles_and_unknown_role_uncertainty():
+    """Verify explicit source-backed roles in scheme_document_requirements.json and unknown preservation."""
+    from scheme_navigator.services.document_prep import get_scheme_document_requirements
+
+    # Verified spouse role (IGNWPS Husband Death Certificate)
+    ignwps = get_scheme_document_requirements("scheme-ignwps-widow-pension")
+    assert ignwps is not None
+    husband_req = next(r for r in ignwps["requirements"] if "Husband Death Certificate" in r["document_name"])
+    assert husband_req["subject_role"] == "spouse"
+    assert husband_req["role_source"] == "NSAP Guidelines 2014"
+
+    # Unverified scheme keeps 'unknown' role (never silently exempts from identity checks)
+    unverified = get_scheme_document_requirements("rural-zp-shetkari-sheti-shala")
+    assert unverified is not None
+    assert all(r["subject_role"] == "unknown" for r in unverified["requirements"])
+
+    from scheme_navigator.api.main import catalog
+
+    zp_scheme = catalog.get("rural-zp-shetkari-sheti-shala")
+    if zp_scheme:
+        aadhaar = _doc("zp_a", "aadhaar_card", name="Priya Anand Shinde", dob=date(1998, 4, 10), title="Aadhaar Card")
+        rep = prepare_intelligent_document_audit(
+            zp_scheme,
+            [aadhaar],
+            profile=CitizenProfile(name="Priya Anand Shinde", date_of_birth=date(1998, 4, 10)),
+            scheme_id="rural-zp-shetkari-sheti-shala",
+        )
+        assert rep.overall_identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED
+        assert rep.all_mandatory_satisfied is False
+
+
+def test_21_bank_passbook_without_dob_corroboration_and_weak_evidence_rejection():
+    """Bank Passbook lacks DOB normally: confirmed ONLY when corroborated by verified anchor."""
+    scheme = _make_scheme(
+        scheme_id="test-bank-scheme",
+        req_docs=["Aadhaar Card", "Bank Passbook"],
+    )
+    passbook_a = _doc(
+        "bank_a",
+        "bank_passbook",
+        name="Priya Anand Shinde",
+        dob=None,
+        title="Bank Passbook",
+    )
+
+    # Case A: Weak evidence alone (only bank passbook, no DOB/age on profile, no peer DOB doc)
+    rep_weak = prepare_intelligent_document_audit(scheme, [passbook_a], profile=None, language=Language.EN)
+    bank_weak = next(r for r in rep_weak.requirements if "bank" in r.document_name.lower())
+    assert bank_weak.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    assert rep_weak.mandatory_satisfied == 0
+
+    # Case B: Bank passbook holder matches DOB-corroborated Aadhaar + Profile
+    profile = CitizenProfile(name="Priya Anand Shinde", date_of_birth=date(1998, 4, 10))
+    aadhaar_a = _doc("aadhaar_a", "aadhaar_card", name="Priya Anand Shinde", dob=date(1998, 4, 10), title="Aadhaar Card")
+    rep_ok = prepare_intelligent_document_audit(scheme, [aadhaar_a, passbook_a], profile=profile, language=Language.EN)
+    assert rep_ok.overall_identity_status == DocumentIdentityStatus.IDENTITY_MATCHED
+    assert rep_ok.all_mandatory_satisfied is True
+    assert rep_ok.mandatory_satisfied == 2
+    bank_ok = next(r for r in rep_ok.requirements if "bank" in r.document_name.lower())
+    assert bank_ok.identity_status == DocumentIdentityStatus.IDENTITY_MATCHED
+    assert bank_ok.state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
+
+    # Case C: Bank passbook belongs to Person B while Aadhaar belongs to Person A -> blocking conflict
+    passbook_b = _doc("bank_b", "bank_passbook", name="Rajesh Mohan Kulkarni", dob=None, title="Bank Passbook")
+    rep_bad = prepare_intelligent_document_audit(scheme, [aadhaar_a, passbook_b], profile=profile, language=Language.EN)
+    assert rep_bad.overall_identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH
+    assert rep_bad.all_mandatory_satisfied is False
+    assert rep_bad.mandatory_satisfied == 0
+
+
+def test_22_multiple_candidate_documents_never_mask_conflict():
+    """Uploading both a consistent and conflicting candidate Aadhaar still blocks completion."""
+    scheme = _make_scheme(req_docs=["Aadhaar Card", "Caste Validity Certificate"])
+    profile = CitizenProfile(name="Priya Anand Shinde", date_of_birth=date(1998, 4, 10))
+    caste_a = _doc("doc_1_caste", "caste_validity_certificate", name="Priya Anand Shinde", dob=date(1998, 4, 10))
+    aadhaar_a = _doc("doc_2_aadhaar_ok", "aadhaar_card", name="Priya Anand Shinde", dob=date(1998, 4, 10))
+    aadhaar_b = _doc("doc_3_aadhaar_bad", "aadhaar_card", name="Rajesh Mohan Kulkarni", dob=date(1992, 8, 15))
+
+    rep = prepare_intelligent_document_audit(scheme, [caste_a, aadhaar_a, aadhaar_b], profile=profile)
+    assert rep.overall_identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH
+    assert rep.readiness_status == "IDENTITY_CONFLICT"
+    assert rep.all_mandatory_satisfied is False
+    assert rep.mandatory_satisfied == 0

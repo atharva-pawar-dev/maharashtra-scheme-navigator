@@ -82,15 +82,21 @@ class ManagedServer:
         )
         import urllib.request
 
-        deadline = time.time() + 20.0
+        deadline = time.time() + 45.0
         while time.time() < deadline:
+            if self.proc.poll() is not None:
+                out, err = self.proc.communicate()
+                raise RuntimeError(f"Server exited early ({self.proc.returncode}): {err or out}")
             try:
                 with urllib.request.urlopen(f"{self.base_url}/healthz", timeout=1.0) as resp:
                     if resp.status == 200:
                         return
             except Exception:
-                time.sleep(0.15)
-        raise RuntimeError(f"Server failed to bind on {self.base_url}")
+                time.sleep(0.25)
+        out, err = ("", "")
+        if self.proc.poll() is not None:
+            out, err = self.proc.communicate()
+        raise RuntimeError(f"Server failed to bind on {self.base_url}: {err or out}")
 
     def stop(self) -> None:
         if self.proc:
@@ -253,3 +259,156 @@ def test_browser_identity_mismatch_replace_restart_and_order_invariance(tmp_path
             browser.close()
     finally:
         srv.stop()
+
+
+def test_browser_normal_gemini_extraction_path_and_bank_passbook(tmp_path: Path, monkeypatch):
+    """Verify ENABLE_LOCAL_FALLBACK_OCR=false routes real browser PNG uploads through GeminiVisionExtractor,
+    handles Bank Passbook without DOB cleanly when corroborated by Aadhaar, and persists results."""
+    import hashlib
+    import json
+    import threading
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    import uvicorn
+    from PIL import Image
+
+    import scheme_navigator.api.main as api_module
+    from scheme_navigator.documents.audit import GeminiVisionExtractor
+
+    def _make_png(name: str, color: tuple[int, int, int]) -> tuple[Path, str]:
+        p = tmp_path / name
+        buf = BytesIO()
+        Image.new("RGB", (320, 320), color=color).save(buf, format="PNG")
+        raw = buf.getvalue()
+        p.write_bytes(raw)
+        return p, hashlib.sha256(raw).hexdigest()
+
+    aadhaar_png, aadhaar_sha = _make_png("aadhaar_priya.png", (12, 34, 56))
+    bank_ok_png, bank_ok_sha = _make_png("passbook_priya.png", (65, 43, 21))
+    bank_bad_png, bank_bad_sha = _make_png("passbook_rajesh.png", (111, 222, 111))
+
+    responses_by_sha = {
+        aadhaar_sha: json.dumps(
+            {
+                "document_type": "aadhaar_card",
+                "person_name": "Priya Anand Shinde",
+                "date_of_birth": "1998-04-10",
+                "certificate_number_masked": "XXXX-XXXX-9012",
+                "field_evidence": {"document_title": "Aadhaar Card"},
+                "confidence": 0.97,
+                "extraction_notes": [],
+            }
+        ),
+        bank_ok_sha: json.dumps(
+            {
+                "document_type": "bank_passbook",
+                "person_name": "Priya Anand Shinde",
+                "date_of_birth": None,
+                "certificate_number_masked": "XXXX-5501",
+                "field_evidence": {"document_title": "Bank Passbook"},
+                "confidence": 0.94,
+                "extraction_notes": [],
+            }
+        ),
+        bank_bad_sha: json.dumps(
+            {
+                "document_type": "bank_passbook",
+                "person_name": "Rajesh Mohan Kulkarni",
+                "date_of_birth": None,
+                "certificate_number_masked": "XXXX-7788",
+                "field_evidence": {"document_title": "Bank Passbook"},
+                "confidence": 0.94,
+                "extraction_notes": [],
+            }
+        ),
+    }
+
+    gemini_call_count = {"n": 0}
+
+    class _MockGenAIClient:
+        class _Interactions:
+            def create(self, **kwargs):
+                import base64
+
+                gemini_call_count["n"] += 1
+                img_bytes = base64.b64decode(kwargs["input"][1]["data"])
+                sha = hashlib.sha256(img_bytes).hexdigest()
+                return SimpleNamespace(output_text=responses_by_sha[sha])
+
+        interactions = _Interactions()
+
+    monkeypatch.setenv("ENABLE_LOCAL_FALLBACK_OCR", "false")
+    monkeypatch.setattr(
+        api_module,
+        "GeminiVisionExtractor",
+        lambda *args, **kwargs: GeminiVisionExtractor(client=_MockGenAIClient()),
+    )
+
+    port = _get_free_port()
+    config = uvicorn.Config(api_module.app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    try:
+        import urllib.request
+
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            try:
+                if urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=1).status == 200:
+                    break
+            except Exception:
+                time.sleep(0.2)
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(viewport={"width": 1280, "height": 900})
+            page = context.new_page()
+            page.goto(f"http://127.0.0.1:{port}/workspace/candidate-majhi-ladki-bahin/documents")
+            page.wait_for_selector("#doc-file-input", timeout=15000)
+            page.wait_for_selector(".req-item-card", timeout=15000)
+
+            page.evaluate(
+                """async () => {
+                    state.profile = {
+                        name: 'Priya Anand Shinde',
+                        date_of_birth: '1998-04-10',
+                        age_years: 28,
+                        resident_state: 'maharashtra'
+                    };
+                    await fetch('/profile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ profile: state.profile })
+                    });
+                }"""
+            )
+
+            # 1. Upload Priya's Aadhaar PNG + Priya's Bank Passbook PNG (lacks DOB, corroborated by Aadhaar)
+            page.set_input_files("#doc-file-input", str(aadhaar_png))
+            page.locator("#btn-do-upload").click()
+            page.wait_for_selector(".uploaded-doc-card", timeout=15000)
+
+            page.set_input_files("#doc-file-input", str(bank_ok_png))
+            page.locator("#btn-do-upload").click()
+            page.wait_for_function("() => document.querySelectorAll('.uploaded-doc-card').length === 2", timeout=15000)
+
+            page.click("#lang-btn-en")
+            page.wait_for_selector("#doc-requirements-list .req-state-badge.state-matched", timeout=10000)
+            assert gemini_call_count["n"] >= 2
+            assert page.locator(".req-state-badge.state-identity-mismatch").count() == 0
+            assert page.locator("#doc-requirements-list .req-state-badge.state-matched").count() >= 2
+
+            # 2. Replace Bank Passbook with Person B's Bank Passbook PNG -> blocks with Identity Mismatch
+            page.locator(".uploaded-doc-card:has-text('Bank Passbook') .btn-replace-doc").click()
+            page.set_input_files("#doc-file-input", str(bank_bad_png))
+            page.locator("#btn-do-upload").click()
+            page.wait_for_selector(".state-identity-mismatch", timeout=15000)
+            assert page.locator("#doc-identity-conflicts-box").is_visible()
+            assert page.locator("#doc-readiness-badge").inner_text().strip() == "0%"
+
+            browser.close()
+    finally:
+        server.should_exit = True
+        t.join(timeout=10)

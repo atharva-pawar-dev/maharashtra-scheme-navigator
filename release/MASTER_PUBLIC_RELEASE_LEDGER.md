@@ -1,0 +1,57 @@
+# Master Public Release Ledger (`MSN-PUBLIC-RELEASE-MASTER-001`)
+
+**Repository:** `atharva-pawar-dev/maharashtra-scheme-navigator`  
+**Branch:** `feat/dv-001`  
+**Baseline Commit at Phase 0 Start:** `50e16968e701d22a5643578d88280d1495f7092b`  
+**Current Milestone Commit:** `50e16968e701d22a5643578d88280d1495f7092b` (synced with `origin/feat/dv-001`, working tree clean at Phase 0 audit)  
+**Last Updated:** 2026-12-05  
+
+---
+
+## 1. Phase 0 Audit Baseline Summary
+
+- **Git State Verified:**
+  - Branch: `feat/dv-001` (matches `origin/feat/dv-001` at `50e16968e701d22a5643578d88280d1495f7092b`).
+  - Working tree: Clean (`0` dirty files).
+  - Prior GitHub Actions CI run (`50e16968e701d22a5643578d88280d1495f7092b`): Run `47506235371` (`completed` -> `success` across `Security Scan & AST Linting`, `Test Suite & AST Baseline Invariance (G23)`, `Container Build & Verification`).
+- **Test & Quality Baseline:**
+  - Full `pytest tests/` suite: `758 passed, 0 failed` (`365.95s`).
+  - AST Test Inventory (Gate G23): `PASS` (`88` files, `708` tests, `3292` assertions vs `44`/`398`/`1902` baseline).
+  - Ruff & AST Security Scanner: Clean (`0` findings across `67` files in `src/`).
+  - I18N Gate: `LOCALIZATION_ACCEPTED` (`139` keys symmetric, `10/10` tests).
+  - DV Gate: `S1_1_1_ACCEPTED` (canonical catalogue SHA-256 `b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b` preserved; `18/33` pilot slots `SOURCE_VERIFIED`; `15/33` `UNDER_RESEARCH`/`CONFLICTING` kept `REQUIREMENT_UNCONFIRMED`; `0/31` native copy reviewed).
+- **Local Host Infrastructure Constraints Verified:**
+  - OS: Windows, Python `3.11.4` (`.venv`), Chromium Playwright `1.64.1` installed.
+  - Docker CLI / daemon: Absent on host (`docker` command not installed).
+  - PostgreSQL CLI / local daemon: Absent on host (`psql` command not installed, port `5432` inactive).
+  - Paid external cloud services / credentials: `BHASHINI_*` unset; live AWS S3 bucket/MinIO absent locally; external legal counsel / VAPT vendor / native MR & HI human reviewers unavailable locally.
+
+---
+
+## 2. Public-Release Gate Matrix
+
+Valid statuses: `PASS`, `FAIL`, `BLOCKED`, `NOT_STARTED`, `NOT_APPLICABLE`.
+
+| Gate / Workstream | Phase | Baseline Status | Current Status | Implementation vs Operational Distinction & Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| Repository & Release Baseline Audit | Phase 0 | `NOT_STARTED` | `PASS` | Git, CI, code, infra, DB, registry, and environment audited cleanly at `50e1696`. |
+| Extraction Schema Parity & Matching (`MSN-DV-IDENTITY-002`) | Phase 1 | `FAIL` | `PASS` | `GeminiCertificateExtraction` aligned with all 11 document types + `caste_category`; plain `caste_certificate` strictly blocked from satisfying `Caste Validity Certificate`. |
+| Source-Backed Subject Roles & Doc-Specific Identity Fields | Phase 1 | `FAIL` | `PASS` | All 319 requirements in `scheme_document_requirements.json` annotated with explicit `subject_role`, `role_source`, `role_reason`; Bank Passbook without DOB corroborated only by verified DOB anchor; 21/21 identity tests (incl. normal mocked Gemini Playwright) passed. |
+| Citizen End-to-End Journeys & Guided Eligibility Mode Separation | Phase 2 | `NOT_STARTED` | `NOT_STARTED` | Verify `Explore -> Check Eligibility` starts fresh without stale state/wrong mode; verify full user journeys + reviewer role separation. |
+| Scheme Catalogue & Source Registry Governance (88/75 audit) | Phase 3 | `FAIL` | `NOT_STARTED` | Reconcile 88 canonical schemes vs 75 document requirement specs; verify source freshness, change attribution, rule-change tests, conservative unverified flagging. |
+| PostgreSQL Runtime Adapter & Persistent Storage Lifecycle | Phase 4 | `FAIL` | `NOT_STARTED` | `pyproject.toml` lacks `psycopg`; stores currently only execute SQLite. Implement real PostgreSQL runtime persistence + backup/restore + storage lifecycle & CI `postgres:16-alpine` live tests. Local host remains infrastructure-blocked (`psql`/`docker` absent). |
+| Security, Secrets, Uploads & Privacy Audit | Phase 5 | `FAIL` | `NOT_STARTED` | `docker-compose.yml` contains hardcoded dev credentials & default secrets! Remove defaults, fail closed, review AI PII payload hygiene, upload security, reverse proxy/TLS config, DPDP compliance docs & legal blockers. |
+| AI Reliability & Responsible Operation | Phase 6 | `NOT_STARTED` | `NOT_STARTED` | Verify timeouts, retries, output validation, prompt-injection defense, fallback behavior on error/429/timeout/empty response across Gemini, NLU, LLM compiler, Voice. |
+| Trilingual Quality (EN/MR/HI) & Human Review Checklists | Phase 7 | `NOT_STARTED` | `NOT_STARTED` | Audit every workflow for leaks/untranslated enums/overflow; produce human review checklist (`BLOCKED` on actual native MR/HI human reviewer sign-off). |
+| Accessibility & Real-World Usability (Mobile/Tablet/Desktop/A11y) | Phase 8 | `NOT_STARTED` | `NOT_STARTED` | Automated ARIA/contrast/keyboard/mobile viewport Playwright audit + honest empty/loading/error/retry states. |
+| Testing & CI/CD Pipeline Completion | Phase 9 | `FAIL` | `NOT_STARTED` | Fix `.github/workflows/ci.yml` `--ignore=tests/browser/` anachronism, add real PostgreSQL service + dependency audit (`pip-audit`), ensure all release-critical browser suites run in CI, update README/badges. |
+| Production Infrastructure, Ops, Monitoring, DR & Rollback | Phase 10 | `FAIL` | `NOT_STARTED` | Reverse proxy/TLS config, fail-closed compose/env, telemetry metrics without PII, exercised DB/storage backup+restore drill & rollback test. Live external cloud deployment remains `BLOCKED`. |
+| Release Documentation & Public Release Acceptance Report | Phase 11–12 | `NOT_STARTED` | `NOT_STARTED` | Complete doc set (`README`, Architecture, API, DB/Migrations, Privacy Notice, Terms, `SECURITY.md`, DR/Incident Response, Release Notes) + `release/PUBLIC_RELEASE_ACCEPTANCE_REPORT.md`. |
+| External Approvals (Domain/DNS/TLS, Staging/Prod Infra, VAPT, Legal, Human Translation) | Phase 12 | `BLOCKED` | `BLOCKED` | Requires external credentials, infrastructure provisioning, certified VAPT vendor, Indian legal counsel, and native MR/HI human reviewers. |
+
+---
+
+## 3. Milestone Execution Log
+
+- **Phase 0 (`2026-12-05`):** Audited repo at `50e16968e701d22a5643578d88280d1495f7092b` (`feat/dv-001`), created `release/MASTER_PUBLIC_RELEASE_LEDGER.md`.
+- **Phase 1 (`MSN-DV-IDENTITY-002`, `2026-12-05`):** Closed Gemini/Local extraction taxonomy parity (`GeminiCertificateExtraction`), stopped plain Caste Certificate from satisfying Caste Validity Certificate, enriched all 319 entries in `data/source_registry/scheme_document_requirements.json` with source-backed `subject_role` metadata, implemented Bank Passbook no-DOB corroboration without weak-evidence auto-confirmation, and verified `21/21` identity tests (including live Chromium mocked `GeminiVisionExtractor` E2E). Proceeding to Phase 2.

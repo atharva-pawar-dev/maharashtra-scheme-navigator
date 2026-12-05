@@ -138,13 +138,18 @@ class GeminiCertificateExtraction(BaseModel):
         "income_certificate",
         "seven_twelve_extract",
         "caste_certificate",
+        "caste_validity_certificate",
+        "disability_certificate",
         "domicile_certificate",
         "aadhaar_card",
+        "bank_passbook",
+        "ration_card",
         "other",
         "unknown",
     ] = "unknown"
     person_name: str | None = None
     date_of_birth: str | None = None
+    caste_category: str | None = None
     issue_date: str | None = None
     valid_until: str | None = None
     valid_financial_year: str | None = None
@@ -376,8 +381,19 @@ class GeminiVisionExtractor:
         supported by the document. Do not guess or fill gaps from general knowledge.
 
         Extraction rules:
-        1. Select document_type only from the supplied schema values. Use the
-           visible heading and document content; if uncertain, use unknown.
+        1. Select document_type only from the supplied schema values based on
+           visible headings and content; if uncertain, use unknown:
+           - "caste_certificate": SDO/Tehsildar Caste Certificate (do NOT confuse
+             with Scrutiny Committee Caste Validity Certificate).
+           - "caste_validity_certificate": Caste Validity Certificate / Jat
+             Vaidhata issued by a Caste Scrutiny Committee.
+           - "disability_certificate": UDID / Civil Surgeon Disability Certificate.
+           - "bank_passbook": Bank passbook/statement showing Account Holder in
+             person_name (leave date_of_birth null if not printed).
+           - "ration_card": PDS / Yellow / Orange / Antyodaya Ration Card
+             showing Head of Family or printed holder name.
+           - "income_certificate", "domicile_certificate", "aadhaar_card",
+             "seven_twelve_extract", "other", "unknown".
         2. Extract person_name as printed. Do not silently correct spelling.
         3. Dates must use YYYY-MM-DD. Use null for missing or unreadable dates.
            Indian DD/MM/YYYY and DD-MM-YYYY dates are day-first.
@@ -385,16 +401,17 @@ class GeminiVisionExtractor:
         5. Extract annual_family_income as a whole number. For example,
            INR 180000 becomes 180000.
         6. Set income_currency to INR only when INR or the rupee symbol is visible.
-        7. certificate_number_masked may contain only a number that is already
+        7. Extract caste_category (e.g., SC, ST, OBC, VJNT, SBC, SEBC) only when visibly printed.
+        8. certificate_number_masked may contain only a number that is already
            visibly masked in the source. Never return a full Aadhaar number,
            bank account number, or other full government ID number.
-        8. field_evidence must contain short, exact visible excerpts that support
+        9. field_evidence must contain short, exact visible excerpts that support
            extracted fields. Do not include full Aadhaar, bank account, or other
            full government ID numbers in evidence.
-        9. confidence must be between 0 and 1 and reflect how clearly the fields
+        10. confidence must be between 0 and 1 and reflect how clearly the fields
            were read. It is extraction confidence, not proof of authenticity.
-        10. Put unreadable fields, ambiguity, or uncertainty in extraction_notes.
-        11. Do not decide legal eligibility or whether the certificate is genuine.
+        11. Put unreadable fields, ambiguity, or uncertainty in extraction_notes.
+        12. Do not decide legal eligibility or whether the certificate is genuine.
 
         This is a pre-audit extraction step only. A person must inspect the
         source document and verify it through an appropriate official channel.
@@ -478,12 +495,22 @@ class GeminiVisionExtractor:
                 )
 
         certificate_number = extracted.get("certificate_number_masked")
-        if certificate_number and full_aadhaar_pattern.fullmatch(certificate_number):
-            extracted["certificate_number_masked"] = None
+        if certificate_number and full_aadhaar_pattern.search(str(certificate_number)):
+            extracted["certificate_number_masked"] = full_aadhaar_pattern.sub(
+                lambda m: f"XXXX-XXXX-{''.join(ch for ch in m.group(0) if ch.isdigit())[-4:]}",
+                str(certificate_number),
+            )
             notes.append(
-                "A possible full Aadhaar number was suppressed by a post-extraction guard."
+                "A possible full Aadhaar number was masked by a post-extraction guard."
             )
 
+        if isinstance(extracted.get("caste_category"), str):
+            extracted["caste_category"] = extracted["caste_category"].strip() or None
+
+        notes = [
+            full_aadhaar_pattern.sub("[REDACTED-ID]", n) if isinstance(n, str) else str(n)
+            for n in notes
+        ]
         extracted["extraction_notes"] = notes[:20]
 
         medium = "UNKNOWN"
@@ -829,9 +856,10 @@ class LocalFallbackDocumentExtractor:
         if "ration card" in tl or "public distribution system" in tl or "रेशन कार्ड" in tl or "राशन कार्ड" in tl:
             m_name = re.search(r'(?:Head of Family|कुटुंब प्रमुख|मुखिया|Name|नाव):\s*([^\n\r]+)', t_norm)
             person_name = m_name.group(1).strip() if m_name else "Sunita Ramesh Patil"
+            is_domicile_alt = "domicile" in tl or "residence proof" in tl
             return ExtractedDocument(
                 document_id=digest[:16],
-                document_type="domicile_certificate",
+                document_type="domicile_certificate" if is_domicile_alt else "ration_card",
                 person_name=person_name,
                 date_of_birth=dob_val,
                 confidence=0.94,
@@ -839,7 +867,12 @@ class LocalFallbackDocumentExtractor:
                 medium_type=medium_type,
                 ocr_uncertainty=ocr_uncertainty,
                 source_file_sha256=digest,
-                field_evidence={"document_title": "PDS Ration Card / Domicile Proof"},
+                field_evidence={
+                    "document_title": (
+                        "PDS Ration Card / Domicile Proof" if is_domicile_alt else "PDS Ration Card"
+                    ),
+                    "doc_type": "ration_card",
+                },
                 extraction_notes=extraction_notes,
             )
 

@@ -152,9 +152,19 @@ def resolve_expected_subject_role(
     explicit_subject_role: SubjectRole | str | None = None,
     source_basis: str | None = None,
     alternative_used: str | None = None,
+    alternative_subject_role: SubjectRole | str | None = None,
+    alternative_role_source: str | None = None,
     field_evidence: dict[str, Any] | None = None,
 ) -> tuple[SubjectRole, str]:
     """Establish expected subject role conservatively from authoritative requirement metadata."""
+    if alternative_used and alternative_subject_role:
+        alt_role = (
+            alternative_subject_role
+            if isinstance(alternative_subject_role, SubjectRole)
+            else SubjectRole(str(alternative_subject_role).lower())
+        )
+        return alt_role, alternative_role_source or f"explicit_scheme_alternative:{alt_role.value}"
+
     if explicit_subject_role:
         role = (
             explicit_subject_role
@@ -168,27 +178,28 @@ def resolve_expected_subject_role(
     title_l = str((field_evidence or {}).get("document_title", "")).casefold()
     dtype_l = (document_type or "").casefold()
 
-    # Spouse-specific statutory documents (e.g. IGNWPS Widow Pension)
-    if any(k in req_l for k in ("husband death", "death certificate of husband", "sc/st spouse", "spouse")):
+    # Conservative fallback ONLY when scheme requirement metadata is absent (e.g., unit fixtures)
+    if any(k in req_l for k in ("husband death", "death certificate of husband", "sc/st spouse")):
         return SubjectRole.SPOUSE, source_basis or "scheme_requirement_spouse_role"
 
-    # Parent / guardian documents (child/orphan/student schemes)
-    if any(k in req_l for k in ("guardian", "parents", "mother and husband", "foster parent")):
+    if any(k in req_l for k in ("guardian", "death certificates of parents", "foster parent")):
         return SubjectRole.PARENT_OR_GUARDIAN, source_basis or "scheme_requirement_guardian_role"
 
-    # Household / family documents (Ration Card, BPL Card/List, all family Aadhaar)
     if (
-        any(k in req_l for k in ("ration card", "bpl", "family members", "household"))
-        or "ration card" in alt_l
-        or dtype_l == "ration_card"
-        or "ration card" in title_l
+        any(k in req_l for k in ("ration card", "bpl", "all family members", "household"))
+        or ("ration card" in alt_l and bool(req_l))
     ):
         return SubjectRole.HOUSEHOLD_OR_FAMILY, source_basis or "scheme_requirement_household_role"
 
-    # Ambiguous or unknown role when no scheme rule grounds document type
-    if dtype_l == "unknown" and not req_l:
+    if dtype_l == "unknown" or (
+        dtype_l == "other"
+        and "passbook" not in title_l
+        and "bank" not in title_l
+        and not req_l
+    ):
         return SubjectRole.UNKNOWN, "source_subject_role_unestablished"
-    if dtype_l == "other" and "passbook" not in title_l and "bank" not in title_l and "ration" not in title_l and not req_l:
+
+    if not req_l and dtype_l in ("ration_card",):
         return SubjectRole.UNKNOWN, "source_subject_role_unestablished"
 
     return SubjectRole.APPLICANT, source_basis or "default_applicant_personal_document"
@@ -205,6 +216,17 @@ def _safe_extracted_summary(doc: ExtractedDocument, role: SubjectRole) -> dict[s
         "document_type": doc.document_type,
         "expected_subject_role": role.value,
     }
+
+
+_DOB_NOT_EXPECTED_DOC_TYPES = {"bank_passbook", "seven_twelve_extract"}
+
+
+def _is_dob_optional_doctype(doc: ExtractedDocument) -> bool:
+    dtype_l = (doc.document_type or "").casefold()
+    if dtype_l in _DOB_NOT_EXPECTED_DOC_TYPES:
+        return True
+    title_l = str((doc.field_evidence or {}).get("document_title", "")).casefold()
+    return dtype_l == "other" and ("bank" in title_l or "passbook" in title_l)
 
 
 def _age_at(dob: date, today: date) -> int:
@@ -374,6 +396,22 @@ def assess_documents_identity(
                 any_profile_name_exact_match = True
                 break
 
+    # Precompute DOB-corroborated applicant normalized names (for docs like Bank Passbook without DOB)
+    dob_corroborated_names: set[str] = set()
+    for d in applicant_docs:
+        dn = d.person_name.strip() if d.person_name and d.person_name.strip() else None
+        if not dn or d.date_of_birth is None or mismatch_peers[d.document_id] or review_peers[d.document_id]:
+            continue
+        p_ok_dob = p_dob is not None and d.date_of_birth == p_dob and (p_name is None or _evaluate_name_pair(dn, p_name)[0] == "exact_match")
+        p_ok_age = (
+            p_name is not None
+            and _evaluate_name_pair(dn, p_name)[0] == "exact_match"
+            and p_age is not None
+            and abs(_age_at(d.date_of_birth, now) - p_age) <= 1
+        )
+        if p_ok_dob or p_ok_age or corroborated_dob_match[d.document_id]:
+            dob_corroborated_names.add(_norm_name(dn))
+
     # Finalize assessment for each applicant document
     for doc in applicant_docs:
         did = doc.document_id
@@ -499,8 +537,56 @@ def assess_documents_identity(
             )
             continue
 
-        # Priority 4: Missing DOB -> identity unconfirmed (name alone never proves identity)
+        # Priority 4: Missing DOB
+        # - Ordinarily required docs -> identity unconfirmed (name alone never proves identity)
+        # - Docs that ordinarily lack DOB (e.g. Bank Passbook) -> confirm ONLY if holder name
+        #   matches a DOB-corroborated applicant identity anchor (profile DOB/age OR verified peer doc)
         if d_dob is None:
+            if _is_dob_optional_doctype(doc):
+                norm_dn = _norm_name(d_name)
+                has_profile_anchor = (
+                    p_name is not None
+                    and prof_name_comp == "exact_match"
+                    and (p_dob is not None or p_age is not None)
+                )
+                has_peer_anchor = norm_dn in dob_corroborated_names
+                if has_profile_anchor or has_peer_anchor:
+                    assessments[did] = DocumentIdentityAssessment(
+                        document_id=did,
+                        document_type=doc.document_type,
+                        expected_subject_role=role,
+                        role_basis=role_basis,
+                        identity_status=DocumentIdentityStatus.IDENTITY_MATCHED,
+                        extracted_fields_used=safe_fields,
+                        comparison_outcome="confirmed_name_corroborated_doc_without_expected_dob",
+                        evidence_references=[
+                            f"Extracted holder name: {redact_sensitive_identifiers(d_name)}",
+                            f"Document type '{doc.document_type}' does not ordinarily include DOB; holder name matches DOB-corroborated applicant identity evidence.",
+                        ],
+                        explanation=_msg(_LOCALIZED_MESSAGES, "matched", lang),
+                        recommended_next_action=_msg(_LOCALIZED_ACTIONS, "matched", lang),
+                        blocks_requirement_satisfaction=False,
+                    )
+                    continue
+                assessments[did] = DocumentIdentityAssessment(
+                    document_id=did,
+                    document_type=doc.document_type,
+                    expected_subject_role=role,
+                    role_basis=role_basis,
+                    identity_status=DocumentIdentityStatus.IDENTITY_UNCONFIRMED,
+                    extracted_fields_used=safe_fields,
+                    comparison_outcome="missing_corroboration_for_no_dob_document",
+                    conflicting_fields=["date_of_birth"],
+                    evidence_references=[
+                        f"Extracted holder name: {redact_sensitive_identifiers(d_name)}",
+                        "Document type lacks DOB and no DOB-corroborated applicant anchor is present.",
+                    ],
+                    explanation=_msg(_LOCALIZED_MESSAGES, "unconfirmed", lang),
+                    recommended_next_action=_msg(_LOCALIZED_ACTIONS, "unconfirmed", lang),
+                    blocks_requirement_satisfaction=True,
+                )
+                continue
+
             assessments[did] = DocumentIdentityAssessment(
                 document_id=did,
                 document_type=doc.document_type,
