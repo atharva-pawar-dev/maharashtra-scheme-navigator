@@ -1,7 +1,7 @@
 # Application State Ledger (STATE.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-12-05T13:45:00+05:30  
-**Active Execution Program:** MSN-DV-001 / S1.1.1 — Quality & Regression Closure (Base S1.1 Commit: `c2c37f3fc9fdf987270688ffcc025fc7d00eb239`, `S1_1_ACCEPTED`)  
+**Last Updated:** 2026-12-05T15:20:00+05:30  
+**Active Execution Program:** MSN-DV-IDENTITY-001 — Applicant Identity Consistency Gate (Base S1.1.1 CI Commit: `1c6a1712209d3aa5586636afbf16f5c9fd079306`, `S1_1_1_ACCEPTED`)  
 **Governing Standard:** Evidence-Gated · Human-Governed · UI-First · Self-Auditing · Resumable  
 **Git Branch:** `feat/dv-001`  
 **Base Baselines:** S1.1 Accepted (`c2c37f3fc9fdf987270688ffcc025fc7d00eb239`), Merged `5315441` (`origin/feat/dv-001` `852f374` + local `828fec4`), `dv-baseline` (`6d4495d`), `project-final-accepted` (`7adb0f9`)  
@@ -97,3 +97,17 @@ $$\mathbf{Honest\ Quality\ Baseline:\ 76.65\ /\ 100\ (Frozen\ Scorer\ v1)}$$
   - Full `pytest tests/`: `743 passed, 0 failed` (`exit=0`); 13 Playwright suites: `127 passed, 0 failed` (`exit=0`); `scripts/security_audit_scanner.py`: `0` findings; `scripts/ast_test_inventory.py` (Gate G23): `PASS` (`86` files, `694` tests, `3186` assertions); `scripts/verify_deployment.py --in-process`: `all_passed=true`.
   - Evidence Artifacts: `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/s1_1_1_test_results.json`, `reports/dv/gates/s1_1_1.json`.
   - **GitHub Actions CI Verification:** Passed (`conclusion: success`) at commit `40f23fc0264ef631c14e9bdbf860dcab856de0cc` — Run `https://github.com/atharva-pawar-dev/maharashtra-scheme-navigator/actions/runs/47500229412` (`Security Scan & AST Linting`, `Test Suite & AST Baseline Invariance (G23)`, and `Container Build & Verification` all `success`).
+
+---
+
+## 6. MSN-DV-IDENTITY-001 Applicant Identity Consistency Gate Closure
+
+- **Root-Cause & Design Dossier:** `reports/dv/identity_gate_root_cause_and_design.md` (starting baseline `1c6a1712209d3aa5586636afbf16f5c9fd079306`).
+- **Hard Identity Consistency Gate (`src/scheme_navigator/documents/identity_gate.py`, `domain/models.py`, `services/document_prep.py`, `api/main.py`, `static/index.html`):**
+  - Added per-document `DocumentIdentityAssessment` (`IDENTITY_MATCHED`, `IDENTITY_MISMATCH`, `IDENTITY_REVIEW_REQUIRED`, `IDENTITY_UNCONFIRMED`, `IDENTITY_NOT_APPLICABLE`) and explicit `SubjectRole` (`applicant`, `household_or_family`, `parent_or_guardian`, `spouse`, `landowner_or_permitted_beneficiary`, `unknown`).
+  - Symmetric, upload-order-independent comparison never treats `doc[0]` as an anchor and never auto-mutates `CitizenProfile` (`#btn-sync-profile-mismatch` and `syncProfileFromFirstDocument()` removed).
+  - Conservative confirmation: missing DOB or missing `person_name` returns `IDENTITY_UNCONFIRMED`; same-name/different-DOB returns `IDENTITY_MISMATCH`; differing-names/same-DOB, cross-script Devanagari/Latin pairs, and minor spelling/phonetic variance request `IDENTITY_REVIEW_REQUIRED`.
+  - Requirement satisfaction (`MATCHED_FOR_PREPARATION`), `mandatory_satisfied`, and `readiness_percentage` stay `0%` (`readiness_status = "IDENTITY_CONFLICT"`) when applicant documents conflict; type matching, document quality, identity consistency, requirement completion, and preparation readiness are reported separately.
+  - Full 12-digit Aadhaar numbers are scrubbed across extractor outputs, assessments, findings, and browser DOM.
+- **Verification Results:** `tests/test_identity_consistency_gate.py` (`13/13` passed), `tests/test_playwright_identity_consistency_gate.py` (`2/2` Chromium passed across both upload orders + restart + replacement/deletion), `ruff check src tests` (`0` errors), `scripts/i18n_gate.py` (`LOCALIZATION_ACCEPTED`), `scripts/dv_gates/s1_1_1_gate.py --audit-only` (`S1_1_1_ACCEPTED`), `scripts/security_audit_scanner.py` (`0` findings), `scripts/ast_test_inventory.py` (`PASS`: `88` files, `708` tests, `3292` assertions), and full `pytest tests/` (`758 passed, 0 failed`).
+- **Acceptance Evidence Report:** `reports/dv/identity_gate_acceptance_evidence.md`.

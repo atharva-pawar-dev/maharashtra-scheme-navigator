@@ -427,6 +427,38 @@ def get_scheme_requirement_slots(
                     persisted_records.append(rec)
 
     mapped_docs = [map_persisted_doc_to_dv_record(rec) for rec in persisted_records]
+
+    # Identity conflict guard for DV slot satisfaction: any cross-doc/DOB mismatch marks NEEDS_FIXING
+    if len(persisted_records) >= 1 and session_id:
+        from scheme_navigator.documents.identity_gate import assess_documents_identity
+        from scheme_navigator.domain.models import DocumentIdentityStatus
+
+        eval_extracts: list[ExtractedDocument] = []
+        for rec in persisted_records:
+            ext = rec.get("extracted") or {}
+            if not isinstance(ext, dict):
+                continue
+            cand_dict = dict(ext)
+            cand_dict.setdefault("document_id", rec.get("document_id") or "doc")
+            cand_dict.setdefault("document_type", ext.get("document_type") or "unknown")
+            sha_val = rec.get("source_file_sha256") or ext.get("source_file_sha256") or ("0" * 64)
+            if len(str(sha_val)) != 64:
+                sha_val = hashlib.sha256(str(sha_val).encode("utf-8")).hexdigest()
+            cand_dict["source_file_sha256"] = sha_val
+            try:
+                eval_extracts.append(ExtractedDocument.model_validate(cand_dict))
+            except Exception:
+                continue
+
+        if eval_extracts:
+            dv_profile_obj, _ = citizen_store.get_profile_with_provenance(session_id)
+            dv_assessments, _ = assess_documents_identity(eval_extracts, profile=dv_profile_obj)
+            for md in mapped_docs:
+                did = md.get("doc_id")
+                if did in dv_assessments and dv_assessments[did].identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH:
+                    if md.get("doc_status") in (None, "RECEIVED", "SATISFIED"):
+                        md["doc_status"] = "NEEDS_FIXING"
+
     slot_input_docs = [d for d in mapped_docs if d.get("doctype_id") in ALL_DOCTYPES]
 
     summary = evaluate_slots_for_citizen(
@@ -2548,7 +2580,38 @@ def delete_canonical_scheme_document(
 ) -> dict[str, Any]:
     session_id = session.session_id if isinstance(session, UserSession) else "anonymous"
     ok = citizen_store.remove_scheme_document(session_id, scheme_id, document_id)
-    return {"status": "removed" if ok else "not_found", "document_id": document_id}
+    recomputed_audit = None
+    if ok:
+        scheme = catalog.get(scheme_id) or canonical_catalog.get(scheme_id)
+        if scheme:
+            remaining_records = citizen_store.get_scheme_documents(
+                session_id, scheme_id, include_superseded=False
+            )
+            remaining_docs = []
+            for rec in remaining_records:
+                ext = rec.get("extracted")
+                if isinstance(ext, dict):
+                    try:
+                        remaining_docs.append(ExtractedDocument.model_validate(ext))
+                    except Exception:
+                        pass
+            prof_obj = citizen_store.get_profile(session_id)
+            rep = prepare_intelligent_document_audit(
+                scheme=scheme,
+                extracted_documents=remaining_docs,
+                profile=prof_obj,
+                scheme_id=scheme_id,
+            )
+            recomputed_audit = rep.model_dump(mode="json")
+            try:
+                citizen_store.save_scheme_audit_report(session_id, scheme_id, recomputed_audit)
+            except Exception:
+                pass
+    return {
+        "status": "removed" if ok else "not_found",
+        "document_id": document_id,
+        "latest_audit": recomputed_audit,
+    }
 
 
 @app.get("/canonical-schemes/{scheme_id}/factsheet", tags=["canonical_schemes"])

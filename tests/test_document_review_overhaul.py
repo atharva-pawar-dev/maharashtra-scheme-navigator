@@ -38,7 +38,8 @@ def _sample_doc(
     return ExtractedDocument(
         document_id=doc_id,
         document_type=doc_type,
-        applicant_name=applicant_name,
+        person_name=applicant_name,
+        date_of_birth=date(1994, 5, 12),
         confidence=confidence,
         valid_until=valid_until or (date.today() + timedelta(days=365)),
         valid_financial_year=fy,
@@ -54,9 +55,11 @@ def test_doc_review_good_document_matches():
     assert scheme is not None
 
     doc = _sample_doc("aadhaar_card")
+    profile = CitizenProfile(name="Savita Patil", date_of_birth=date(1994, 5, 12))
     rep = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=[doc],
+        profile=profile,
     )
     assert rep.readiness_percentage > 0
     assert "Pre-check" in rep.disclaimer

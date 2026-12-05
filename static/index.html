@@ -631,6 +631,10 @@
     .state-replacement { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
     .state-review { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
     .state-unreadable { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+    .state-identity-mismatch { background: #FEE2E2; color: #7F1D1D; border: 1px solid #DC2626; }
+    .state-identity-review { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+    .state-identity-unconfirmed { background: #F8FAFC; color: #475569; border: 1px solid #94A3B8; }
+    .state-type-matched { background: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD; }
     .state-optional { background: #F3F4F6; color: #4B5563; border: 1px solid #E5E7EB; }
     .uploaded-doc-card {
       background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: var(--radius-sm);
@@ -1146,6 +1150,7 @@
           <div id="doc-readiness-bar" style="background:linear-gradient(90deg, var(--primary-saffron), var(--sahyadri-green)); width:0%; height:100%; transition:width 0.4s ease;"></div>
         </div>
         <p id="doc-readiness-summary" style="font-size:0.92rem; color:var(--deep-charcoal); margin:0;">कागदपत्रे अपलोड करा आणि पूर्वतयारी स्थिती तपासा.</p>
+        <div id="doc-separated-metrics" style="display:none; margin-top:10px;"></div>
         <div id="doc-conflicts-container" style="margin-top:12px; display:none;"></div>
       </div>
 
@@ -4692,6 +4697,10 @@
       }
     }
 
+    if (conflictsEl) {
+      conflictsEl.style.display = 'none';
+      conflictsEl.innerHTML = '';
+    }
     if (reqListEl) {
       reqListEl.innerHTML = `<p style="color:var(--slate-muted); font-size:0.9rem;">${isMr ? 'अधिकृत कागदपत्र नियम व पडताळणी लोड होत आहे...' : (isHi ? 'नियम व सत्यापन लोड हो रहा है...' : 'Loading statutory requirements & audit...')}</p>`;
     }
@@ -4765,28 +4774,92 @@
       if (myAuditSeq !== activeDocAuditSeq) return;
 
       const pct = report.readiness_percentage || 0;
-      if (scoreBadgeEl) scoreBadgeEl.textContent = toLocalizedDigits(pct) + '%';
-      if (scoreBarEl) scoreBarEl.style.width = pct + '%';
+      const isIdentityConflict = report.readiness_status === 'IDENTITY_CONFLICT' || report.overall_identity_status === 'IDENTITY_MISMATCH';
+      if (scoreBadgeEl) {
+        scoreBadgeEl.textContent = toLocalizedDigits(pct) + '%';
+        scoreBadgeEl.style.color = isIdentityConflict ? '#B91C1C' : (pct === 100 && report.all_mandatory_satisfied ? 'var(--sahyadri-green)' : '#92400E');
+      }
+      if (scoreBarEl) {
+        scoreBarEl.style.width = pct + '%';
+        scoreBarEl.style.background = isIdentityConflict ? '#DC2626' : 'linear-gradient(90deg, var(--primary-saffron), var(--sahyadri-green))';
+      }
       if (scoreSummaryEl) scoreSummaryEl.textContent = report.audit_summary || '';
+
+      const sepMetricsEl = document.getElementById('doc-separated-metrics');
+      if (sepMetricsEl) {
+        const dtM = report.document_type_metrics || {};
+        const dqM = report.document_quality_metrics || {};
+        const idM = report.identity_consistency_metrics || {};
+        const rqM = report.requirement_completion_metrics || {};
+        const overallId = report.overall_identity_status || 'IDENTITY_UNCONFIRMED';
+        const idLabelMap = {
+          IDENTITY_MATCHED: isMr ? 'सुसंगत (पूर्व-तपासणी)' : (isHi ? 'संगत (पूर्व-जांच)' : 'Consistent (Pre-Audit)'),
+          IDENTITY_MISMATCH: isMr ? 'ओळख तफावत (अवरोधित)' : (isHi ? 'पहचान बेमेल (अवरुद्ध)' : 'Identity Conflict (Blocked)'),
+          IDENTITY_REVIEW_REQUIRED: isMr ? 'पुनरावलोकन आवश्यक' : (isHi ? 'समीक्षा आवश्यक' : 'Review Required'),
+          IDENTITY_UNCONFIRMED: isMr ? 'ओळख अनिश्चित' : (isHi ? 'पहचान अनिश्चित' : 'Unconfirmed'),
+          IDENTITY_NOT_APPLICABLE: isMr ? 'भूमिकानुसार ग्राह्य' : (isHi ? 'भूमिका के अनुसार मान्य' : 'Role-Permitted'),
+        };
+        const idPillStyle = overallId === 'IDENTITY_MISMATCH'
+          ? 'background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;'
+          : (overallId === 'IDENTITY_MATCHED' || overallId === 'IDENTITY_NOT_APPLICABLE'
+            ? 'background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0;'
+            : 'background:#FEF3C7; color:#92400E; border:1px solid #FDE68A;');
+        sepMetricsEl.style.display = 'grid';
+        sepMetricsEl.style.gridTemplateColumns = 'repeat(auto-fit, minmax(170px, 1fr))';
+        sepMetricsEl.style.gap = '8px';
+        sepMetricsEl.innerHTML = `
+          <div style="background:#fff; padding:8px 10px; border-radius:6px; border:1px solid #E2E8F0; font-size:0.8rem;">
+            <div style="color:var(--slate-muted);">${isMr ? 'कागदपत्र प्रकार जुळणी' : (isHi ? 'दस्तावेज़ प्रकार मिलान' : 'Document Type Match')}</div>
+            <strong style="color:var(--deep-charcoal);">${toLocalizedDigits(dtM.matched || 0)} / ${toLocalizedDigits(dtM.total_requirements || 0)}</strong>
+          </div>
+          <div style="background:#fff; padding:8px 10px; border-radius:6px; border:1px solid #E2E8F0; font-size:0.8rem;">
+            <div style="color:var(--slate-muted);">${isMr ? 'गुणवत्ता व वैधता तपासणी' : (isHi ? 'गुणवत्ता एवं वैधता' : 'Quality Passed')}</div>
+            <strong style="color:var(--deep-charcoal);">${toLocalizedDigits(dqM.passed || 0)}</strong>
+          </div>
+          <div style="padding:8px 10px; border-radius:6px; font-size:0.8rem; ${idPillStyle}">
+            <div>${isMr ? 'अर्जदार ओळख सुसंगतता' : (isHi ? 'आवेदक पहचान संगतता' : 'Applicant Identity')}</div>
+            <strong>${escapeHtml(idLabelMap[overallId] || overallId)}${(idM.mismatch || 0) > 0 ? ` (${toLocalizedDigits(idM.mismatch)})` : ''}</strong>
+          </div>
+          <div style="background:#fff; padding:8px 10px; border-radius:6px; border:1px solid #E2E8F0; font-size:0.8rem;">
+            <div style="color:var(--slate-muted);">${isMr ? 'पूर्ण आवश्यक बाबी' : (isHi ? 'पूर्ण अनिवार्य आवश्यकताएं' : 'Requirements Satisfied')}</div>
+            <strong style="color:var(--deep-charcoal);">${toLocalizedDigits(rqM.mandatory_satisfied || 0)} / ${toLocalizedDigits(rqM.mandatory_total || 0)}</strong>
+          </div>
+        `;
+      }
 
       if (conflictsEl) {
         const confs = report.conflicts_detected || [];
-        if (confs.length > 0) {
+        const docConflicts = report.document_conflicts || [];
+        if (confs.length > 0 || docConflicts.length > 0) {
           conflictsEl.style.display = 'block';
-          const hasMismatch = confs.some(c => (c.code || '').includes('MISMATCH') || (c.code || '').includes('PROFILE'));
+          const docConflictHtml = docConflicts.length > 0 ? `
+            <div id="doc-identity-conflicts-box" style="margin-bottom:8px; padding:8px 10px; background:#FFF; border:1px solid #FCA5A5; border-radius:4px;">
+              <div style="font-weight:700; color:#991B1B; font-size:0.84rem; margin-bottom:4px;">
+                🆔 ${isMr ? 'कागदपत्र ओळख संघर्ष (तफावत):' : (isHi ? 'दस्तावेज़ पहचान टकराव:' : 'Document Identity Conflict Details:')}
+              </div>
+              <ul style="margin:4px 0 0 18px; font-size:0.82rem; color:#7F1D1D;">
+                ${docConflicts.map(dc => `
+                  <li>
+                    <strong>${escapeHtml((dc.document_types || []).join(' ↔ '))}</strong>
+                    [${escapeHtml((dc.document_ids || []).join(', '))}] —
+                    ${isMr ? 'तफावत क्षेत्रे:' : (isHi ? 'विसंगति क्षेत्र:' : 'Conflicting fields:')}
+                    <code>${escapeHtml((dc.conflicting_fields || []).join(', ') || 'identity')}</code>.
+                    ${escapeHtml(dc.explanation || '')}
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          ` : '';
           conflictsEl.innerHTML = `
             <div style="background:#FEF2F2; border-left:3px solid #DC2626; padding:10px 14px; border-radius:4px;">
+              ${docConflictHtml}
               <strong style="color:#991B1B; font-size:0.86rem;">⚠️ ${isMr ? 'कागदपत्रांमधील तफावत / त्रुटी:' : (isHi ? 'दस्तावेज़ विसंगति / चेतावनी:' : 'Document Inconsistencies / Warnings:')}</strong>
               <ul style="margin:6px 0 0 18px; font-size:0.82rem; color:#7F1D1D;">
                 ${confs.map(c => `<li><strong>${escapeHtml(c.code)}:</strong> ${escapeHtml(c.message)} ${c.recommended_action ? `<em>(${escapeHtml(c.recommended_action)})</em>` : ''}</li>`).join('')}
               </ul>
-              ${hasMismatch ? `
-                <div style="margin-top:10px;">
-                  <button class="btn btn-primary btn-sm btn-sync-profile-mismatch" id="btn-sync-profile-mismatch" onclick="syncProfileFromFirstDocument()" style="font-size:0.8rem; padding:4px 10px;">
-                    👤 ${isMr ? 'माझे प्रोफाईल दस्तऐवजाप्रमाणे अपडेट करा' : (isHi ? 'मेरी प्रोफ़ाइल दस्तावेज़ के अनुसार अपडेट करें' : 'Update My Profile to Match Document')}
-                  </button>
-                </div>
-              ` : ''}
+              <div style="margin-top:8px; font-size:0.78rem; color:#7F1D1D;">
+                ℹ️ ${isMr ? 'नोंद: नागरिक प्रोफाईल अपलोड केलेल्या कागदपत्रानुसार परस्पर बदलले जात नाही. कृपया योग्य व्यक्तीचे कागदपत्र अपलोड करा किंवा प्रोफाईलमध्ये माहिती तपासा.' : (isHi ? 'नोट: अपलोड दस्तावेज़ के आधार पर प्रोफ़ाइल स्वतः नहीं बदली जाती। कृपया सही व्यक्ति का दस्तावेज़ अपलोड करें।' : 'Note: Your citizen profile is never automatically overwritten by an uploaded document. Upload matching applicant documents or update your profile directly.')}
+              </div>
             </div>
           `;
         } else {
@@ -4805,20 +4878,49 @@
               ? `<span class="scheme-badge badge-active" style="font-size:0.72rem; padding:2px 8px;">${isMr ? 'अनिवार्य' : (isHi ? 'अनिवार्य' : 'Mandatory')}</span>`
               : `<span class="scheme-badge" style="background:#F3F4F6; color:#4B5563; font-size:0.72rem; padding:2px 8px;">${isMr ? 'पर्यायी' : (isHi ? 'वैकल्पिक' : 'Optional')}</span>`;
 
+            let typeMatchedBadge = '';
+            if (rq.document_type_matched) {
+              typeMatchedBadge = `<span class="req-state-badge state-type-matched">📄 ${isMr ? 'कागदपत्र प्रकार जुळला' : (isHi ? 'दस्तावेज़ प्रकार मेल' : 'Document type matched')}</span>`;
+            }
+
             let stateBadge = '';
+            const appState = (rq.application_readiness_state || '').toUpperCase();
+            const idState = (rq.identity_status || '').toUpperCase();
             const stVal = (rq.state || rq.match_status || '').toUpperCase();
-            if (stVal.includes('MATCH') || stVal === 'MATCHED' || stVal === 'ALTERNATIVE_MATCHED' || stVal === 'MATCHED_FOR_PREPARATION') {
-              stateBadge = `<span class="req-state-badge state-matched">✓ ${isMr ? 'तपासले व जुळले' : (isHi ? 'सत्यापित व मान्य' : 'Matched for Application')}</span>`;
-            } else if (stVal.includes('EXPIRED') || stVal === 'EXPIRED_OR_STALE') {
+            if (appState === 'IDENTITY_MISMATCH' || idState === 'IDENTITY_MISMATCH' || stVal === 'INCONSISTENT_INFORMATION' || stVal === 'IDENTITY_MISMATCH') {
+              stateBadge = `<span class="req-state-badge state-identity-mismatch">❌ ${isMr ? 'ओळख तफावत — कागदपत्र बदला' : (isHi ? 'पहचान बेमेल — दस्तावेज़ बदलें' : 'Identity mismatch — replace the document')}</span>`;
+            } else if (appState === 'IDENTITY_REVIEW_REQUIRED' || idState === 'IDENTITY_REVIEW_REQUIRED') {
+              stateBadge = `<span class="req-state-badge state-identity-review">🔎 ${isMr ? 'ओळख पुनरावलोकन आवश्यक' : (isHi ? 'पहचान समीक्षा आवश्यक' : 'Identity review required')}</span>`;
+            } else if (appState === 'IDENTITY_UNCONFIRMED' || idState === 'IDENTITY_UNCONFIRMED' || stVal === 'IDENTITY_UNCONFIRMED') {
+              stateBadge = `<span class="req-state-badge state-identity-unconfirmed">❓ ${isMr ? 'अर्जदाराची ओळख निश्चित होऊ शकली नाही' : (isHi ? 'आवेदक की पहचान स्थापित नहीं हो सकी' : 'Applicant identity could not be established')}</span>`;
+            } else if (stVal === 'MATCHED_FOR_PREPARATION' && (idState === 'IDENTITY_MATCHED' || idState === 'IDENTITY_NOT_APPLICABLE' || idState === '')) {
+              const idOkText = idState === 'IDENTITY_NOT_APPLICABLE'
+                ? (isMr ? '✓ योजनेच्या भूमिकानुसार ओळख सुसंगत (पूर्व-तपासणी)' : (isHi ? '✓ पात्र भूमिका अनुसार पहचान संगत (पूर्व-जांच)' : '✓ Subject role & identity consistent (pre-audit)'))
+                : (isMr ? '✓ अर्जदाराची ओळख उपलब्ध पुराव्यांशी सुसंगत' : (isHi ? '✓ आवेदक पहचान उपलब्ध साक्ष्य से संगत' : '✓ Applicant identity consistent with available evidence'));
+              stateBadge = `<span class="req-state-badge state-matched">${idOkText}</span>`;
+            } else if (stVal === 'EXPIRED' || stVal === 'EXPIRED_OR_STALE') {
               stateBadge = `<span class="req-state-badge state-expired">⚠️ ${isMr ? 'मुदत संपली आहे' : (isHi ? 'वैधता समाप्त' : 'Expired / Stale')}</span>`;
-            } else if (stVal.includes('REPLACEMENT') || stVal === 'FY_MISMATCH') {
-              stateBadge = `<span class="req-state-badge state-replacement">⚠️ ${isMr ? 'आर्थिक वर्ष तफावत' : (isHi ? 'वित्तीय वर्ष विसंगति' : 'FY Mismatch / Replacement')}</span>`;
-            } else if (stVal.includes('REVIEW') || stVal === 'MANUAL_REVIEW_REQUIRED') {
-              stateBadge = `<span class="req-state-badge state-review">ℹ️ ${isMr ? 'समीक्षक तपासणी' : (isHi ? 'समीक्षक समीक्षा' : 'Caseworker Review')}</span>`;
-            } else if (stVal.includes('UNREADABLE')) {
+            } else if (stVal === 'REPLACEMENT_REQUIRED' || stVal === 'FY_MISMATCH') {
+              stateBadge = `<span class="req-state-badge state-replacement">⚠️ ${isMr ? 'आर्थिक वर्ष तफावत / बदल आवश्यक' : (isHi ? 'वित्तीय वर्ष विसंगति / प्रतिस्थापन' : 'FY Mismatch / Replacement Required')}</span>`;
+            } else if (stVal === 'MANUAL_REVIEW_REQUIRED') {
+              stateBadge = `<span class="req-state-badge state-review">ℹ️ ${isMr ? 'समीक्षक तपासणी आवश्यक' : (isHi ? 'मैन्युअल समीक्षा आवश्यक' : 'Manual review required')}</span>`;
+            } else if (stVal === 'UNREADABLE') {
               stateBadge = `<span class="req-state-badge state-unreadable">❌ ${isMr ? 'अस्पष्ट कागदपत्र' : (isHi ? 'अस्पष्ट दस्तावेज़' : 'Low Quality / Unreadable')}</span>`;
             } else {
               stateBadge = `<span class="req-state-badge state-missing">❌ ${isMr ? 'अपलोड केलेले नाही' : (isHi ? 'अपलोड नहीं किया' : 'Not Provided')}</span>`;
+            }
+
+            let conflictDetailHtml = '';
+            if (appState === 'IDENTITY_MISMATCH' || appState === 'IDENTITY_REVIEW_REQUIRED') {
+              const cDocs = (rq.conflicting_document_ids || []).join(', ');
+              const cFlds = (rq.conflicting_fields || []).join(', ');
+              if (cDocs || cFlds) {
+                conflictDetailHtml = `<div style="font-size:0.78rem; color:#991B1B; background:#FEF2F2; padding:6px 10px; border-radius:4px; margin-top:6px;">
+                  <strong>${isMr ? 'संघर्ष तपशील:' : (isHi ? 'टकराव विवरण:' : 'Conflict Details:')}</strong>
+                  ${cDocs ? `${isMr ? 'संबंधित कागदपत्रे' : (isHi ? 'संबंधित दस्तावेज़' : 'Related docs')}: <code>${escapeHtml(cDocs)}</code>` : ''}
+                  ${cFlds ? ` · ${isMr ? 'क्षेत्रे' : (isHi ? 'फ़ील्ड' : 'Fields')}: <code>${escapeHtml(cFlds)}</code>` : ''}
+                </div>`;
+              }
             }
 
             let altHtml = '';
@@ -4839,6 +4941,7 @@
                   <div>
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                       ${typePill}
+                      ${typeMatchedBadge}
                       ${stateBadge}
                       ${rtsHtml}
                     </div>
@@ -4847,6 +4950,7 @@
                   </div>
                 </div>
                 ${altHtml}
+                ${conflictDetailHtml}
                 <p style="font-size:0.85rem; color:var(--deep-charcoal); margin:8px 0 4px; line-height:1.5;">${escapeHtml(rq.explanation || '')}</p>
                 <div style="font-size:0.82rem; color:var(--paithani-teal); font-weight:600;">👉 ${escapeHtml(rq.action_needed || '')}</div>
               </div>
@@ -4855,39 +4959,48 @@
         }
       }
 
+      const idAssessments = report.identity_assessments || [];
       if (uploadedSecEl && uploadedListEl) {
         if (state.uploadedDocuments.length > 0) {
           uploadedSecEl.style.display = 'block';
           uploadedListEl.innerHTML = state.uploadedDocuments.map((ud, idx) => {
             const docName = ud.field_evidence && ud.field_evidence.document_title ? ud.field_evidence.document_title : (ud.document_type || (isMr ? 'दाखला' : (isHi ? 'प्रमाण-पत्र' : 'Certificate')));
             const pName = ud.person_name || '-';
+            const dobStr = ud.date_of_birth ? ` | DOB: ${escapeHtml(ud.date_of_birth)}` : '';
             const fyStr = ud.valid_financial_year ? ` | FY: ${escapeHtml(ud.valid_financial_year)}` : '';
             const incStr = ud.annual_family_income ? ` | ₹${toLocalizedDigits(ud.annual_family_income)}` : '';
             const conf = ud.confidence ? (ud.confidence * 100).toFixed(0) + '%' : '95%';
-            const confLabel = isMr ? 'विश्वासार्हता' : (isHi ? 'विश्वसनीयता' : 'Confidence');
+            const confLabel = isMr ? 'निष्कर्षण विश्वासार्हता' : (isHi ? 'निष्कर्षण विश्वसनीयता' : 'Extraction Confidence');
             const docId = ud.document_id || ('doc_' + idx);
             const rec = (state.activeDocRecords || []).find(r => r.document_id === docId);
             const verNum = rec ? rec.version : (ud.version || 1);
             const activeLabel = isMr ? 'सक्रिय' : (isHi ? 'सक्रिय' : 'Active');
             const verBadge = `<span class="badge" style="background:#D1FAE5; color:#065F46; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:4px; margin-left:6px;">v${verNum} (${activeLabel})</span>`;
+            const idA = idAssessments.find(a => a.document_id === docId);
+            const idStat = idA ? idA.identity_status : 'IDENTITY_UNCONFIRMED';
+            const idBadge = idStat === 'IDENTITY_MISMATCH'
+              ? `<span class="req-state-badge state-identity-mismatch" style="margin-left:6px;">❌ ${isMr ? 'ओळख तफावत' : (isHi ? 'पहचान बेमेल' : 'Identity Mismatch')}</span>`
+              : (idStat === 'IDENTITY_REVIEW_REQUIRED'
+                ? `<span class="req-state-badge state-identity-review" style="margin-left:6px;">🔎 ${isMr ? 'ओळख तपासणी' : (isHi ? 'पहचान समीक्षा' : 'Review Required')}</span>`
+                : (idStat === 'IDENTITY_MATCHED' || idStat === 'IDENTITY_NOT_APPLICABLE'
+                  ? `<span class="req-state-badge state-matched" style="margin-left:6px;">✓ ${isMr ? 'ओळख सुसंगत' : (isHi ? 'पहचान संगत' : 'Identity Consistent')}</span>`
+                  : `<span class="req-state-badge state-identity-unconfirmed" style="margin-left:6px;">❓ ${isMr ? 'ओळख अनिश्चित' : (isHi ? 'पहचान अनिश्चित' : 'Identity Unconfirmed')}</span>`));
             return `
               <div class="uploaded-doc-card" style="display:flex; flex-direction:column; gap:8px; border:1px solid var(--border-crisp); padding:14px; border-radius:8px; background:var(--warm-ivory); margin-bottom:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
                   <div>
-                    <div style="display:flex; align-items:center; gap:6px;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                       <strong style="color:var(--deep-heritage-maroon); font-size:0.96rem;">📄 ${escapeHtml(docName)}</strong>
                       ${verBadge}
+                      ${idBadge}
                     </div>
                     <div style="font-size:0.82rem; color:var(--slate-muted); margin-top:3px;">
-                      👤 ${escapeHtml(pName)}${fyStr}${incStr} | <span style="color:#059669; font-weight:600;">${confLabel}: ${conf}</span>
+                      👤 ${escapeHtml(pName)}${dobStr}${fyStr}${incStr} | <span style="color:#059669; font-weight:600;">${confLabel}: ${conf}</span>
                     </div>
                   </div>
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button class="btn btn-secondary btn-sm btn-edit-doc" onclick="toggleEditDocument('${escapeHtml(docId)}')">
                       ✏️ ${isMr ? 'माहिती दुरुस्त करा' : (isHi ? 'संशोधन करें' : 'Edit Fields')}
-                    </button>
-                    <button class="btn btn-secondary btn-sm btn-sync-profile" onclick="syncProfileFromDocument('${escapeHtml(docId)}')">
-                      👤 ${isMr ? 'माझे प्रोफाईल जुळवा' : (isHi ? 'प्रोफ़ाइल अपडेट करें' : 'Sync Profile')}
                     </button>
                     <button class="btn btn-secondary btn-sm btn-replace-doc" onclick="replaceDocument('${escapeHtml(docId)}')">
                       🔄 ${isMr ? 'कागदपत्र बदला' : (isHi ? 'दस्तावेज़ बदलें' : 'Replace Document')}
@@ -4912,6 +5025,10 @@
                     <div>
                       <label style="font-size:0.75rem; color:var(--slate-muted); display:block; margin-bottom:2px;">${isMr ? 'आर्थिक वर्ष' : (isHi ? 'वित्तीय वर्ष' : 'Financial Year')}</label>
                       <input type="text" id="edit-fy-${escapeHtml(docId)}" class="form-input" style="width:100%; font-size:0.85rem; padding:6px 8px;" value="${escapeHtml(ud.valid_financial_year || '')}" placeholder="2025-26">
+                    </div>
+                    <div>
+                      <label style="font-size:0.75rem; color:var(--slate-muted); display:block; margin-bottom:2px;">${isMr ? 'जन्मतारीख (YYYY-MM-DD)' : (isHi ? 'जन्म तिथि (YYYY-MM-DD)' : 'Date of Birth (YYYY-MM-DD)')}</label>
+                      <input type="text" id="edit-dob-${escapeHtml(docId)}" class="form-input" style="width:100%; font-size:0.85rem; padding:6px 8px;" value="${escapeHtml(ud.date_of_birth || '')}" placeholder="1994-05-12">
                     </div>
                     <div>
                       <label style="font-size:0.75rem; color:var(--slate-muted); display:block; margin-bottom:2px;">${isMr ? 'कागदपत्र क्रमांक' : (isHi ? 'दस्तावेज़ क्रमांक' : 'Certificate / ID No.')}</label>
@@ -4975,7 +5092,12 @@
 
       const compCard = document.getElementById('preparation-completion-card');
       if (compCard) {
-        compCard.style.display = (report.all_mandatory_satisfied && state.uploadedDocuments.length > 0) ? 'block' : 'none';
+        const allowComplete = report.all_mandatory_satisfied
+          && !isIdentityConflict
+          && report.overall_identity_status !== 'IDENTITY_REVIEW_REQUIRED'
+          && report.overall_identity_status !== 'IDENTITY_UNCONFIRMED'
+          && state.uploadedDocuments.length > 0;
+        compCard.style.display = allowComplete ? 'block' : 'none';
       }
 
     } catch (err) {
@@ -5036,7 +5158,7 @@
 
     if (statusEl) {
       if (successCount > 0) {
-        statusEl.textContent = isMr ? `✅ ${successCount} कागदपत्रे यशस्वीरित्या तपासली गेली!` : (isHi ? `✅ ${successCount} दस्तावेज़ सफलतापूर्वक सत्यापित किए गए!` : `✅ ${successCount} document(s) verified successfully!`);
+        statusEl.textContent = isMr ? `✅ ${successCount} कागदपत्रांची पूर्व-तपासणी पूर्ण!` : (isHi ? `✅ ${successCount} दस्तावेज़ की पूर्व-जांच पूर्ण!` : `✅ ${successCount} document(s) extracted & pre-audited.`);
       } else {
         statusEl.textContent = isMr ? '❌ कागदपत्र तपासणी अयशस्वी.' : (isHi ? '❌ दस्तावेज़ सत्यापन विफल।' : '❌ Document verification failed.');
       }
@@ -5081,61 +5203,22 @@
     if (!doc) return;
 
     const nameInput = document.getElementById('edit-name-' + docId);
+    const dobInput = document.getElementById('edit-dob-' + docId);
     const incInput = document.getElementById('edit-income-' + docId);
     const fyInput = document.getElementById('edit-fy-' + docId);
     const noInput = document.getElementById('edit-no-' + docId);
 
     if (nameInput) doc.person_name = nameInput.value.trim() || doc.person_name;
+    if (dobInput && dobInput.value.trim()) doc.date_of_birth = dobInput.value.trim();
     if (incInput) {
       const val = parseInt(incInput.value, 10);
       if (!isNaN(val)) doc.annual_family_income = val;
     }
     if (fyInput) doc.valid_financial_year = fyInput.value.trim() || doc.valid_financial_year;
-    if (noInput) doc.certificate_number_masked = noInput.value.trim() || doc.certificate_number_masked;
+    if (noInput) doc.certificate_number_masked = noInput.value.trim().replace(/(?<!\d)\d{4}[- ]?\d{4}[- ]?\d{4}(?!\d)/g, '[REDACTED-ID]') || doc.certificate_number_masked;
 
     saveSession();
     await renderDocumentAuditorView(state.selectedSchemeId);
-  }
-
-  async function syncProfileFromDocument(docId) {
-    if (!state.uploadedDocuments) return;
-    const doc = state.uploadedDocuments.find(d => (d.document_id === docId) || ('doc_' + state.uploadedDocuments.indexOf(d) === docId));
-    if (!doc) return;
-
-    state.profile = state.profile || {};
-    if (doc.annual_family_income !== null && doc.annual_family_income !== undefined) {
-      state.profile.annual_family_income = doc.annual_family_income;
-    }
-    if (doc.person_name) {
-      state.profile.name = doc.person_name;
-    }
-    if (doc.caste_category) {
-      state.profile.caste_category = doc.caste_category;
-    }
-    if (doc.age_years) {
-      state.profile.age_years = doc.age_years;
-    }
-
-    try {
-      await api('/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile: getCleanCitizenProfile() })
-      });
-    } catch (e) {
-      console.warn('Profile sync API error:', e);
-    }
-    saveSession();
-    updateProfileDisplay();
-    await renderDocumentAuditorView(state.selectedSchemeId);
-  }
-
-  async function syncProfileFromFirstDocument() {
-    if (state.uploadedDocuments && state.uploadedDocuments.length > 0) {
-      const firstDoc = state.uploadedDocuments[0];
-      const docId = firstDoc.document_id || 'doc_0';
-      await syncProfileFromDocument(docId);
-    }
   }
 
   function replaceDocument(docId) {
@@ -5409,10 +5492,10 @@
     alert(msg);
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    restoreSession();
+  window.addEventListener('DOMContentLoaded', async () => {
+    await restoreSession();
     applyLanguage();
-    loadCitizenProfile();
+    await loadCitizenProfile();
     loadSchemes();
     routeFromPath(window.location.pathname);
   });

@@ -16,6 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+import pymupdf as fitz
 import pytest
 import uvicorn
 from playwright.sync_api import sync_playwright
@@ -153,23 +154,46 @@ def test_journey_02_incomplete_profile_citizen(page, live_server):
 # -----------------------------------------------------------------------------
 # JOURNEY 3: Missing Mandatory Document Citizen
 # -----------------------------------------------------------------------------
-def test_journey_03_missing_mandatory_document_citizen(page, live_server):
+def test_journey_03_missing_mandatory_document_citizen(page, live_server, tmp_path):
     """Citizen has 1-of-2 mandatory documents satisfied while 2nd independently blocks readiness."""
     page.goto(f"{live_server}/explore")
     page.wait_for_selector(".scheme-card", timeout=10000)
-    page.locator(".scheme-card .btn-scheme-details").first.click()
-    page.wait_for_selector("#btn-modal-check-docs", timeout=10000).click()
 
-    page.wait_for_selector("#view-documents.active", timeout=10000)
+    page.locator(".scheme-card .btn-scheme-details").first.click()
+    page.wait_for_selector("#btn-modal-check-docs", timeout=15000).click()
+
+    page.wait_for_selector("#view-documents.active", timeout=15000)
     page.wait_for_selector(".req-item-card", timeout=10000)
+
+    # Establish applicant identity in profile (name + DOB)
+    page.evaluate(
+        "() => { state.profile = { name: 'Sunita Ramesh Patil', date_of_birth: '1994-05-12', gender: 'female', age_years: 32 }; }"
+    )
 
     # Initial state: 0 files uploaded, missing badges exist for all requirements
     missing_badges = page.locator(".req-state-badge.state-missing")
     initial_missing = missing_badges.count()
     assert initial_missing >= 1
 
-    # Upload 1 valid document (Income Certificate satisfying 1 requirement)
-    specimen = SPECIMENS_DIR / "valid_income_certificate.pdf"
+    # Upload 1 valid document with matching name & DOB (satisfies requirement + passes identity gate)
+    specimen = tmp_path / "income_sunita_dob.pdf"
+    doc = fitz.open()
+    pg = doc.new_page(width=595, height=842)
+    y = 100
+    for ln in [
+        "SYNTHETIC TEST SPECIMEN - NOT A REAL GOVERNMENT DOCUMENT",
+        "Revenue Department Maharashtra - Tahsil Income Certificate",
+        "Certificate No: MH/REV/2026/INC/123456",
+        "Beneficiary Name: Sunita Ramesh Patil",
+        "DOB: 12/05/1994",
+        "Annual Income: Rs. 1,20,000",
+        "Financial Year: 2026-27",
+    ]:
+        pg.insert_text(fitz.Point(50, y), ln, fontsize=11, fontname="helv")
+        y += 22
+    doc.save(str(specimen))
+    doc.close()
+
     page.set_input_files("#doc-file-input", str(specimen))
     page.locator("#btn-do-upload").click()
     page.wait_for_selector(".uploaded-doc-card", timeout=10000)
@@ -238,15 +262,17 @@ def test_journey_05_unreadable_document_citizen(page, live_server):
 
 
 # -----------------------------------------------------------------------------
-# JOURNEY 6: Profile vs Document Name Mismatch Citizen
+# JOURNEY 6: Profile vs Document Name Mismatch Citizen (Never Mutates Profile)
 # -----------------------------------------------------------------------------
 def test_journey_06_profile_vs_document_name_mismatch_citizen(page, live_server):
-    """Detects name mismatch and unblocks via 'Update My Profile to Match Document'."""
+    """Detects profile vs document name mismatch, blocks readiness, and never overwrites profile."""
     page.goto(f"{live_server}/explore")
     page.wait_for_selector(".scheme-card", timeout=10000)
 
-    # Set profile name to Sunita Ramesh Patil
-    page.evaluate("() => { state.profile = { name: 'Sunita Ramesh Patil', gender: 'female', age_years: 32 }; }")
+    # Set authoritative profile to Sunita Ramesh Patil
+    page.evaluate(
+        "() => { state.profile = { name: 'Sunita Ramesh Patil', date_of_birth: '1994-05-12', gender: 'female', age_years: 32 }; }"
+    )
 
     page.locator(".scheme-card .btn-scheme-details").first.click()
     page.wait_for_selector("#btn-modal-check-docs", timeout=10000).click()
@@ -257,19 +283,18 @@ def test_journey_06_profile_vs_document_name_mismatch_citizen(page, live_server)
     page.set_input_files("#doc-file-input", str(specimen))
     page.locator("#btn-do-upload").click()
 
-    # Wait for the async audit to complete and reveal the profile sync button
-    sync_btn = page.locator("#btn-sync-profile-mismatch")
-    sync_btn.wait_for(state="visible", timeout=25000)
-    sync_btn.scroll_into_view_if_needed()
-    sync_btn.click()
+    # Wait for conflict section to show identity review/conflict and confirm no auto-sync button exists
+    conf_box = page.locator("#doc-conflicts-container")
+    conf_box.wait_for(state="visible", timeout=25000)
+    assert page.locator("#btn-sync-profile-mismatch").count() == 0
+    assert page.locator(".btn-sync-profile").count() == 0
 
-    # Verify profile name was synced to Anita Suresh Deshmukh
-    page.wait_for_function(
-        "() => state.profile && state.profile.name && (state.profile.name.includes('Anita') || state.profile.name.includes('Deshmukh'))",
-        timeout=10000,
-    )
-    updated_name = page.evaluate("() => state.profile.name")
-    assert "Anita" in updated_name or "Deshmukh" in updated_name
+    # Profile MUST remain Sunita Ramesh Patil and NOT silently overwritten to Anita Suresh Deshmukh
+    preserved_name = page.evaluate("() => state.profile.name")
+    assert preserved_name == "Sunita Ramesh Patil"
+
+    # Requirement must NOT count as satisfied
+    assert page.locator(".req-state-badge.state-matched").count() == 0
 
 
 # -----------------------------------------------------------------------------

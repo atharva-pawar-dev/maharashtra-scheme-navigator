@@ -70,10 +70,12 @@ def test_document_preparation_alternatives_and_matching():
 
     # 1. Provide an alternative document for Domicile (15-year Ration Card)
     # and valid income certificate for FY 2026-27
+    dob_sunita = date(1998, 5, 12)
     doc_income = ExtractedDocument(
         document_id="doc-inc-01",
         document_type="income_certificate",
         person_name="Sunita Patil",
+        date_of_birth=dob_sunita,
         annual_family_income=120000,
         valid_financial_year="2026-27",
         confidence=0.92,
@@ -86,6 +88,7 @@ def test_document_preparation_alternatives_and_matching():
         field_evidence={"document_title": "15-year Ration Card"},
         extraction_notes=["Alternative: 15-year Ration Card"],
         person_name="Sunita Patil",
+        date_of_birth=dob_sunita,
         confidence=0.88,
         source_file_sha256="2" * 64,
     )
@@ -93,6 +96,7 @@ def test_document_preparation_alternatives_and_matching():
     report = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=[doc_income, doc_domicile_alt],
+        profile=CitizenProfile(name="Sunita Patil", date_of_birth=dob_sunita),
         target_financial_year="2026-27",
         language=Language.EN,
         today=date(2026, 8, 1),

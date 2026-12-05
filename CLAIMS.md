@@ -1,6 +1,6 @@
 # Honest Claims Register (CLAIMS.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-12-05T13:45:00+05:30  
+**Last Updated:** 2026-12-05T15:20:00+05:30  
 **Governing Standard:** Production Release Program v2.0 (Part E2, Appendix H4) & MSN-DV-001 Laws L1–L13  
 **Rule:** Outcome is computed, not asserted. Any claim without direct, reproducible primary-source evidence is refuted.
 
@@ -107,3 +107,13 @@
 | **C-DV-03** | All 33 requirement slots across the 10 pilot schemes are semantics- and provenance-audited against `data/raw/*.txt` and `data/raw/manifest.json` (`18` `SOURCE_VERIFIED` with exact PDF URL/section/quote/SHA-256; `14` `UNDER_RESEARCH` + `1` `CONFLICTING` kept `REQUIREMENT_UNCONFIRMED`; `DOC-DISABILITY-CERT` v1.0.0 added; `SLOT-EBC-RATION` fixed `OPTIONAL`). | `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/gates/s1_1_1.json` | **CONFIRMED** |
 | **C-DV-04** | Backend restart durability & document replacement test preserves default Marathi (`mr`) UI and verifies `v2`/`v1` localization badges in Marathi, English, and Hindi pre/post restart (`tests/test_playwright_backend_restart_persistence.py`). | `tests/test_playwright_backend_restart_persistence.py`, `static/index.html` | **CONFIRMED** |
 | **C-DV-05** | S1.1.1 full local & remote verification passes cleanly (`743/743` full pytest suite, `127/127` across 13 Playwright suites, `S0`/`S1`/`S1.1`/`S1.1.1`/`LOCALIZATION_ACCEPTED`, `0` Ruff errors, `0` security findings, Gate G23 `PASS`) and GitHub Actions CI run `47500229412` on `feat/dv-001` (`40f23fc0264ef631c14e9bdbf860dcab856de0cc`) succeeded across all 3 jobs. | `reports/dv/s1_1_1_test_results.json`, `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/gates/s1_1_1.json`, `https://github.com/atharva-pawar-dev/maharashtra-scheme-navigator/actions/runs/47500229412` | **CONFIRMED** |
+
+---
+
+## 7. MSN-DV-IDENTITY-001 Applicant Identity Consistency Gate Claims
+
+| Claim ID | System Claim | Primary Evidence Reference | Status |
+| :---: | :--- | :--- | :---: |
+| **C-DV-06** | Every uploaded document receives an explicit `DocumentIdentityAssessment` (`IDENTITY_MATCHED`, `IDENTITY_MISMATCH`, `IDENTITY_REVIEW_REQUIRED`, `IDENTITY_UNCONFIRMED`, `IDENTITY_NOT_APPLICABLE`) and conservative source-backed `SubjectRole` (`applicant`, `household_or_family`, `parent_or_guardian`, `spouse`, `landowner_or_permitted_beneficiary`, `unknown`) evaluated symmetrically regardless of upload order and without auto-overwriting `CitizenProfile`. | `src/scheme_navigator/documents/identity_gate.py`, `src/scheme_navigator/domain/models.py`, `reports/dv/identity_gate_root_cause_and_design.md`, `tests/test_identity_consistency_gate.py` (`13/13` passed) | **CONFIRMED** |
+| **C-DV-07** | Conflicting applicant identities (e.g., Person A Caste Validity + Person B Aadhaar), unconfirmed missing DOB/name pairs, or manual-review pairs are strictly blocked from `MATCHED_FOR_PREPARATION`, keeping `mandatory_satisfied = 0` (`readiness_percentage = 0%`, `readiness_status = "IDENTITY_CONFLICT"`) with separated metrics dimensions in API and Chromium UI across EN/MR/HI and zero full 12-digit Aadhaar exposure. | `src/scheme_navigator/services/document_prep.py`, `src/scheme_navigator/api/main.py`, `static/index.html`, `tests/test_playwright_identity_consistency_gate.py` (`2/2` passed), `reports/dv/identity_gate_acceptance_evidence.md` | **CONFIRMED** |
+| **C-DV-08** | Full MSN-DV-IDENTITY-001 post-edit verification passes cleanly (`758/758` full `pytest tests/` suite, `0` failed; `10/10` I18N; `LOCALIZATION_ACCEPTED`; `S1_1_1_ACCEPTED` preserved; `0` Ruff errors; `0` security findings; Gate G23 `PASS`: `88` files, `708` tests, `3292` assertions; `verify_deployment --in-process` `all_passed: true`) without starting S2. | `reports/dv/identity_gate_acceptance_evidence.md`, `reports/dv/STATE.json`, `release/evidence/ws15/E-WS15-001_ast_inventory_check.json` | **CONFIRMED** |

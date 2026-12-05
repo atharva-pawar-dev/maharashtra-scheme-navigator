@@ -1,8 +1,8 @@
 # Release Gates Ledger (LEDGER.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-12-05T13:45:00+05:30  
+**Last Updated:** 2026-12-05T15:20:00+05:30  
 **Governing Standard:** Production Release Program v2.0 (Part E1, E2), TRIMURTI v4 & MSN-DV-001  
-**Milestones:** Production Baseline RC4 (`rc4-accepted`), TRIMURTI SC-M0 (`sc-m0-accepted`), TRIMURTI SC-G1 (`sc-g1-accepted`), TRIMURTI SC-G2 (`sc-g2-accepted`), TRIMURTI v4 Final (`project-final-accepted`), DV Baseline (`dv-baseline`), MSN-DV-S1.1 (`S1_1_ACCEPTED` @ `c2c37f3`), MSN-DV-S1.1.1 (Quality & Regression Closure)
+**Milestones:** Production Baseline RC4 (`rc4-accepted`), TRIMURTI SC-M0 (`sc-m0-accepted`), TRIMURTI SC-G1 (`sc-g1-accepted`), TRIMURTI SC-G2 (`sc-g2-accepted`), TRIMURTI v4 Final (`project-final-accepted`), DV Baseline (`dv-baseline`), MSN-DV-S1.1 (`S1_1_ACCEPTED` @ `c2c37f3`), MSN-DV-S1.1.1 (`S1_1_1_ACCEPTED` @ `1c6a171`), MSN-DV-IDENTITY-001 (`IDENTITY_GATE_ACCEPTED`)
 
 ---
 
@@ -17,6 +17,7 @@
 | **MSN-DV-S0 / S1** | Baseline, 13 Law Tripwires, Ergonomics, 5 DocTypes & 10 Pilot Slots | S0 + S1 Exit Gates | **PASS** | `reports/dv/gates/s0.json`, `reports/dv/gates/s1.json`, `scripts/dv_copy_lint.py` (31/31 copy-lint clean; `native_review_pending` per S1.1.1 audit), `tests/dv/test_law_tripwires.py` (13/13), `tests/dv/test_age_inclusion_battery.py` (10/10), `tests/dv/test_models_and_slots.py` (9/9) |
 | **MSN-DV-S1.1** | Real Citizen Integration: Eligibility -> Your Papers (`c2c37f3fc9fdf987270688ffcc025fc7d00eb239`) | `S1_1_ACCEPTED` | **PASS** | `reports/dv/gates/s1_1.json` (**11/11 gate checks**), `tests/dv/test_s1_1_slots_api.py` (6/6), `tests/dv/test_j4_checklist_logic.py` (**12/12 live-server Playwright**), `reports/dv/s1_1_api_ui_parity.json` (`11/11` exact parity), `reports/dv/s1_1_integration_audit.md`; full suite baseline `741/742` (`1` pre-existing Marathi badge mismatch) |
 | **MSN-DV-S1.1.1** | Final Quality, Requirement Semantics, Provenance & CI Closure (`40f23fc0264ef631c14e9bdbf860dcab856de0cc`) | `S1_1_1_ACCEPTED` | **PASS** | `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/s1_1_1_test_results.json` (`743/743` pytest, `127/127` Playwright, `G23 PASS`), `reports/dv/gates/s1_1_1.json`, CI Run `47500229412` (`success`) |
+| **MSN-DV-IDENTITY-001** | Applicant Identity Consistency Gate (Base `1c6a171`) | `IDENTITY_GATE_ACCEPTED` | **PASS** | `reports/dv/identity_gate_root_cause_and_design.md`, `reports/dv/identity_gate_acceptance_evidence.md`, `tests/test_identity_consistency_gate.py` (`13/13`), `tests/test_playwright_identity_consistency_gate.py` (`2/2`), `758/758` full pytest, `G23 PASS` (`88` files, `708` tests, `3292` assertions), `S1_1_1_ACCEPTED` preserved |
 
 ---
 

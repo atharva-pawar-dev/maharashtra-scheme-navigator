@@ -11,13 +11,22 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from scheme_navigator.documents.audit import (
     audit_extracted_documents,
+    compare_person_names,
+)
+from scheme_navigator.documents.identity_gate import (
+    assess_documents_identity,
+    redact_sensitive_identifiers,
+    resolve_expected_subject_role,
 )
 from scheme_navigator.domain.models import (
     CitizenProfile,
     DocumentFinding,
+    DocumentIdentityAssessment,
+    DocumentIdentityStatus,
     ExtractedDocument,
     Language,
     Scheme,
+    SubjectRole,
 )
 from scheme_navigator.planner.dag import canonical_document
 from scheme_navigator.source_registry.registry import CANONICAL_SCHEME_ALIAS_MAP
@@ -38,6 +47,8 @@ class DocumentMatchStatus(StrEnum):
     MANUAL_REVIEW_REQUIRED = "MANUAL_REVIEW_REQUIRED"
     REPLACEMENT_REQUIRED = "REPLACEMENT_REQUIRED"
     NOT_REQUIRED = "NOT_REQUIRED"
+    IDENTITY_MISMATCH = "IDENTITY_MISMATCH"
+    IDENTITY_UNCONFIRMED = "IDENTITY_UNCONFIRMED"
 
     # Backward-compatible legacy aliases (lowercase)
     MATCHED = "matched"
@@ -62,8 +73,17 @@ class DocumentRequirementStatus(BaseModel):
     state: DocumentMatchStatus = DocumentMatchStatus.NOT_PROVIDED
     requirement_type: str = "MANDATORY"
     condition_description: str | None = None
+    expected_subject_role: SubjectRole = SubjectRole.APPLICANT
     matched_document_id: str | None = None
     matched_document_type: str | None = None
+    document_type_matched: bool = False
+    quality_passed: bool = False
+    validity_passed: bool = False
+    identity_status: DocumentIdentityStatus | None = None
+    identity_assessment: DocumentIdentityAssessment | None = None
+    application_readiness_state: str = "NOT_PROVIDED"
+    conflicting_document_ids: list[str] = Field(default_factory=list)
+    conflicting_fields: list[str] = Field(default_factory=list)
     permitted_alternatives: list[str] = Field(default_factory=list)
     alternative_used: str | None = None
     issuing_authority: str
@@ -82,6 +102,9 @@ class IntelligentDocumentPreparationReport(BaseModel):
     all_mandatory_satisfied: bool
     requirements: list[DocumentRequirementStatus] = Field(default_factory=list)
     conflicts_detected: list[DocumentFinding] = Field(default_factory=list)
+    identity_assessments: list[DocumentIdentityAssessment] = Field(default_factory=list)
+    document_conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    overall_identity_status: DocumentIdentityStatus = DocumentIdentityStatus.IDENTITY_UNCONFIRMED
     duplicates_detected: list[str] = Field(default_factory=list)
     needs_human_audit: bool
     audit_summary: str
@@ -89,7 +112,12 @@ class IntelligentDocumentPreparationReport(BaseModel):
     mandatory_total: int = 0
     mandatory_satisfied: int = 0
     readiness_status: str = "MISSING"
-    disclaimer: str = "Pre-check of readability, completeness, and consistency; the official department verifies authenticity upon application."
+    document_type_metrics: dict[str, int] = Field(default_factory=dict)
+    document_quality_metrics: dict[str, int] = Field(default_factory=dict)
+    identity_consistency_metrics: dict[str, int] = Field(default_factory=dict)
+    requirement_completion_metrics: dict[str, Any] = Field(default_factory=dict)
+    preparation_readiness_metrics: dict[str, Any] = Field(default_factory=dict)
+    disclaimer: str = "Pre-check of readability, completeness, and applicant identity consistency; not official government verification."
 
 
 # Authoritative Maharashtra permitted alternative documents registry
@@ -514,13 +542,15 @@ def _match_document_type(
         "domicile certificate": {"domicile_certificate"},
         "age nationality domicile certificate": {"domicile_certificate"},
         "caste certificate": {"caste_certificate"},
+        "caste validity certificate": {"caste_validity_certificate", "caste_certificate"},
         "non creamy layer certificate": {"caste_certificate"},
+        "disability certificate": {"disability_certificate"},
         "7/12 extract": {"seven_twelve_extract"},
         "identity proof": {"aadhaar_card"},
         "aadhaar card": {"aadhaar_card"},
         "bank passbook": {"bank_passbook", "other"},
         "bank account details": {"bank_passbook", "other"},
-        "ration card": {"ration_card", "other"},
+        "ration card": {"ration_card", "domicile_certificate", "other"},
     }
 
     if d_type in direct_types.get(req_canon, set()):
@@ -548,11 +578,15 @@ def _match_document_type(
         return True, False, None
     if ("bank" in r_lower or "passbook" in r_lower) and (d_type in ("bank_passbook", "bank_account_details", "other") or "bank" in text_haystack or "passbook" in text_haystack):
         return True, False, None
+    if "disability" in r_lower and (d_type == "disability_certificate" or "disability" in text_haystack):
+        return True, False, None
+    if "caste validity" in r_lower and (d_type in ("caste_validity_certificate", "caste_certificate") or "caste validity" in text_haystack):
+        return True, False, None
     if ("caste" in r_lower or "creamy" in r_lower) and (d_type == "caste_certificate" or "caste" in text_haystack):
         return True, False, None
     if ("7/12" in r_lower or "seven twelve" in r_lower or "land" in r_lower) and (d_type == "seven_twelve_extract" or "7/12" in text_haystack):
         return True, False, None
-    if ("ration" in r_lower) and (d_type in ("ration_card", "other") or "ration" in text_haystack):
+    if ("ration" in r_lower) and (d_type in ("ration_card", "domicile_certificate", "other") or "ration" in text_haystack):
         return True, False, None
 
     # Alternative checks
@@ -562,12 +596,423 @@ def _match_document_type(
             alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("domicile certificate", [])
         elif "income" in r_lower:
             alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("income certificate", [])
+        elif "caste" in r_lower:
+            alternatives = OFFICIAL_ALTERNATIVE_DOCUMENTS.get("caste certificate", [])
 
     for alt in alternatives:
         if alt["name"].casefold() in text_haystack or alt["type_alias"] in text_haystack:
             return True, True, alt["name"]
+        if alt["type_alias"] == "caste_validity" and d_type == "caste_validity_certificate":
+            return True, True, alt["name"]
 
     return False, False, None
+
+
+def _is_purged_document(doc: ExtractedDocument) -> bool:
+    return bool(
+        getattr(doc, "is_purged", False)
+        or getattr(doc, "status", "") == "purged_expired"
+        or any("purged" in n.lower() for n in getattr(doc, "extraction_notes", []))
+        or (doc.document_id and doc.document_id.startswith("purged_"))
+    )
+
+
+def _normalize_requirement_descriptors(
+    scheme: Scheme,
+    detailed_reqs: list[dict[str, Any]] | None,
+    lang_code: str,
+) -> list[dict[str, Any]]:
+    descriptors: list[dict[str, Any]] = []
+    if detailed_reqs:
+        for idx, r_spec in enumerate(detailed_reqs):
+            req_str = r_spec["document_name"]
+            req_canon = canonical_document(req_str)
+            authority = r_spec.get("issuing_authority") or "Competent Issuing Authority"
+            alt_list = [alt["name"] if isinstance(alt, dict) else str(alt) for alt in r_spec.get("accepted_alternatives", [])]
+            is_mandatory = r_spec.get("is_mandatory", True)
+            descriptors.append(
+                {
+                    "requirement_id": r_spec.get("requirement_id") or f"req_{idx}_{req_canon.replace(' ', '_')}",
+                    "req_str": req_str,
+                    "req_canon": req_canon,
+                    "loc_doc_name": get_localized_doc_name(req_str, lang_code),
+                    "loc_authority": get_localized_authority(authority, lang_code),
+                    "rts_limit": r_spec.get("rts_statutory_days"),
+                    "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "is_mandatory": is_mandatory,
+                    "req_type": r_spec.get("requirement_type", "MANDATORY" if is_mandatory else "OPTIONAL"),
+                    "val_cond": r_spec.get("validity_conditions"),
+                    "src_ref": r_spec.get("source_reference"),
+                    "v_status": r_spec.get("verification_status", "VERIFIED"),
+                    "cond_desc": r_spec.get("condition_description"),
+                    "explicit_subject_role": r_spec.get("subject_role"),
+                }
+            )
+    else:
+        for idx, req_str in enumerate(list(dict.fromkeys(scheme.required_documents))):
+            req_canon = canonical_document(req_str)
+            authority, rts_limit = ISSUING_AUTHORITY_MAP.get(req_canon, ("Competent Issuing Authority", None))
+            alt_list = [alt["name"] for alt in OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])]
+            descriptors.append(
+                {
+                    "requirement_id": f"req_{idx}_{req_canon.replace(' ', '_')}",
+                    "req_str": req_str,
+                    "req_canon": req_canon,
+                    "loc_doc_name": get_localized_doc_name(req_str, lang_code),
+                    "loc_authority": get_localized_authority(authority, lang_code),
+                    "rts_limit": rts_limit,
+                    "loc_alts": [get_localized_doc_name(a, lang_code) for a in alt_list],
+                    "is_mandatory": True,
+                    "req_type": "MANDATORY",
+                    "val_cond": None,
+                    "src_ref": None,
+                    "v_status": "VERIFIED",
+                    "cond_desc": None,
+                    "explicit_subject_role": None,
+                }
+            )
+    return descriptors
+
+
+def _select_candidate_document(
+    req_canon: str,
+    sorted_docs: list[ExtractedDocument],
+    assessments: dict[str, DocumentIdentityAssessment] | None = None,
+) -> tuple[ExtractedDocument | None, bool, str | None]:
+    """Select candidate document deterministically (independent of upload order)."""
+    matches: list[tuple[ExtractedDocument, bool, str | None]] = []
+    for doc in sorted_docs:
+        match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc)
+        if match_ok:
+            matches.append((doc, alt_ok, alt_name))
+    if not matches:
+        return None, False, None
+
+    def _rank(item: tuple[ExtractedDocument, bool, str | None]) -> tuple[int, int, int, float, str]:
+        doc, alt_ok, _ = item
+        purged = 1 if _is_purged_document(doc) else 0
+        # If multiple candidates exist for the same slot, never mask an identity conflict
+        conflict_pri = 0
+        if assessments and doc.document_id in assessments:
+            if assessments[doc.document_id].identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH:
+                conflict_pri = 0
+            else:
+                conflict_pri = 1
+        return (conflict_pri, purged, 1 if alt_ok else 0, -(doc.confidence or 0.0), doc.document_id)
+
+    matches.sort(key=_rank)
+    return matches[0]
+
+
+def _evaluate_requirement_item(
+    desc: dict[str, Any],
+    matched_doc: ExtractedDocument | None,
+    is_alt: bool,
+    alt_used_name: str | None,
+    assessments: dict[str, DocumentIdentityAssessment],
+    target_financial_year: str,
+    lang_code: str,
+    now: date,
+    findings: list[DocumentFinding],
+) -> tuple[DocumentRequirementStatus, bool, bool]:
+    """Evaluate a single scheme requirement through type, quality, validity, and identity gates.
+
+    Returns:
+        (status_item, blocks_mandatory, requires_human_review)
+    """
+    req_canon = desc["req_canon"]
+    loc_doc_name = desc["loc_doc_name"]
+    loc_authority = desc["loc_authority"]
+    rts_limit = desc["rts_limit"]
+    loc_alts = desc["loc_alts"]
+    is_mandatory = desc["is_mandatory"]
+
+    expected_role, _ = resolve_expected_subject_role(
+        requirement_name=desc["req_str"],
+        document_type=matched_doc.document_type if matched_doc else None,
+        explicit_subject_role=desc["explicit_subject_role"],
+        alternative_used=alt_used_name,
+        field_evidence=matched_doc.field_evidence if matched_doc else None,
+    )
+
+    if not matched_doc:
+        m_status = DocumentMatchStatus.MISSING
+        s_state = DocumentMatchStatus.NOT_PROVIDED
+        app_state = "NOT_PROVIDED"
+        alt_info = (
+            f" Permitted alternatives: {', '.join(loc_alts)}." if lang_code == "en"
+            else (f" स्वीकार्य पर्यायी कागदपत्रे: {', '.join(loc_alts)}." if lang_code == "mr"
+                  else f" स्वीकार्य वैकल्पिक दस्तावेज़: {', '.join(loc_alts)}।")
+        ) if loc_alts else ""
+        rts_info = (
+            f" Statutory RTS timeline: {rts_limit} days." if lang_code == "en"
+            else (f" लोकसेवा हमी कायदा (RTS) मुदत: {rts_limit} दिवस." if lang_code == "mr"
+                  else f" लोक सेवा गारंटी अधिनियम (RTS) समय सीमा: {rts_limit} दिन।")
+        ) if rts_limit else ""
+        exp_text = (
+            f"Required document is missing.{alt_info}{rts_info}" if lang_code == "en"
+            else (f"आवश्यक कागदपत्र उपलब्ध नाही.{alt_info}{rts_info}" if lang_code == "mr"
+                  else f"आवश्यक दस्तावेज़ उपलब्ध नहीं है।{alt_info}{rts_info}")
+        )
+        action_text = (
+            f"Apply through {loc_authority}." if lang_code == "en"
+            else (f"{loc_authority} मार्फत अर्ज करा." if lang_code == "mr" else f"{loc_authority} के माध्यम से आवेदन करें।")
+        )
+        return (
+            DocumentRequirementStatus(
+                requirement_id=desc["requirement_id"],
+                document_name=loc_doc_name,
+                is_mandatory=is_mandatory,
+                match_status=m_status,
+                state=s_state,
+                requirement_type=desc["req_type"],
+                condition_description=desc["cond_desc"],
+                expected_subject_role=expected_role,
+                application_readiness_state=app_state,
+                permitted_alternatives=loc_alts,
+                issuing_authority=loc_authority,
+                rts_notified_days=rts_limit,
+                validity_conditions=desc["val_cond"],
+                source_reference=desc["src_ref"],
+                verification_status=desc["v_status"],
+                explanation=exp_text,
+                action_needed=action_text,
+            ),
+            is_mandatory,
+            False,
+        )
+
+    doc_label = matched_doc.field_evidence.get("document_title") or matched_doc.document_type
+    is_purged = _is_purged_document(matched_doc)
+    id_assessment = assessments.get(matched_doc.document_id)
+    id_status = id_assessment.identity_status if id_assessment else DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    c_doc_ids = list(id_assessment.conflicting_document_ids) if id_assessment else []
+    c_fields = list(id_assessment.conflicting_fields) if id_assessment else []
+
+    quality_passed = False
+    validity_passed = False
+    requires_human = False
+
+    if is_purged:
+        m_status = DocumentMatchStatus.EXPIRED_OR_STALE
+        s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
+        app_state = "REPLACEMENT_REQUIRED"
+        exp_text = (
+            "Document evidence has expired under 24-hour privacy retention ceiling. Please re-upload current certificate."
+            if lang_code == "en"
+            else (
+                "२४ तासांच्या गोपनीयता मर्यादा संपल्यामुळे कागदपत्र पुरावा हटवला गेला आहे. कृपया पुन्हा अपलोड करा."
+                if lang_code == "mr"
+                else "२४ घंटे की गोपनीयता समयसीमा समाप्त होने के कारण दस्तावेज़ हटा दिया गया है। कृपया पुनः अपलोड करें।"
+            )
+        )
+        action_text = (
+            f"Re-upload valid document from {loc_authority}."
+            if lang_code == "en"
+            else (
+                f"{loc_authority} कडून मिळालेले वैध कागदपत्र पुन्हा अपलोड करा."
+                if lang_code == "mr"
+                else f"{loc_authority} से प्राप्त वैध दस्तावेज़ पुनः अपलोड करें।"
+            )
+        )
+        findings.append(
+            DocumentFinding(
+                code="RETENTION_PERIOD_EXPIRED",
+                severity="error",
+                category="document_validity",
+                message=exp_text,
+                recommended_action=action_text,
+                document_ids=[matched_doc.document_id],
+            )
+        )
+    elif matched_doc.confidence < 0.50:
+        m_status = DocumentMatchStatus.UNREADABLE
+        s_state = DocumentMatchStatus.UNREADABLE
+        app_state = "UNREADABLE"
+        exp_text = (
+            f"Document '{doc_label}' appears unreadable or low resolution (confidence: {(matched_doc.confidence * 100):.0f}%)."
+            if lang_code == "en"
+            else (
+                f"कागदपत्र '{doc_label}' अस्पष्ट किंवा कमी गुणवत्तेचे आहे."
+                if lang_code == "mr"
+                else f"दस्तावेज़ '{doc_label}' अस्पष्ट या कम गुणवत्ता का है।"
+            )
+        )
+        action_text = (
+            "Upload a clearer scan or photo."
+            if lang_code == "en"
+            else ("अधिक स्पष्ट स्कॅन किंवा फोटो अपलोड करा." if lang_code == "mr" else "अधिक साफ़ स्कैन या फ़ोटो अपलोड करें।")
+        )
+    elif matched_doc.valid_until and matched_doc.valid_until < now:
+        quality_passed = True
+        m_status = DocumentMatchStatus.EXPIRED
+        s_state = DocumentMatchStatus.EXPIRED_OR_STALE
+        app_state = "EXPIRED_OR_STALE"
+        exp_text = (
+            f"Document '{doc_label}' expired on {matched_doc.valid_until.isoformat()}."
+            if lang_code == "en"
+            else (
+                f"कागदपत्र '{doc_label}' ची मुदत {matched_doc.valid_until.isoformat()} रोजी संपली आहे."
+                if lang_code == "mr"
+                else f"दस्तावेज़ '{doc_label}' की वैधता {matched_doc.valid_until.isoformat()} को समाप्त हो चुकी है।"
+            )
+        )
+        action_text = (
+            f"Obtain a renewed certificate from {loc_authority}."
+            if lang_code == "en"
+            else (
+                f"{loc_authority} कडून नूतनीकृत प्रमाणपत्र मिळवा."
+                if lang_code == "mr"
+                else f"{loc_authority} से नवीनीकृत प्रमाण पत्र प्राप्त करें।"
+            )
+        )
+    elif (
+        ("income" in req_canon or getattr(matched_doc, "document_type", "") == "income_certificate")
+        and matched_doc.valid_financial_year
+        and matched_doc.valid_financial_year != target_financial_year
+    ):
+        quality_passed = True
+        m_status = DocumentMatchStatus.FY_MISMATCH
+        s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
+        app_state = "REPLACEMENT_REQUIRED"
+        exp_text = (
+            f"Income certificate is for FY {matched_doc.valid_financial_year}; target is FY {target_financial_year}."
+            if lang_code == "en"
+            else (
+                f"उत्पन्न प्रमाणपत्र वित्तीय वर्ष {matched_doc.valid_financial_year} चे आहे; लक्ष्य वर्ष {target_financial_year} आहे."
+                if lang_code == "mr"
+                else f"आय प्रमाण पत्र वित्तीय वर्ष {matched_doc.valid_financial_year} का है; लक्षित वर्ष {target_financial_year} है।"
+            )
+        )
+        action_text = (
+            f"Obtain income certificate for financial year {target_financial_year}."
+            if lang_code == "en"
+            else (
+                f"वित्तीय वर्ष {target_financial_year} साठीचे उत्पन्न प्रमाणपत्र मिळवा."
+                if lang_code == "mr"
+                else f"वित्तीय वर्ष {target_financial_year} के लिए आय प्रमाण पत्र प्राप्त करें।"
+            )
+        )
+    elif id_status == DocumentIdentityStatus.IDENTITY_MISMATCH:
+        quality_passed = True
+        validity_passed = True
+        m_status = DocumentMatchStatus.CONFLICTING
+        s_state = DocumentMatchStatus.INCONSISTENT_INFORMATION
+        app_state = "IDENTITY_MISMATCH"
+        exp_text = id_assessment.explanation if id_assessment else (
+            "The uploaded document appears to belong to a different person. "
+            "This document cannot satisfy this applicant's requirement. Please upload the correct document."
+        )
+        action_text = id_assessment.recommended_next_action if id_assessment else "Upload the correct document."
+    elif id_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED:
+        quality_passed = True
+        validity_passed = True
+        requires_human = True
+        m_status = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
+        s_state = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
+        app_state = "IDENTITY_REVIEW_REQUIRED"
+        exp_text = id_assessment.explanation if id_assessment else "Identity details require manual review."
+        action_text = id_assessment.recommended_next_action if id_assessment else "Verify applicant identity manually."
+    elif id_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED:
+        quality_passed = True
+        validity_passed = True
+        requires_human = True
+        m_status = DocumentMatchStatus.IDENTITY_UNCONFIRMED
+        s_state = DocumentMatchStatus.IDENTITY_UNCONFIRMED
+        app_state = "IDENTITY_UNCONFIRMED"
+        exp_text = id_assessment.explanation if id_assessment else "Applicant identity could not be established."
+        action_text = id_assessment.recommended_next_action if id_assessment else "Provide corroborating identity evidence."
+    elif matched_doc.confidence < 0.75:
+        quality_passed = False
+        validity_passed = True
+        requires_human = True
+        m_status = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
+        s_state = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
+        app_state = "MANUAL_REVIEW_REQUIRED"
+        exp_text = (
+            f"Document '{doc_label}' extracted with medium confidence. Caseworker review required."
+            if lang_code == "en"
+            else (
+                f"कागदपत्र '{doc_label}' चे निष्कर्षण मध्यम खात्रीने झाले आहे. पुनरावलोकन आवश्यक."
+                if lang_code == "mr"
+                else f"दस्तावेज़ '{doc_label}' का निष्कर्षण मध्यम विश्वास के साथ हुआ है। समीक्षा आवश्यक है।"
+            )
+        )
+        action_text = (
+            "Upload a clearer copy or confirm details during review."
+            if lang_code == "en"
+            else ("अधिक स्पष्ट प्रत अपलोड करा किंवा पुनरावलोकनादरम्यान माहिती तपासा." if lang_code == "mr" else "अधिक स्पष्ट प्रति अपलोड करें या समीक्षा के दौरान विवरण की पुष्टि करें।")
+        )
+    elif is_alt:
+        quality_passed = True
+        validity_passed = True
+        m_status = DocumentMatchStatus.ALTERNATIVE_MATCHED
+        s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
+        app_state = "IDENTITY_CONSISTENT" if id_status == DocumentIdentityStatus.IDENTITY_MATCHED else "ROLE_PERMITTED"
+        alt_label = get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else ""
+        exp_text = (
+            f"Document type matched permitted alternative '{alt_label}' and identity check is consistent."
+            if lang_code == "en"
+            else (
+                f"अधिकृत पर्यायी कागदपत्र '{alt_label}' प्रकार व ओळख सुसंगत आढळले (पूर्व-तपासणी)."
+                if lang_code == "mr"
+                else f"स्वीकृत वैकल्पिक दस्तावेज़ '{alt_label}' प्रकार और पहचान जांच संगत है (पूर्व-जांच)।"
+            )
+        )
+        action_text = id_assessment.recommended_next_action if id_assessment else "Keep original ready for departmental check."
+    else:
+        quality_passed = True
+        validity_passed = True
+        m_status = DocumentMatchStatus.MATCHED
+        s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
+        app_state = "IDENTITY_CONSISTENT" if id_status == DocumentIdentityStatus.IDENTITY_MATCHED else "ROLE_PERMITTED"
+        exp_text = (
+            f"Document type '{loc_doc_name}' successfully matched and applicant identity check is consistent (pre-audit only)."
+            if lang_code == "en"
+            else (
+                f"कागदपत्र प्रकार '{loc_doc_name}' यशस्वीरित्या जुळला व अर्जदाराची ओळख सुसंगत आहे (केवळ पूर्व-तपासणी)."
+                if lang_code == "mr"
+                else f"दस्तावेज़ प्रकार '{loc_doc_name}' सफलतापूर्वक मेल खाया और आवेदक की पहचान संगत है (केवल पूर्व-जांच)।"
+            )
+        )
+        action_text = id_assessment.recommended_next_action if id_assessment else "Keep original ready for departmental check."
+
+    satisfied = s_state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
+    blocks_mandatory = is_mandatory and not satisfied
+
+    return (
+        DocumentRequirementStatus(
+            requirement_id=desc["requirement_id"],
+            document_name=loc_doc_name,
+            is_mandatory=is_mandatory,
+            match_status=m_status,
+            state=s_state,
+            requirement_type=desc["req_type"],
+            condition_description=desc["cond_desc"],
+            expected_subject_role=expected_role,
+            matched_document_id=matched_doc.document_id,
+            matched_document_type=matched_doc.document_type,
+            document_type_matched=True,
+            quality_passed=quality_passed,
+            validity_passed=validity_passed,
+            identity_status=id_status,
+            identity_assessment=id_assessment,
+            application_readiness_state=app_state,
+            conflicting_document_ids=c_doc_ids,
+            conflicting_fields=c_fields,
+            permitted_alternatives=loc_alts,
+            alternative_used=get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else None,
+            issuing_authority=loc_authority,
+            rts_notified_days=rts_limit,
+            validity_conditions=desc["val_cond"],
+            source_reference=desc["src_ref"],
+            verification_status=desc["v_status"],
+            explanation=redact_sensitive_identifiers(exp_text) or exp_text,
+            action_needed=redact_sensitive_identifiers(action_text) or action_text,
+        ),
+        blocks_mandatory,
+        requires_human,
+    )
 
 
 def prepare_intelligent_document_audit(
@@ -579,18 +1024,23 @@ def prepare_intelligent_document_audit(
     today: date | None = None,
     scheme_id: str | None = None,
 ) -> IntelligentDocumentPreparationReport:
-    """Consolidate document classification, requirement matching, alternatives,
+    """Consolidate document classification, identity consistency gate, validity,
 
-    expiry, and conflict detection into one actionable citizen report.
+    and requirement readiness into one honest citizen pre-audit report.
     """
     now = today or date.today()
     lang_code = language.value if isinstance(language, Language) else str(language).lower()
 
-    # 1. Base audit
+    # Process documents in deterministic order so upload sequence never alters outcome
+    sorted_docs = sorted(
+        extracted_documents,
+        key=lambda d: (d.document_id or "", d.source_file_sha256 or ""),
+    )
+
     findings: list[DocumentFinding] = []
-    if extracted_documents:
+    if sorted_docs:
         base_audit = audit_extracted_documents(
-            extracted_documents,
+            sorted_docs,
             target_financial_year=target_financial_year,
             today=now,
         )
@@ -598,10 +1048,11 @@ def prepare_intelligent_document_audit(
 
     duplicates: list[str] = []
     needs_human = False
+    income_threshold_failed = False
 
-    # 2. Duplicate document detection
+    # Duplicate document detection (hash order-independent)
     seen_hashes: dict[str, str] = {}
-    for doc in extracted_documents:
+    for doc in sorted_docs:
         if doc.source_file_sha256:
             if doc.source_file_sha256 in seen_hashes:
                 dup_msg = f"Duplicate document detected: file '{doc.document_id}' shares byte hash with '{seen_hashes[doc.source_file_sha256]}'."
@@ -616,23 +1067,60 @@ def prepare_intelligent_document_audit(
                 )
             else:
                 seen_hashes[doc.source_file_sha256] = doc.document_id
-
         if doc.confidence < 0.75:
             needs_human = True
 
-    # 2.5 Profile vs Document consistency and scheme threshold checks
+    # Build requirement descriptors & map document subject roles BEFORE identity gate
+    target_sid = scheme_id or scheme.scheme_id
+    scheme_spec = get_scheme_document_requirements(target_sid) or get_scheme_document_requirements(scheme.scheme_id)
+    detailed_reqs = scheme_spec["requirements"] if (scheme_spec and scheme_spec.get("requirements")) else None
+    descriptors = _normalize_requirement_descriptors(scheme, detailed_reqs, lang_code)
+
+    document_roles: dict[str, tuple[SubjectRole, str]] = {}
+    for desc in descriptors:
+        for doc in sorted_docs:
+            match_ok, _alt_ok, alt_name = _match_document_type(desc["req_canon"], doc)
+            if not match_ok:
+                continue
+            role, basis = resolve_expected_subject_role(
+                requirement_name=desc["req_str"],
+                document_type=doc.document_type,
+                explicit_subject_role=desc["explicit_subject_role"],
+                alternative_used=alt_name,
+                field_evidence=doc.field_evidence,
+            )
+            existing = document_roles.get(doc.document_id)
+            if existing is None or existing[0] == SubjectRole.UNKNOWN or role == SubjectRole.APPLICANT:
+                document_roles[doc.document_id] = (role, basis)
+
+    # Applicant Identity Consistency Gate (symmetric, order-independent, PII-redacted)
+    assessments_by_doc, identity_findings = assess_documents_identity(
+        sorted_docs,
+        profile=profile,
+        document_roles=document_roles,
+        language=lang_code,
+        today=now,
+    )
+    findings.extend(identity_findings)
+
+    # Profile income / caste / age-vs-DOB consistency checks (only for applicant-role docs)
     if profile:
         p_name = getattr(profile, "name", None) or (profile.get("name") if isinstance(profile, dict) else None)
         p_income = getattr(profile, "annual_family_income", None)
         if p_income is None and isinstance(profile, dict):
             p_income = profile.get("annual_family_income")
+        p_age = getattr(profile, "age_years", None)
+        if p_age is None and isinstance(profile, dict):
+            p_age = profile.get("age_years")
+        p_caste = getattr(profile, "caste_category", None)
+        if p_caste is None and isinstance(profile, dict):
+            p_caste = profile.get("caste_category")
 
-        for doc in extracted_documents:
-            # Name check
+        for doc in sorted_docs:
+            doc_role = document_roles.get(doc.document_id, (SubjectRole.APPLICANT, "default"))[0]
             doc_name = getattr(doc, "person_name", None)
-            if doc_name and p_name:
-                from scheme_navigator.documents.audit import compare_person_names
-                comparison, score = compare_person_names(doc_name, p_name)
+            if doc_role == SubjectRole.APPLICANT and doc_name and p_name:
+                comparison, _score = compare_person_names(doc_name, p_name)
                 if comparison in ("mismatch", "phonetic_review", "cross_script"):
                     findings.append(
                         DocumentFinding(
@@ -640,32 +1128,30 @@ def prepare_intelligent_document_audit(
                             severity="warning",
                             category="document_consistency",
                             message=(
-                                f"Profile name '{p_name}' differs from name on document '{doc_name}'."
+                                f"Profile name '{redact_sensitive_identifiers(p_name)}' differs from "
+                                f"name on document '{redact_sensitive_identifiers(doc_name)}'."
                             ),
-                            recommended_action="Update profile name or submit name change / gazette affidavit.",
+                            recommended_action="Confirm applicant identity manually or upload a document matching the citizen profile; do not overwrite profile automatically.",
                             document_ids=[doc.document_id],
                         )
                     )
 
-            # Income check
             doc_income = getattr(doc, "annual_family_income", None)
             if doc_income is not None:
-                if p_income is not None:
-                    diff = abs(doc_income - p_income)
-                    if diff > 5000:
-                        findings.append(
-                            DocumentFinding(
-                                code="PROFILE_DOCUMENT_INCOME_MISMATCH",
-                                severity="warning",
-                                category="document_consistency",
-                                message=(
-                                    f"Declared annual income (₹{p_income:,}) differs from "
-                                    f"income certificate (₹{doc_income:,}). Please confirm."
-                                ),
-                                recommended_action="Confirm the exact income certified by the revenue authority.",
-                                document_ids=[doc.document_id],
-                            )
+                if p_income is not None and abs(doc_income - p_income) > 5000:
+                    findings.append(
+                        DocumentFinding(
+                            code="PROFILE_DOCUMENT_INCOME_MISMATCH",
+                            severity="warning",
+                            category="document_consistency",
+                            message=(
+                                f"Declared annual income (₹{p_income:,}) differs from "
+                                f"income certificate (₹{doc_income:,}). Please confirm."
+                            ),
+                            recommended_action="Confirm the exact income certified by the revenue authority.",
+                            document_ids=[doc.document_id],
                         )
+                    )
                 if scheme and getattr(scheme, "eligibility_rule", None):
                     leaves = _collect_eligibility_leaves(scheme.eligibility_rule)
                     for f, op, val in leaves:
@@ -683,14 +1169,13 @@ def prepare_intelligent_document_audit(
                                         document_ids=[doc.document_id],
                                     )
                                 )
-                                all_mand_satisfied = False
+                                income_threshold_failed = True
 
-            # DOB / Age check
-            if getattr(doc, "date_of_birth", None) is not None and profile.age_years is not None:
+            if doc_role == SubjectRole.APPLICANT and getattr(doc, "date_of_birth", None) is not None and p_age is not None:
                 calc_age = now.year - doc.date_of_birth.year - (
                     (now.month, now.day) < (doc.date_of_birth.month, doc.date_of_birth.day)
                 )
-                if abs(calc_age - profile.age_years) > 1:
+                if abs(calc_age - p_age) > 1:
                     findings.append(
                         DocumentFinding(
                             code="AGE_DOB_MISMATCH",
@@ -698,561 +1183,217 @@ def prepare_intelligent_document_audit(
                             category="document_consistency",
                             message=(
                                 f"Document indicates age {calc_age} (DOB: {doc.date_of_birth.isoformat()}), "
-                                f"while profile declared age {profile.age_years}."
+                                f"while profile declared age {p_age}."
                             ),
                             recommended_action="Confirm date of birth against official birth or school leaving certificate.",
                             document_ids=[doc.document_id],
                         )
                     )
 
-            # Caste Category check
             doc_caste = getattr(doc, "caste_category", None)
-            if doc_caste and profile.caste_category:
-                if doc_caste.strip().casefold() != profile.caste_category.strip().casefold():
-                    findings.append(
-                        DocumentFinding(
-                            code="CASTE_CATEGORY_MISMATCH",
-                            severity="warning",
-                            category="document_consistency",
-                            message=(
-                                f"Certificate declares category '{doc_caste}', while profile stated '{profile.caste_category}'."
-                            ),
-                            recommended_action="Update profile or verify competent issuing authority certificate.",
-                            document_ids=[doc.document_id],
-                        )
+            if doc_caste and p_caste and doc_caste.strip().casefold() != p_caste.strip().casefold():
+                findings.append(
+                    DocumentFinding(
+                        code="CASTE_CATEGORY_MISMATCH",
+                        severity="warning",
+                        category="document_consistency",
+                        message=(
+                            f"Certificate declares category '{doc_caste}', while profile stated '{p_caste}'."
+                        ),
+                        recommended_action="Update profile or verify competent issuing authority certificate.",
+                        document_ids=[doc.document_id],
                     )
+                )
 
-    # 3. Requirement matching against scheme-specific dataset or direct scheme requirements
+    # Evaluate every requirement through unified gate
     req_statuses: list[DocumentRequirementStatus] = []
-    all_mand_satisfied = True
+    all_mand_satisfied = not income_threshold_failed
+    for desc in descriptors:
+        matched_doc, is_alt, alt_used_name = _select_candidate_document(
+            desc["req_canon"], sorted_docs, assessments_by_doc
+        )
+        req_item, blocks_mand, req_human = _evaluate_requirement_item(
+            desc=desc,
+            matched_doc=matched_doc,
+            is_alt=is_alt,
+            alt_used_name=alt_used_name,
+            assessments=assessments_by_doc,
+            target_financial_year=target_financial_year,
+            lang_code=lang_code,
+            now=now,
+            findings=findings,
+        )
+        req_statuses.append(req_item)
+        if blocks_mand:
+            all_mand_satisfied = False
+        if req_human:
+            needs_human = True
 
-    target_sid = scheme_id or scheme.scheme_id
+    # Scrub any sensitive IDs from findings before returning
+    cleaned_findings = [
+        f.model_copy(
+            update={
+                "message": redact_sensitive_identifiers(f.message) or f.message,
+                "recommended_action": redact_sensitive_identifiers(f.recommended_action),
+                "evidence": [redact_sensitive_identifiers(ev) or ev for ev in f.evidence],
+            }
+        )
+        for f in findings
+    ]
 
-    # Check scheme-specific document requirements dataset
-    scheme_spec = get_scheme_document_requirements(target_sid) or get_scheme_document_requirements(scheme.scheme_id)
-    if scheme_spec and scheme_spec.get("requirements"):
-        detailed_reqs = scheme_spec["requirements"]
-    else:
-        detailed_reqs = None
-
-    if detailed_reqs:
-        for idx, r_spec in enumerate(detailed_reqs):
-            req_str = r_spec["document_name"]
-            req_canon = canonical_document(req_str)
-            authority = r_spec.get("issuing_authority") or "Competent Issuing Authority"
-            loc_doc_name = get_localized_doc_name(req_str, lang_code)
-            loc_authority = get_localized_authority(authority, lang_code)
-            rts_limit = r_spec.get("rts_statutory_days")
-            alt_list = [alt["name"] if isinstance(alt, dict) else str(alt) for alt in r_spec.get("accepted_alternatives", [])]
-            loc_alts = [get_localized_doc_name(a, lang_code) for a in alt_list]
-            is_mandatory = r_spec.get("is_mandatory", True)
-            req_type = r_spec.get("requirement_type", "MANDATORY" if is_mandatory else "OPTIONAL")
-            val_cond = r_spec.get("validity_conditions")
-            src_ref = r_spec.get("source_reference")
-            v_status = r_spec.get("verification_status", "VERIFIED")
-            cond_desc = r_spec.get("condition_description")
-
-            matched_doc: ExtractedDocument | None = None
-            is_alt = False
-            alt_used_name: str | None = None
-
-            for doc in extracted_documents:
-                match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc)
-                if match_ok:
-                    matched_doc = doc
-                    is_alt = alt_ok
-                    alt_used_name = alt_name
-                    break
-
-            if matched_doc:
-                doc_label = matched_doc.field_evidence.get("document_title") or matched_doc.document_type
-                is_purged = (
-                    getattr(matched_doc, "is_purged", False)
-                    or getattr(matched_doc, "status", "") == "purged_expired"
-                    or any("purged" in n.lower() for n in getattr(matched_doc, "extraction_notes", []))
-                    or (matched_doc.document_id and matched_doc.document_id.startswith("purged_"))
-                )
-                if is_purged:
-                    m_status = DocumentMatchStatus.EXPIRED_OR_STALE
-                    s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
-                    if is_mandatory:
-                        all_mand_satisfied = False
-                    exp_text = (
-                        "Document evidence has expired under 24-hour privacy retention ceiling. Please re-upload current certificate."
-                        if lang_code == "en"
-                        else (
-                            "२४ तासांच्या गोपनीयता मर्यादा संपल्यामुळे कागदपत्र पुरावा हटवला गेला आहे. कृपया पुन्हा अपलोड करा."
-                            if lang_code == "mr"
-                            else "२४ घंटे की गोपनीयता समयसीमा समाप्त होने के कारण दस्तावेज़ हटा दिया गया है। कृपया पुनः अपलोड करें।"
-                        )
-                    )
-                    action_text = (
-                        f"Re-upload valid document from {loc_authority}."
-                        if lang_code == "en"
-                        else (
-                            f"{loc_authority} कडून मिळालेले वैध कागदपत्र पुन्हा अपलोड करा."
-                            if lang_code == "mr"
-                            else f"{loc_authority} से प्राप्त वैध दस्तावेज़ पुनः अपलोड करें।"
-                        )
-                    )
-                    findings.append(
-                        DocumentFinding(
-                            code="RETENTION_PERIOD_EXPIRED",
-                            severity="error",
-                            category="document_validity",
-                            message=exp_text,
-                            recommended_action=action_text,
-                            document_ids=[matched_doc.document_id],
-                        )
-                    )
-                elif matched_doc.confidence < 0.50:
-                    m_status = DocumentMatchStatus.UNREADABLE
-                    s_state = DocumentMatchStatus.UNREADABLE
-                    if is_mandatory:
-                        all_mand_satisfied = False
-                    exp_text = (
-                        f"Document '{doc_label}' appears unreadable or low resolution (confidence: {(matched_doc.confidence * 100):.0f}%)."
-                        if lang_code == "en"
-                        else f"कागदपत्र '{doc_label}' अस्पष्ट किंवा कमी गुणवत्तेचे आहे."
-                    )
-                    action_text = (
-                        "Upload a clearer scan or photo."
-                        if lang_code == "en"
-                        else ("अधिक स्पष्ट स्कॅन किंवा फोटो अपलोड करा." if lang_code == "mr" else "अधिक साफ़ स्कैन या फ़ोटो अपलोड करें।")
-                    )
-                elif matched_doc.valid_until and matched_doc.valid_until < now:
-                    m_status = DocumentMatchStatus.EXPIRED
-                    s_state = DocumentMatchStatus.EXPIRED_OR_STALE
-                    if is_mandatory:
-                        all_mand_satisfied = False
-                    exp_text = (
-                        f"Document '{doc_label}' expired on {matched_doc.valid_until.isoformat()}."
-                        if lang_code == "en"
-                        else (
-                            f"कागदपत्र '{doc_label}' ची मुदत {matched_doc.valid_until.isoformat()} रोजी संपली आहे."
-                            if lang_code == "mr"
-                            else f"दस्तावेज़ '{doc_label}' की वैधता {matched_doc.valid_until.isoformat()} को समाप्त हो चुकी है।"
-                        )
-                    )
-                    action_text = (
-                        f"Obtain a renewed certificate from {loc_authority}."
-                        if lang_code == "en"
-                        else (
-                            f"{loc_authority} कडून नूतनीकृत प्रमाणपत्र मिळवा."
-                            if lang_code == "mr"
-                            else f"{loc_authority} से नवीनीकृत प्रमाण पत्र प्राप्त करें।"
-                        )
-                    )
-                elif (
-                    ("income" in req_canon or getattr(matched_doc, "document_type", "") == "income_certificate")
-                    and matched_doc.valid_financial_year
-                    and matched_doc.valid_financial_year != target_financial_year
-                ):
-                    m_status = DocumentMatchStatus.FY_MISMATCH
-                    s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
-                    if is_mandatory:
-                        all_mand_satisfied = False
-                    exp_text = (
-                        f"Income certificate is for FY {matched_doc.valid_financial_year}; target is FY {target_financial_year}."
-                        if lang_code == "en"
-                        else (
-                            f"उत्पन्न प्रमाणपत्र वित्तीय वर्ष {matched_doc.valid_financial_year} चे आहे; लक्ष्य वर्ष {target_financial_year} आहे."
-                            if lang_code == "mr"
-                            else f"आय प्रमाण पत्र वित्तीय वर्ष {matched_doc.valid_financial_year} का है; लक्षित वर्ष {target_financial_year} है।"
-                        )
-                    )
-                    action_text = (
-                        f"Obtain income certificate for financial year {target_financial_year}."
-                        if lang_code == "en"
-                        else (
-                            f"वित्तीय वर्ष {target_financial_year} साठीचे उत्पन्न प्रमाणपत्र मिळवा."
-                            if lang_code == "mr"
-                            else f"वित्तीय वर्ष {target_financial_year} के लिए आय प्रमाण पत्र प्राप्त करें।"
-                        )
-                    )
-                elif matched_doc.confidence < 0.75:
-                    m_status = DocumentMatchStatus.MATCHED
-                    s_state = DocumentMatchStatus.MANUAL_REVIEW_REQUIRED
-                    exp_text = (
-                        f"Document '{doc_label}' extracted with medium confidence. Caseworker review recommended."
-                        if lang_code == "en"
-                        else f"कागदपत्र '{doc_label}' चे निष्कर्षण मध्यम खात्रीने झाले आहे. पुनरावलोकन आवश्यक."
-                    )
-                    action_text = (
-                        "Verify details during final submission."
-                        if lang_code == "en"
-                        else ("अंतिम अर्ज सादर करताना माहिती तपासा." if lang_code == "mr" else "अंतिम आवेदन के समय विवरण सत्यापित करें।")
-                    )
-                elif is_alt:
-                    m_status = DocumentMatchStatus.ALTERNATIVE_MATCHED
-                    s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-                    alt_label = get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else ""
-                    exp_text = (
-                        f"Officially accepted alternative '{alt_label}' identified and matched."
-                        if lang_code == "en"
-                        else (
-                            f"अधिकृत पर्यायी कागदपत्र '{alt_label}' स्वीकारले गेले आहे."
-                            if lang_code == "mr"
-                            else f"आधिकारिक वैकल्पिक दस्तावेज़ '{alt_label}' स्वीकार किया गया है।"
-                        )
-                    )
-                    action_text = (
-                        "Ready for application preparation."
-                        if lang_code == "en"
-                        else ("अर्ज तयारीसाठी तयार आहे." if lang_code == "mr" else "आवेदन तैयारी हेतु तैयार है।")
-                    )
-                else:
-                    m_status = DocumentMatchStatus.MATCHED
-                    s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-                    exp_text = (
-                        f"Required document '{loc_doc_name}' successfully extracted and matched."
-                        if lang_code == "en"
-                        else (
-                            f"आवश्यक कागदपत्र '{loc_doc_name}' यशस्वीरित्या पडताळले गेले आहे."
-                            if lang_code == "mr"
-                            else f"आवश्यक दस्तावेज़ '{loc_doc_name}' सफलतापूर्वक सत्यापित हो गया है।"
-                        )
-                    )
-                    action_text = (
-                        "Ready for application preparation."
-                        if lang_code == "en"
-                        else ("अर्ज तयारीसाठी तयार आहे." if lang_code == "mr" else "आवेदन तैयारी हेतु तैयार है।")
-                    )
-            else:
-                m_status = DocumentMatchStatus.MISSING
-                s_state = DocumentMatchStatus.NOT_PROVIDED
-                if is_mandatory:
-                    all_mand_satisfied = False
-                if loc_alts:
-                    alt_info = (
-                        f" Permitted alternatives: {', '.join(loc_alts)}."
-                        if lang_code == "en"
-                        else (
-                            f" स्वीकार्य पर्यायी कागदपत्रे: {', '.join(loc_alts)}."
-                            if lang_code == "mr"
-                            else f" स्वीकार्य वैकल्पिक दस्तावेज़: {', '.join(loc_alts)}।"
-                        )
-                    )
-                else:
-                    alt_info = ""
-
-                if rts_limit:
-                    rts_info = (
-                        f" Statutory RTS timeline: {rts_limit} days."
-                        if lang_code == "en"
-                        else (
-                            f" लोकसेवा हमी कायदा (RTS) मुदत: {rts_limit} दिवस."
-                            if lang_code == "mr"
-                            else f" लोक सेवा गारंटी अधिनियम (RTS) समय सीमा: {rts_limit} दिन।"
-                        )
-                    )
-                else:
-                    rts_info = ""
-
-                exp_text = (
-                    f"Required document is missing.{alt_info}{rts_info}"
-                    if lang_code == "en"
-                    else (
-                        f"आवश्यक कागदपत्र उपलब्ध नाही.{alt_info}{rts_info}"
-                        if lang_code == "mr"
-                        else f"आवश्यक दस्तावेज़ उपलब्ध नहीं है।{alt_info}{rts_info}"
-                    )
-                )
-                action_text = (
-                    f"Apply through {loc_authority}."
-                    if lang_code == "en"
-                    else (
-                        f"{loc_authority} मार्फत अर्ज करा."
-                        if lang_code == "mr"
-                        else f"{loc_authority} के माध्यम से आवेदन करें।"
-                    )
+    # Collect explicit document conflict pairs (no sensitive IDs)
+    document_conflicts: list[dict[str, Any]] = []
+    seen_conflict_pairs: set[tuple[str, ...]] = set()
+    for a in assessments_by_doc.values():
+        if a.identity_status in (
+            DocumentIdentityStatus.IDENTITY_MISMATCH,
+            DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED,
+        ) and (a.conflicting_document_ids or a.conflicting_fields):
+            pair_key = tuple(sorted([a.document_id, *a.conflicting_document_ids]))
+            if pair_key not in seen_conflict_pairs:
+                seen_conflict_pairs.add(pair_key)
+                document_conflicts.append(
+                    {
+                        "severity": "error" if a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH else "warning",
+                        "identity_status": a.identity_status.value,
+                        "document_ids": list(pair_key),
+                        "document_types": [assessments_by_doc[d].document_type for d in pair_key if d in assessments_by_doc],
+                        "conflicting_fields": a.conflicting_fields,
+                        "explanation": a.explanation,
+                    }
                 )
 
-            req_statuses.append(
-                DocumentRequirementStatus(
-                    requirement_id=r_spec.get("requirement_id") or f"req_{idx}_{req_canon.replace(' ', '_')}",
-                    document_name=loc_doc_name,
-                    is_mandatory=is_mandatory,
-                    match_status=m_status,
-                    state=s_state,
-                    requirement_type=req_type,
-                    condition_description=cond_desc,
-                    matched_document_id=matched_doc.document_id if matched_doc else None,
-                    matched_document_type=matched_doc.document_type if matched_doc else None,
-                    permitted_alternatives=loc_alts,
-                    alternative_used=get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else None,
-                    issuing_authority=loc_authority,
-                    rts_notified_days=rts_limit,
-                    validity_conditions=val_cond,
-                    source_reference=src_ref,
-                    verification_status=v_status,
-                    explanation=exp_text,
-                    action_needed=action_text,
-                )
-            )
-    else:
-        # Fallback to direct scheme.required_documents
-        direct_reqs = list(dict.fromkeys(scheme.required_documents))
-        for idx, req_str in enumerate(direct_reqs):
-            req_canon = canonical_document(req_str)
-            authority, rts_limit = ISSUING_AUTHORITY_MAP.get(
-                req_canon, ("Competent Issuing Authority", None)
-            )
-            loc_doc_name = get_localized_doc_name(req_str, lang_code)
-            loc_authority = get_localized_authority(authority, lang_code)
-            alt_list = [alt["name"] for alt in OFFICIAL_ALTERNATIVE_DOCUMENTS.get(req_canon, [])]
-            loc_alts = [get_localized_doc_name(a, lang_code) for a in alt_list]
-
-            matched_doc = None
-            is_alt = False
-            alt_used_name = None
-
-            for doc in extracted_documents:
-                match_ok, alt_ok, alt_name = _match_document_type(req_canon, doc)
-                if match_ok:
-                    matched_doc = doc
-                    is_alt = alt_ok
-                    alt_used_name = alt_name
-                    break
-
-            if matched_doc:
-                doc_label = matched_doc.field_evidence.get("document_title") or matched_doc.document_type
-                is_purged = (
-                    getattr(matched_doc, "is_purged", False)
-                    or getattr(matched_doc, "status", "") == "purged_expired"
-                    or any("purged" in n.lower() for n in getattr(matched_doc, "extraction_notes", []))
-                    or (matched_doc.document_id and matched_doc.document_id.startswith("purged_"))
-                )
-                if is_purged:
-                    m_status = DocumentMatchStatus.EXPIRED_OR_STALE
-                    s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
-                    all_mand_satisfied = False
-                    exp_text = (
-                        "Document evidence has expired under 24-hour privacy retention ceiling. Please re-upload current certificate."
-                        if lang_code == "en"
-                        else (
-                            "२४ तासांच्या गोपनीयता मर्यादा संपल्यामुळे कागदपत्र पुरावा हटवला गेला आहे. कृपया पुन्हा अपलोड करा."
-                            if lang_code == "mr"
-                            else "२४ घंटे की गोपनीयता समयसीमा समाप्त होने के कारण दस्तावेज़ हटा दिया गया है। कृपया पुनः अपलोड करें।"
-                        )
-                    )
-                    action_text = (
-                        f"Re-upload valid document from {loc_authority}."
-                        if lang_code == "en"
-                        else f"{loc_authority} कडून मिळालेले वैध कागदपत्र पुन्हा अपलोड करा."
-                        if lang_code == "mr"
-                        else f"{loc_authority} से प्राप्त वैध दस्तावेज़ पुनः अपलोड करें।"
-                    )
-                    findings.append(
-                        DocumentFinding(
-                            code="RETENTION_PERIOD_EXPIRED",
-                            severity="error",
-                            category="document_validity",
-                            message=exp_text,
-                            recommended_action=action_text,
-                            document_ids=[matched_doc.document_id],
-                        )
-                    )
-                elif matched_doc.valid_until and matched_doc.valid_until < now:
-                    m_status = DocumentMatchStatus.EXPIRED
-                    s_state = DocumentMatchStatus.EXPIRED_OR_STALE
-                    all_mand_satisfied = False
-                    exp_text = (
-                        f"Document '{doc_label}' expired on {matched_doc.valid_until.isoformat()}."
-                        if lang_code == "en"
-                        else (
-                            f"कागदपत्र '{doc_label}' ची मुदत {matched_doc.valid_until.isoformat()} रोजी संपली आहे."
-                            if lang_code == "mr"
-                            else f"दस्तावेज़ '{doc_label}' की वैधता {matched_doc.valid_until.isoformat()} को समाप्त हो चुकी है।"
-                        )
-                    )
-                    action_text = (
-                        f"Obtain a renewed certificate from {loc_authority}."
-                        if lang_code == "en"
-                        else f"{loc_authority} कडून नूतनीकृत प्रमाणपत्र मिळवा."
-                        if lang_code == "mr"
-                        else f"{loc_authority} से नवीनीकृत प्रमाण पत्र प्राप्त करें।"
-                    )
-                elif (
-                    ("income" in req_canon or getattr(matched_doc, "document_type", "") == "income_certificate")
-                    and matched_doc.valid_financial_year
-                    and matched_doc.valid_financial_year != target_financial_year
-                ):
-                    m_status = DocumentMatchStatus.FY_MISMATCH
-                    s_state = DocumentMatchStatus.REPLACEMENT_REQUIRED
-                    all_mand_satisfied = False
-                    exp_text = (
-                        f"Income certificate is for FY {matched_doc.valid_financial_year}; target is FY {target_financial_year}."
-                        if lang_code == "en"
-                        else (
-                            f"उत्पन्न प्रमाणपत्र वित्तीय वर्ष {matched_doc.valid_financial_year} चे आहे; लक्ष्य वर्ष {target_financial_year} आहे."
-                            if lang_code == "mr"
-                            else f"आय प्रमाण पत्र वित्तीय वर्ष {matched_doc.valid_financial_year} का है; लक्षित वर्ष {target_financial_year} है।"
-                        )
-                    )
-                    action_text = (
-                        f"Obtain income certificate for financial year {target_financial_year}."
-                        if lang_code == "en"
-                        else f"वित्तीय वर्ष {target_financial_year} साठीचे उत्पन्न प्रमाणपत्र मिळवा."
-                        if lang_code == "mr"
-                        else f"वित्तीय वर्ष {target_financial_year} के लिए आय प्रमाण पत्र प्राप्त करें।"
-                    )
-                elif is_alt:
-                    m_status = DocumentMatchStatus.ALTERNATIVE_MATCHED
-                    s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-                    loc_alt_used = get_localized_doc_name(alt_used_name, lang_code)
-                    exp_text = (
-                        f"Officially accepted alternative '{loc_alt_used}' identified and matched."
-                        if lang_code == "en"
-                        else (
-                            f"अधिकृत पर्यायी कागदपत्र '{loc_alt_used}' स्वीकारले गेले आहे."
-                            if lang_code == "mr"
-                            else f"आधिकारिक वैकल्पिक दस्तावेज़ '{loc_alt_used}' स्वीकार किया गया है।"
-                        )
-                    )
-                    action_text = (
-                        "Ready for application preparation."
-                        if lang_code == "en"
-                        else "अर्ज तयारीसाठी तयार आहे."
-                        if lang_code == "mr"
-                        else "आवेदन तैयारी हेतु तैयार है।"
-                    )
-                else:
-                    m_status = DocumentMatchStatus.MATCHED
-                    s_state = DocumentMatchStatus.MATCHED_FOR_PREPARATION
-                    exp_text = (
-                        f"Required document '{loc_doc_name}' successfully extracted and matched."
-                        if lang_code == "en"
-                        else (
-                            f"आवश्यक कागदपत्र '{loc_doc_name}' यशस्वीरित्या पडताळले गेले आहे."
-                            if lang_code == "mr"
-                            else f"आवश्यक दस्तावेज़ '{loc_doc_name}' सफलतापूर्वक सत्यापित हो गया है।"
-                        )
-                    )
-                    action_text = (
-                        "Ready for application preparation."
-                        if lang_code == "en"
-                        else "अर्ज तयारीसाठी तयार आहे."
-                        if lang_code == "mr"
-                        else "आवेदन तैयारी हेतु तैयार है।"
-                    )
-            else:
-                m_status = DocumentMatchStatus.MISSING
-                s_state = DocumentMatchStatus.NOT_PROVIDED
-                all_mand_satisfied = False
-                if loc_alts:
-                    alt_info = (
-                        f" Permitted alternatives: {', '.join(loc_alts)}."
-                        if lang_code == "en"
-                        else (
-                            f" स्वीकार्य पर्यायी कागदपत्रे: {', '.join(loc_alts)}."
-                            if lang_code == "mr"
-                            else f" स्वीकार्य वैकल्पिक दस्तावेज़: {', '.join(loc_alts)}।"
-                        )
-                    )
-                else:
-                    alt_info = ""
-
-                if rts_limit:
-                    rts_info = (
-                        f" Statutory RTS timeline: {rts_limit} days."
-                        if lang_code == "en"
-                        else (
-                            f" लोकसेवा हमी कायदा (RTS) मुदत: {rts_limit} दिवस."
-                            if lang_code == "mr"
-                            else f" लोक सेवा गारंटी अधिनियम (RTS) समय सीमा: {rts_limit} दिन।"
-                        )
-                    )
-                else:
-                    rts_info = ""
-
-                exp_text = (
-                    f"Required document is missing.{alt_info}{rts_info}"
-                    if lang_code == "en"
-                    else (
-                        f"आवश्यक कागदपत्र उपलब्ध नाही.{alt_info}{rts_info}"
-                        if lang_code == "mr"
-                        else f"आवश्यक दस्तावेज़ उपलब्ध नहीं है।{alt_info}{rts_info}"
-                    )
-                )
-                action_text = (
-                    f"Apply through {loc_authority}."
-                    if lang_code == "en"
-                    else (
-                        f"{loc_authority} मार्फत अर्ज करा."
-                        if lang_code == "mr"
-                        else f"{loc_authority} के माध्यम से आवेदन करें।"
-                    )
-                )
-
-            req_statuses.append(
-                DocumentRequirementStatus(
-                    requirement_id=f"req_{idx}_{req_canon.replace(' ', '_')}",
-                    document_name=loc_doc_name,
-                    is_mandatory=True,
-                    match_status=m_status,
-                    state=s_state,
-                    requirement_type="MANDATORY",
-                    matched_document_id=matched_doc.document_id if matched_doc else None,
-                    matched_document_type=matched_doc.document_type if matched_doc else None,
-                    permitted_alternatives=loc_alts,
-                    alternative_used=get_localized_doc_name(alt_used_name, lang_code) if alt_used_name else None,
-                    issuing_authority=loc_authority,
-                    rts_notified_days=rts_limit,
-                    explanation=exp_text,
-                    action_needed=action_text,
-                )
-            )
-
-    # 4. Overall readiness scoring & summary
+    # Separated metrics dimensions (Section 7)
     mand_reqs = [r for r in req_statuses if r.is_mandatory]
     mand_total = len(mand_reqs)
     mand_satisfied = sum(
-        1 for r in mand_reqs
-        if r.match_status in {DocumentMatchStatus.MATCHED, DocumentMatchStatus.ALTERNATIVE_MATCHED}
-        or r.state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
+        1
+        for r in mand_reqs
+        if r.state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
+        and r.match_status in {DocumentMatchStatus.MATCHED, DocumentMatchStatus.ALTERNATIVE_MATCHED}
+        and r.identity_status not in {
+            DocumentIdentityStatus.IDENTITY_MISMATCH,
+            DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED,
+            DocumentIdentityStatus.IDENTITY_UNCONFIRMED,
+        }
     )
-    readiness_pct = int(mand_satisfied / mand_total * 100) if mand_total > 0 else 100
 
-    if all_mand_satisfied:
-        summary = (
-            f"All {mand_total} mandatory documents are present and validated. (Readiness: 100%)"
-            if lang_code == "en"
-            else (
-                f"सर्व {mand_total} आवश्यक कागदपत्रे उपलब्ध व पडताळित आहेत. (पूर्वतयारी: १००%)"
-                if lang_code == "mr"
-                else f"सभी {mand_total} आवश्यक दस्तावेज़ उपलब्ध और सत्यापित हैं। (तैयारी: १००%)"
-            )
-        )
+    has_identity_mismatch = any(
+        a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH for a in assessments_by_doc.values()
+    )
+    has_identity_review = any(
+        a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED for a in assessments_by_doc.values()
+    )
+    has_identity_unconfirmed = any(
+        a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED for a in assessments_by_doc.values()
+    )
+
+    if has_identity_mismatch:
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_MISMATCH
+        all_mand_satisfied = False
+    elif has_identity_review:
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED
+    elif has_identity_unconfirmed:
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_UNCONFIRMED
+    elif assessments_by_doc and all(
+        a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE for a in assessments_by_doc.values()
+    ):
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE
+    elif assessments_by_doc:
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_MATCHED
     else:
-        summary = (
-            f"{mand_satisfied} of {mand_total} mandatory documents matched ({readiness_pct}%). {mand_total - mand_satisfied} missing or requiring renewal."
-            if lang_code == "en"
-            else (
-                f"{mand_total} पैकी {mand_satisfied} कागदपत्रे जुळली आहेत ({readiness_pct}%). {mand_total - mand_satisfied} प्रलंबित किंवा नूतनीकरण आवश्यक."
-                if lang_code == "mr"
-                else f"{mand_total} में से {mand_satisfied} दस्तावेज़ मिले ({readiness_pct}%)। {mand_total - mand_satisfied} लंबित या नवीनीकरण आवश्यक।"
-            )
-        )
+        overall_identity_status = DocumentIdentityStatus.IDENTITY_UNCONFIRMED
 
-    has_blocking_error = any(f.severity == "error" for f in findings)
-    if all_mand_satisfied and not has_blocking_error and readiness_pct == 100:
-        readiness_status = "READY"
-    elif findings or readiness_pct > 0:
+    if mand_total > 0:
+        readiness_pct = int(mand_satisfied / mand_total * 100)
+    else:
+        readiness_pct = 0 if has_identity_mismatch else 100
+
+    all_mand_satisfied = all_mand_satisfied and (mand_satisfied == mand_total) and not has_identity_mismatch
+
+    type_matched_count = sum(1 for r in req_statuses if r.document_type_matched)
+    quality_passed_count = sum(1 for r in req_statuses if r.quality_passed)
+    quality_failed_count = sum(1 for r in req_statuses if r.document_type_matched and not r.quality_passed)
+
+    id_counts = {
+        "matched": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_MATCHED),
+        "mismatch": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_MISMATCH),
+        "review_required": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_REVIEW_REQUIRED),
+        "unconfirmed": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_UNCONFIRMED),
+        "not_applicable": sum(1 for a in assessments_by_doc.values() if a.identity_status == DocumentIdentityStatus.IDENTITY_NOT_APPLICABLE),
+    }
+
+    has_blocking_error = any(f.severity == "error" for f in cleaned_findings) or has_identity_mismatch
+    if has_identity_mismatch:
+        readiness_status = "IDENTITY_CONFLICT"
+    elif all_mand_satisfied and not has_blocking_error and readiness_pct == 100 and not has_identity_review and not has_identity_unconfirmed:
+        readiness_status = "PRE_AUDIT_COMPLETE"
+    elif has_identity_review:
+        readiness_status = "IDENTITY_REVIEW_REQUIRED"
+    elif cleaned_findings or readiness_pct > 0 or type_matched_count > 0:
         readiness_status = "NEEDS_ATTENTION"
     else:
         readiness_status = "MISSING"
+
+    if has_identity_mismatch:
+        summary = (
+            f"Identity conflict detected across uploaded documents: {mand_satisfied} of {mand_total} mandatory requirements satisfied ({readiness_pct}%). Replace mismatched documents."
+            if lang_code == "en"
+            else (
+                f"अपलोड केलेल्या कागदपत्रांमध्ये ओळखीची तफावत आढळली: {mand_total} पैकी {mand_satisfied} आवश्यक बाबी पूर्ण ({readiness_pct}%). कृपया चुकीचे कागदपत्र बदला."
+                if lang_code == "mr"
+                else f"अपलोड किए गए दस्तावेज़ों में पहचान विसंगति पाई गई: {mand_total} में से {mand_satisfied} अनिवार्य आवश्यकताएं पूर्ण ({readiness_pct}%)। कृपया बेमेल दस्तावेज़ बदलें।"
+            )
+        )
+    elif all_mand_satisfied:
+        summary = (
+            f"Pre-audit complete: {mand_total} of {mand_total} mandatory document types and applicant identity evidence are consistent ({readiness_pct}%). Official verification remains with the department."
+            if lang_code == "en"
+            else (
+                f"पूर्वतयारी तपासणी पूर्ण: सर्व {mand_total} आवश्यक कागदपत्र प्रकार व अर्जदार ओळख सुसंगत आहेत ({readiness_pct}%). अधिकृत पडताळणी विभागामार्फत होईल."
+                if lang_code == "mr"
+                else f"पूर्व-जांच पूर्ण: सभी {mand_total} अनिवार्य दस्तावेज़ प्रकार और आवेदक पहचान संगत हैं ({readiness_pct}%)। आधिकारिक सत्यापन विभाग द्वारा किया जाएगा।"
+            )
+        )
+    else:
+        summary = (
+            f"{mand_satisfied} of {mand_total} mandatory documents matched after quality & identity checks ({readiness_pct}%). {mand_total - mand_satisfied} unresolved."
+            if lang_code == "en"
+            else (
+                f"गुणवत्ता व ओळख तपासणीनंतर {mand_total} पैकी {mand_satisfied} आवश्यक कागदपत्रे उपलब्ध व जुळली आहेत ({readiness_pct}%). {mand_total - mand_satisfied} प्रलंबित किंवा पुनरावलोकनाधीन."
+                if lang_code == "mr"
+                else f"गुणवत्ता और पहचान जांच के बाद {mand_total} में से {mand_satisfied} आवश्यक दस्तावेज़ उपलब्ध और संगत हैं ({readiness_pct}%)। {mand_total - mand_satisfied} लंबित या समीक्षाधीन।"
+            )
+        )
 
     return IntelligentDocumentPreparationReport(
         scheme_id=scheme.scheme_id,
         all_mandatory_satisfied=all_mand_satisfied,
         requirements=req_statuses,
-        conflicts_detected=findings,
+        conflicts_detected=cleaned_findings,
+        identity_assessments=list(assessments_by_doc.values()),
+        document_conflicts=document_conflicts,
+        overall_identity_status=overall_identity_status,
         duplicates_detected=duplicates,
-        needs_human_audit=needs_human,
+        needs_human_audit=needs_human or has_identity_review,
         audit_summary=summary,
         readiness_percentage=readiness_pct,
         mandatory_total=mand_total,
         mandatory_satisfied=mand_satisfied,
         readiness_status=readiness_status,
+        document_type_metrics={"matched": type_matched_count, "total_requirements": len(req_statuses)},
+        document_quality_metrics={"passed": quality_passed_count, "failed_or_low": quality_failed_count},
+        identity_consistency_metrics=id_counts,
+        requirement_completion_metrics={
+            "mandatory_satisfied": mand_satisfied,
+            "mandatory_total": mand_total,
+            "completion_percentage": readiness_pct,
+        },
+        preparation_readiness_metrics={
+            "readiness_percentage": readiness_pct,
+            "readiness_status": readiness_status,
+            "all_mandatory_satisfied": all_mand_satisfied,
+            "blocked_by_identity_conflict": has_identity_mismatch,
+            "blocked_by_identity_review_or_unconfirmed": has_identity_review or has_identity_unconfirmed,
+        },
     )

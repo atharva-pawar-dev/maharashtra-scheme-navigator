@@ -16,7 +16,13 @@ import datetime
 import hashlib
 
 from scheme_navigator.documents.audit import ExtractedDocument
-from scheme_navigator.domain.models import Language, RuleNode, Scheme, SourceReference
+from scheme_navigator.domain.models import (
+    CitizenProfile,
+    Language,
+    RuleNode,
+    Scheme,
+    SourceReference,
+)
 from scheme_navigator.services.document_prep import (
     DocumentMatchStatus,
     prepare_intelligent_document_audit,
@@ -58,11 +64,14 @@ def test_five_requirement_proportional_readiness_math():
     """Verify readiness drops from 100% to 80% when 1 of 5 documents is purged, not to 0%."""
     scheme = _build_five_requirement_scheme()
 
-    # 5 valid extracted documents
+    # 5 valid extracted documents (same applicant name + DOB)
+    dob_ref = datetime.date(1994, 5, 12)
+    profile_ref = CitizenProfile(name="Sunita Ramesh Patil", date_of_birth=dob_ref)
     doc_domicile = ExtractedDocument(
         document_id="doc_domicile_1",
         document_type="domicile_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="1" * 64,
         field_evidence={"document_title": "Maharashtra Domicile Certificate"},
@@ -71,6 +80,7 @@ def test_five_requirement_proportional_readiness_math():
         document_id="doc_income_1",
         document_type="income_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         annual_family_income=60000,
         valid_financial_year="2026-27",
         confidence=0.96,
@@ -81,6 +91,7 @@ def test_five_requirement_proportional_readiness_math():
         document_id="doc_aadhaar_1",
         document_type="aadhaar_card",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="3" * 64,
         field_evidence={"document_title": "Aadhaar Card"},
@@ -89,6 +100,7 @@ def test_five_requirement_proportional_readiness_math():
         document_id="doc_caste_1",
         document_type="caste_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         caste_category="OBC",
         confidence=0.96,
         source_file_sha256="4" * 64,
@@ -98,6 +110,7 @@ def test_five_requirement_proportional_readiness_math():
         document_id="doc_712_1",
         document_type="seven_twelve_extract",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="5" * 64,
         field_evidence={"document_title": "7/12 Land Record Extract"},
@@ -109,6 +122,7 @@ def test_five_requirement_proportional_readiness_math():
     rep_100 = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=all_five,
+        profile=profile_ref,
         scheme_id=scheme.scheme_id,
     )
     assert rep_100.readiness_percentage == 100
@@ -127,6 +141,7 @@ def test_five_requirement_proportional_readiness_math():
     rep_80 = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=four_docs,
+        profile=profile_ref,
         scheme_id=scheme.scheme_id,
         language=Language.EN,
     )
@@ -157,6 +172,7 @@ def test_five_requirement_proportional_readiness_math():
     rep_60 = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=three_docs,
+        profile=profile_ref,
         scheme_id=scheme.scheme_id,
     )
     assert rep_60.readiness_percentage == 60
@@ -183,6 +199,7 @@ def test_five_requirement_proportional_readiness_math():
     rep_restored = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=restored_docs,
+        profile=profile_ref,
         scheme_id=scheme.scheme_id,
     )
     assert rep_restored.readiness_percentage == 100
@@ -220,10 +237,12 @@ def test_alternative_group_evaluation_and_retention():
         ],
     )
 
+    dob_ref = datetime.date(1994, 5, 12)
     doc_aadhaar = ExtractedDocument(
         document_id="doc_aadhaar_mlb",
         document_type="aadhaar_card",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="a" * 64,
         field_evidence={"name": "Sunita Ramesh Patil"},
@@ -233,6 +252,7 @@ def test_alternative_group_evaluation_and_retention():
         document_id="doc_ration_mlb",
         document_type="domicile_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.94,
         source_file_sha256="b" * 64,
         field_evidence={"document_title": "PDS Ration Card / Domicile Proof"},
@@ -241,6 +261,7 @@ def test_alternative_group_evaluation_and_retention():
         document_id="doc_bank_mlb",
         document_type="other",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.95,
         source_file_sha256="c" * 64,
         field_evidence={"document_title": "Bank Passbook", "account_type": "Savings", "aadhaar_seeded": "True"},
@@ -250,6 +271,7 @@ def test_alternative_group_evaluation_and_retention():
     rep = prepare_intelligent_document_audit(
         scheme=scheme,
         extracted_documents=[doc_aadhaar, doc_ration, doc_bank],
+        profile=CitizenProfile(name="Sunita Ramesh Patil", date_of_birth=dob_ref),
         scheme_id=scheme.scheme_id,
     )
     assert rep.readiness_percentage >= 66

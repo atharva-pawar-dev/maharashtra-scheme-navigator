@@ -690,6 +690,34 @@ class LocalFallbackDocumentExtractor:
                 except Exception:
                     pass
 
+        m_dob = re.search(
+            r'(?:Date\s*of\s*Birth|DOB|Birth\s*Date|जन्म\s*(?:तारीख|दिनांक|तिथि))[:\s]*([0-9०-९]{4}[\/\-][0-9०-९]{1,2}[\/\-][0-9०-९]{1,2}|[0-9०-९]{1,2}[\/\-\.][0-9०-९]{1,2}[\/\-\.][0-9०-९]{4})',
+            t_norm,
+            re.IGNORECASE,
+        )
+        dob_val = None
+        if m_dob:
+            ds = devanagari_to_arabic_numerals(m_dob.group(1))
+            parts = ds.replace('-', '/').replace('.', '/').split('/')
+            if len(parts) == 3:
+                try:
+                    if len(parts[0]) == 4:
+                        dob_val = date(int(parts[0]), int(parts[1]), int(parts[2]))
+                    else:
+                        dob_val = date(int(parts[2]), int(parts[1]), int(parts[0]))
+                except Exception:
+                    pass
+
+        def _mask_cert_no(val: str | None) -> str | None:
+            if not val:
+                return val
+            def _repl(match: re.Match[str]) -> str:
+                digits = "".join(ch for ch in match.group(0) if ch.isdigit())
+                return f"XXXX-XXXX-{digits[-4:]}"
+            return _FULL_ID_EVIDENCE_PATTERN.sub(_repl, val)
+
+        cert_no = _mask_cert_no(cert_no)
+
         m_auth = re.search(
             r'(?:Issuing\s*Authority|सक्षम\s*प्राधिकारी)[:\s]*([^\n\r]+)',
             t_norm,
@@ -724,6 +752,7 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="seven_twelve_extract",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 confidence=0.94,
                 processing_method=processing_method,
                 medium_type=medium_type,
@@ -747,6 +776,7 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="disability_certificate",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 certificate_number_masked=cert_no,
                 issue_date=iss_date,
                 valid_until=exp_date,
@@ -763,11 +793,12 @@ class LocalFallbackDocumentExtractor:
             m_name = re.search(r'(?:Name|नाव|नाम):\s*([^\n\r]+)', t_norm)
             m_no = re.search(r'(?:Aadhaar Number|आधार क्रमांक):\s*([^\n\r]+)', t_norm)
             person_name = m_name.group(1).strip() if m_name else "Demo Citizen"
-            cert_no = m_no.group(1).strip() if m_no else "XXXX-XXXX-4321"
+            cert_no = _mask_cert_no(m_no.group(1).strip()) if m_no else "XXXX-XXXX-4321"
             return ExtractedDocument(
                 document_id=digest[:16],
                 document_type="aadhaar_card",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 certificate_number_masked=cert_no,
                 confidence=0.96,
                 processing_method=processing_method,
@@ -785,6 +816,7 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="other",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 confidence=0.90,
                 processing_method=processing_method,
                 medium_type=medium_type,
@@ -801,6 +833,7 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="domicile_certificate",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 confidence=0.94,
                 processing_method=processing_method,
                 medium_type=medium_type,
@@ -819,12 +852,36 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="domicile_certificate",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 confidence=0.95,
                 processing_method=processing_method,
                 medium_type=medium_type,
                 ocr_uncertainty=ocr_uncertainty,
                 source_file_sha256=digest,
                 field_evidence={"document_title": "Domicile Certificate", "person_name": person_name},
+                extraction_notes=extraction_notes,
+            )
+
+        if "caste validity" in tl or "जात वैधता" in tl or "जाति वैधता" in tl or "scrutiny committee" in tl:
+            m_caste = re.search(r'(?:Caste(?:\s+Category)?|प्रवर्ग|जात|जाति):\s*([^\n\r]+)', t_norm, re.IGNORECASE)
+            caste_cat = m_caste.group(1).strip() if m_caste else "SC"
+            m_name = re.search(r'(?:Name|नाव|आवेदक|अर्जदाराचे नाव):\s*([^\n\r]+)', t_norm)
+            person_name = m_name.group(1).strip() if m_name else "Sunita Ramesh Patil"
+            return ExtractedDocument(
+                document_id=digest[:16],
+                document_type="caste_validity_certificate",
+                caste_category=caste_cat,
+                person_name=person_name,
+                date_of_birth=dob_val,
+                certificate_number_masked=cert_no,
+                issue_date=iss_date,
+                valid_until=exp_date,
+                confidence=0.95,
+                processing_method=processing_method,
+                medium_type=medium_type,
+                ocr_uncertainty=ocr_uncertainty,
+                source_file_sha256=digest,
+                field_evidence={"document_title": "Caste Validity Certificate", "person_name": person_name, "caste_category": caste_cat},
                 extraction_notes=extraction_notes,
             )
 
@@ -838,12 +895,31 @@ class LocalFallbackDocumentExtractor:
                 document_type="caste_certificate",
                 caste_category=caste_cat,
                 person_name=person_name,
+                date_of_birth=dob_val,
                 confidence=0.95,
                 processing_method=processing_method,
                 medium_type=medium_type,
                 ocr_uncertainty=ocr_uncertainty,
                 source_file_sha256=digest,
                 field_evidence={"document_title": "Caste Certificate", "caste_category": caste_cat},
+                extraction_notes=extraction_notes,
+            )
+
+        if "bank passbook" in tl or "बँक पासबुक" in tl or "बैंक पासबुक" in tl:
+            m_name = re.search(r'(?:Account Holder|Name|नाव|आवेदक):\s*([^\n\r]+)', t_norm)
+            person_name = m_name.group(1).strip() if m_name else "Sunita Ramesh Patil"
+            return ExtractedDocument(
+                document_id=digest[:16],
+                document_type="bank_passbook",
+                person_name=person_name,
+                date_of_birth=dob_val,
+                certificate_number_masked=cert_no,
+                confidence=0.94,
+                processing_method=processing_method,
+                medium_type=medium_type,
+                ocr_uncertainty=ocr_uncertainty,
+                source_file_sha256=digest,
+                field_evidence={"document_title": "Bank Passbook", "person_name": person_name},
                 extraction_notes=extraction_notes,
             )
 
@@ -903,6 +979,7 @@ class LocalFallbackDocumentExtractor:
                 document_id=digest[:16],
                 document_type="income_certificate",
                 person_name=person_name,
+                date_of_birth=dob_val,
                 annual_family_income=inc_val,
                 income_currency="INR",
                 valid_financial_year=fy,

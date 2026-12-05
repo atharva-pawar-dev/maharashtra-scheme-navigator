@@ -22,6 +22,7 @@ import hashlib
 import sqlite3
 from pathlib import Path
 
+import pymupdf as fitz
 import pytest
 from fastapi.testclient import TestClient
 
@@ -32,6 +33,29 @@ SPECIMENS_DIR = Path(__file__).resolve().parent / "fixtures" / "specimens"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DB_PATH = DATA_DIR / "citizen_profiles.sqlite3"
 TARGET_SCHEME = "candidate-majhi-ladki-bahin"
+
+
+def _build_valid_income_pdf_with_dob(name: str = "Sunita Ramesh Patil", dob: str = "12/05/1994") -> bytes:
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    lines = [
+        "SYNTHETIC TEST SPECIMEN - NOT A REAL GOVERNMENT DOCUMENT",
+        "Revenue Department Maharashtra - Tahsil Income Certificate",
+        "Certificate No: MH/REV/2026/INC/99887766",
+        "Date of Issue: 15/04/2026",
+        f"Beneficiary Name: {name}",
+        f"DOB: {dob}",
+        "Annual Income: Rs. 1,20,000",
+        "Financial Year: 2026-27",
+        "Issuing Authority: Tahsildar Haveli, Pune",
+    ]
+    y = 100
+    for line in lines:
+        page.insert_text(fitz.Point(50, y), line, fontsize=11, fontname="helv")
+        y += 22
+    pdf_bytes = doc.tobytes()
+    doc.close()
+    return pdf_bytes
 
 
 @pytest.fixture(autouse=True)
@@ -53,6 +77,7 @@ def test_sqlite_persistence_and_backend_restart_durability(monkeypatch):
     profile_payload = {
         "profile": {
             "name": "Sunita Ramesh Patil",
+            "date_of_birth": "1994-05-12",
             "age_years": 32,
             "gender": "female",
             "marital_status": "married",
@@ -80,10 +105,8 @@ def test_sqlite_persistence_and_backend_restart_durability(monkeypatch):
     )
     assert prog_resp.status_code == 200
 
-    # 5. Upload document
-    valid_pdf_path = SPECIMENS_DIR / "valid_income_certificate.pdf"
-    with open(valid_pdf_path, "rb") as f:
-        pdf_bytes = f.read()
+    # 5. Upload document (with matching name and DOB)
+    pdf_bytes = _build_valid_income_pdf_with_dob()
 
     upload_resp = client.post(
         "/documents/audit-upload",
@@ -221,10 +244,8 @@ def test_document_replacement_and_audit_lineage(monkeypatch):
     st1 = (inc_req_1.get("state") or inc_req_1.get("match_status") or "").upper()
     assert any(w in st1 for w in ("EXPIRED", "MISMATCH", "REPLACEMENT")), f"Expired doc must report mismatch/expired, got {st1}"
 
-    # 3. Replace document with valid income certificate (v2)
-    valid_pdf_path = SPECIMENS_DIR / "valid_income_certificate.pdf"
-    with open(valid_pdf_path, "rb") as f:
-        valid_bytes = f.read()
+    # 3. Replace document with valid income certificate (v2, matching name & DOB)
+    valid_bytes = _build_valid_income_pdf_with_dob()
 
     up2_resp = client.post(
         "/documents/audit-upload",
@@ -276,7 +297,11 @@ def test_document_replacement_and_audit_lineage(monkeypatch):
         json={
             "scheme_id": scheme_id,
             "documents": state_data["active_documents"],
-            "profile": {"name": "Sunita Ramesh Patil", "annual_family_income": 120000},
+            "profile": {
+                "name": "Sunita Ramesh Patil",
+                "date_of_birth": "1994-05-12",
+                "annual_family_income": 120000,
+            },
             "target_financial_year": "2026-27",
             "language": "mr",
         },

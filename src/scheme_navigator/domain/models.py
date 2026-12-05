@@ -9,6 +9,43 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
+class SubjectRole(StrEnum):
+    APPLICANT = "applicant"
+    HOUSEHOLD_OR_FAMILY = "household_or_family"
+    PARENT_OR_GUARDIAN = "parent_or_guardian"
+    SPOUSE = "spouse"
+    LANDOWNER_OR_PERMITTED_BENEFICIARY = "landowner_or_permitted_beneficiary"
+    UNKNOWN = "unknown"
+
+
+class DocumentIdentityStatus(StrEnum):
+    IDENTITY_MATCHED = "IDENTITY_MATCHED"
+    IDENTITY_MISMATCH = "IDENTITY_MISMATCH"
+    IDENTITY_REVIEW_REQUIRED = "IDENTITY_REVIEW_REQUIRED"
+    IDENTITY_UNCONFIRMED = "IDENTITY_UNCONFIRMED"
+    IDENTITY_NOT_APPLICABLE = "IDENTITY_NOT_APPLICABLE"
+
+
+class DocumentIdentityAssessment(BaseModel):
+    """Per-document applicant identity consistency assessment (separate from type classification)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    document_id: str
+    document_type: str = "unknown"
+    expected_subject_role: SubjectRole = SubjectRole.APPLICANT
+    role_basis: str | None = None
+    identity_status: DocumentIdentityStatus
+    extracted_fields_used: dict[str, Any] = Field(default_factory=dict)
+    comparison_outcome: str
+    conflicting_document_ids: list[str] = Field(default_factory=list)
+    conflicting_fields: list[str] = Field(default_factory=list)
+    evidence_references: list[str] = Field(default_factory=list, max_length=20)
+    explanation: str
+    recommended_next_action: str
+    blocks_requirement_satisfaction: bool = True
+
+
 class Language(StrEnum):
     EN = "en"
     MR = "mr"
@@ -499,8 +536,12 @@ class ExtractedDocument(BaseModel):
         "income_certificate",
         "seven_twelve_extract",
         "caste_certificate",
+        "caste_validity_certificate",
         "domicile_certificate",
         "aadhaar_card",
+        "disability_certificate",
+        "bank_passbook",
+        "ration_card",
         "other",
         "unknown",
     ] = "unknown"
@@ -597,8 +638,12 @@ class DocumentFieldCorrections(BaseModel):
         "income_certificate",
         "seven_twelve_extract",
         "caste_certificate",
+        "caste_validity_certificate",
         "domicile_certificate",
         "aadhaar_card",
+        "disability_certificate",
+        "bank_passbook",
+        "ration_card",
         "other",
         "unknown",
     ] | None = None

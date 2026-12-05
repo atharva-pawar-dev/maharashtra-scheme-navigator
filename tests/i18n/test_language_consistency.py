@@ -157,6 +157,7 @@ def test_l7_all_document_states():
         document_id="doc_expired_1",
         document_type="income_certificate",
         person_name="Ramesh Patil",
+        date_of_birth="1995-05-12",
         valid_until=datetime(2020, 1, 1, tzinfo=UTC),
         confidence=0.98,
         source_file_sha256="a" * 64,
@@ -166,6 +167,7 @@ def test_l7_all_document_states():
         document_id="doc_caste_1",
         document_type="caste_certificate",
         person_name="Ramesh Patil",
+        date_of_birth="1995-05-12",
         confidence=0.95,
         source_file_sha256="b" * 64,
     )

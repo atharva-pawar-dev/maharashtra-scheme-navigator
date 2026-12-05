@@ -1,6 +1,6 @@
 # Progress Tracker: Verified Catalogue v2 & Document Review Overhaul (PROGRESS.md)
-**Last Updated:** 2026-12-05T13:45:00+05:30  
-**Active Phase:** MSN-DV-001 / S1.1.1 — Quality & Regression Closure (S1.1 Base Commit: `c2c37f3fc9fdf987270688ffcc025fc7d00eb239`)  
+**Last Updated:** 2026-12-05T15:20:00+05:30  
+**Active Phase:** MSN-DV-IDENTITY-001 — Applicant Identity Consistency Gate (Base S1.1.1 CI Commit: `1c6a1712209d3aa5586636afbf16f5c9fd079306`)  
 **Branch:** `feat/dv-001`  
 **Milestone Tags:** `rc4-accepted`, `sc-m0-accepted`, `sc-g1-accepted`, `sc-g2-accepted`, `project-final-accepted`, `dv-baseline`
 
@@ -125,3 +125,9 @@
   - Repaired `.github/workflows/ci.yml` branch triggers (`feat/dv-001`, `main`, `release/*`), `pyproject.toml`, and Ruff cleanliness (`0` errors across `src/` and `tests/`).
   - Sequential Verification Results (`reports/dv/s1_1_1_test_results.json`): `S0` PASSED, `S1` PASSED, `S1.1` `S1_1_ACCEPTED`, `S1.1.1` audit `S1_1_1_ACCEPTED`, `LOCALIZATION_ACCEPTED`, restart persistence `1/1`, full `pytest tests/` `743 passed, 0 failed`, 13 Playwright suites `127 passed, 0 failed`, Security Scan `0` findings, Gate G23 `PASS` (`86` files, `694` tests, `3186` assertions), in-process deploy `all_passed=true`.
   - GitHub Actions CI (`feat/dv-001`): `success` (`47500229412` at commit `40f23fc0264ef631c14e9bdbf860dcab856de0cc`, all 3 jobs `success`: `Security Scan & AST Linting`, `Test Suite & AST Baseline Invariance (G23)`, `Container Build & Verification`).
+
+- [x] **Phase 13: MSN-DV-IDENTITY-001 Applicant Identity Consistency Gate Closure** (Completed 2026-12-05 atop base `1c6a1712209d3aa5586636afbf16f5c9fd079306`)
+  - Implemented explicit per-document `DocumentIdentityAssessment` (`IDENTITY_MATCHED`, `IDENTITY_MISMATCH`, `IDENTITY_REVIEW_REQUIRED`, `IDENTITY_UNCONFIRMED`, `IDENTITY_NOT_APPLICABLE`) and conservative `SubjectRole` (`applicant`, `household_or_family`, `parent_or_guardian`, `spouse`, `landowner_or_permitted_beneficiary`, `unknown`) in `src/scheme_navigator/domain/models.py` and `src/scheme_navigator/documents/identity_gate.py`.
+  - Enforced hard identity gating across `src/scheme_navigator/services/document_prep.py`, `src/scheme_navigator/api/main.py` (`/dv/schemes/{scheme_id}/slots` & `DELETE`), and `static/index.html`: conflicting applicants (e.g., Person A Caste Validity + Person B Aadhaar) cannot satisfy requirements (`0%`, `IDENTITY_CONFLICT`, separated metrics, zero auto-overwrite of citizen profile, zero `.includes('MATCH')` false greens, zero full Aadhaar exposure).
+  - Verified cleanly via `tests/test_identity_consistency_gate.py` (`13/13`), `tests/test_playwright_identity_consistency_gate.py` (`2/2` Chromium across both upload orders + restart + replacement/deletion), `ruff check src tests` (`0` errors), `i18n_gate.py` (`LOCALIZATION_ACCEPTED`), `s1_1_1_gate.py --audit-only` (`S1_1_1_ACCEPTED`), Security Scan (`0` findings), Gate G23 `PASS` (`88` files, `708` tests, `3292` assertions), and full `pytest tests/` (`758 passed, 0 failed`).
+  - Evidence Artifacts: `reports/dv/identity_gate_root_cause_and_design.md`, `reports/dv/identity_gate_acceptance_evidence.md`.

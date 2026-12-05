@@ -496,8 +496,8 @@ class CitizenProfileStore:
                     (doc_id, reason, now_iso, prior_doc["document_id"]),
                 )
 
-            extracted_json = json.dumps(doc_dict)
-            findings_json = json.dumps(doc_dict.get("findings", []))
+            extracted_json = json.dumps(doc_dict, default=str)
+            findings_json = json.dumps(doc_dict.get("findings", []), default=str)
 
             conn.execute(
                 """
@@ -649,6 +649,8 @@ class CitizenProfileStore:
                 "session_id": row["session_id"],
                 "scheme_id": row["scheme_id"],
                 "readiness_percentage": row["readiness_percentage"],
+                "readiness_status": report.get("readiness_status"),
+                "overall_identity_status": report.get("overall_identity_status"),
                 "audit_summary": row["audit_summary"],
                 "report": report,
                 "created_at": row["created_at"],

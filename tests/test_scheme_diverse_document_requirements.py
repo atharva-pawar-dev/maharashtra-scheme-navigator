@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from scheme_navigator.core.citizen_store import CitizenProfileStore
-from scheme_navigator.domain.models import ExtractedDocument, RuleNode, Scheme, SourceReference
+from scheme_navigator.domain.models import (
+    CitizenProfile,
+    ExtractedDocument,
+    RuleNode,
+    Scheme,
+    SourceReference,
+)
 from scheme_navigator.services.document_prep import (
     DocumentMatchStatus,
     get_all_scheme_document_requirements,
@@ -144,10 +150,12 @@ def test_farmer_scheme_landholding_document_requirement():
     req_names = [r["document_name"].lower() for r in req_data["requirements"]]
     assert any("7/12" in r or "land" in r for r in req_names)
 
+    dob_farmer = date(1990, 6, 15)
     seven_twelve_doc = ExtractedDocument(
         document_id="doc_712_01",
         document_type="seven_twelve_extract",
         person_name="Ramesh Govind Patil",
+        date_of_birth=dob_farmer,
         confidence=0.96,
         source_file_sha256="d" * 64,
         field_evidence={"document_title": "Mahabhulekh 7/12 Extract"},
@@ -156,6 +164,7 @@ def test_farmer_scheme_landholding_document_requirement():
     report = prepare_intelligent_document_audit(
         scheme=scheme_obj,
         extracted_documents=[seven_twelve_doc],
+        profile=CitizenProfile(name="Ramesh Govind Patil", date_of_birth=dob_farmer),
         scheme_id="MHA-S-0015",
     )
 

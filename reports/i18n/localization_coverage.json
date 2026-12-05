@@ -1,5 +1,5 @@
 {
-  "gate_timestamp": "2026-12-05T13:51:25.398624",
+  "gate_timestamp": "2026-12-05T15:09:58.660829",
   "mission_id": "MSN-I18N-001",
   "verdict": "LOCALIZATION_ACCEPTED",
   "key_symmetry": {
@@ -22,7 +22,7 @@
     "passed": true,
     "passed_tests": 10,
     "failed_tests": 0,
-    "duration_s": 73.8
+    "duration_s": 52.48
   },
   "supported_locales": [
     "en",

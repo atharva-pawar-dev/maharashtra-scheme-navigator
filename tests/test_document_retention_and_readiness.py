@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.domain.models import (
+    CitizenProfile,
     ExtractedDocument,
     Language,
     RuleNode,
@@ -62,10 +63,13 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
     )
 
     # 1. Citizen uploads required documents: Domicile, Income, and Age
+    dob_ref = date(1994, 5, 12)
+    profile_ref = CitizenProfile(name="Sunita Ramesh Patil", date_of_birth=dob_ref)
     doc_domicile = ExtractedDocument(
         document_id="doc_domicile_100",
         document_type="domicile_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="1" * 64,
         field_evidence={"document_title": "Maharashtra Domicile Certificate"},
@@ -74,6 +78,7 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
         document_id="doc_income_100",
         document_type="income_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         annual_family_income=20000,
         valid_financial_year="2026-27",
         confidence=0.96,
@@ -84,6 +89,7 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
         document_id="doc_age_100",
         document_type="aadhaar_card",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="3" * 64,
         field_evidence={"document_title": "Aadhaar Card / Age Proof"},
@@ -93,15 +99,16 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
     report_initial = prepare_intelligent_document_audit(
         scheme=scheme_obj,
         extracted_documents=[doc_domicile, doc_income, doc_age],
+        profile=profile_ref,
         scheme_id=scheme_id,
     )
     assert report_initial.readiness_percentage == 100
     assert report_initial.all_mandatory_satisfied
 
     # Persist documents into SQLite
-    store.save_scheme_document(session_id, scheme_id, doc_domicile.model_dump(), "domicile.pdf", "1" * 64)
-    store.save_scheme_document(session_id, scheme_id, doc_income.model_dump(), "income.pdf", "2" * 64)
-    store.save_scheme_document(session_id, scheme_id, doc_age.model_dump(), "age.pdf", "3" * 64)
+    store.save_scheme_document(session_id, scheme_id, doc_domicile.model_dump(mode="json"), "domicile.pdf", "1" * 64)
+    store.save_scheme_document(session_id, scheme_id, doc_income.model_dump(mode="json"), "income.pdf", "2" * 64)
+    store.save_scheme_document(session_id, scheme_id, doc_age.model_dump(mode="json"), "age.pdf", "3" * 64)
 
     # 2. Simulate passage of 25 hours (past the 24-hr statutory ceiling)
     twenty_five_hours_ago = (datetime.now(UTC) - timedelta(hours=25)).isoformat()
@@ -128,6 +135,7 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
         document_id=income_stored["document_id"],
         document_type="income_certificate",
         person_name="Sunita Ramesh Patil",
+        date_of_birth=dob_ref,
         confidence=0.96,
         source_file_sha256="2" * 64,
         extraction_notes=["purged_expired: Statutory 24-hour privacy retention ceiling expired"],
@@ -136,6 +144,7 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
     report_post_purge = prepare_intelligent_document_audit(
         scheme=scheme_obj,
         extracted_documents=[doc_domicile, purged_income_doc, doc_age],
+        profile=profile_ref,
         scheme_id=scheme_id,
         language=Language.EN,
     )

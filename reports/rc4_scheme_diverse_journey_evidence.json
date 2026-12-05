@@ -16,8 +16,8 @@
       "uploaded_test_document": "valid_income_certificate.pdf",
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
-      "readiness_percentage": 33,
-      "conflicts_count": 1,
+      "readiness_percentage": 0,
+      "conflicts_count": 2,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -36,7 +36,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -93,7 +93,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -112,7 +112,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -130,8 +130,8 @@
       "uploaded_test_document": "searchable_hindi_certificate.pdf",
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
-      "readiness_percentage": 33,
-      "conflicts_count": 0,
+      "readiness_percentage": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -150,7 +150,7 @@
       "extracted_document_type": "domicile_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -168,8 +168,8 @@
       "uploaded_test_document": "valid_income_certificate.pdf",
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
-      "readiness_percentage": 33,
-      "conflicts_count": 0,
+      "readiness_percentage": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -187,8 +187,8 @@
       "uploaded_test_document": "valid_income_certificate.pdf",
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
-      "readiness_percentage": 25,
-      "conflicts_count": 0,
+      "readiness_percentage": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -207,7 +207,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
@@ -226,7 +226,7 @@
       "extracted_document_type": "income_certificate",
       "processing_method": "EMBEDDED_PDF_TEXT",
       "readiness_percentage": 0,
-      "conflicts_count": 0,
+      "conflicts_count": 1,
       "duplicates_count": 0,
       "sqlite_persisted": true,
       "status": "PASS"
