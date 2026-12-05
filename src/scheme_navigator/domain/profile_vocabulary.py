@@ -8,7 +8,7 @@ Derived strictly from statutory Maharashtra welfare schemes and Government Resol
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Dict, List
+
 from pydantic import BaseModel, Field
 
 
@@ -65,7 +65,7 @@ class VocabularyField(BaseModel):
     label_en: str
     label_mr: str
     description: str
-    allowed_values: List[str] | None = None
+    allowed_values: list[str] | None = None
     min_value: float | None = None
     max_value: float | None = None
     unit: str | None = None
@@ -73,7 +73,7 @@ class VocabularyField(BaseModel):
 
 
 # The Canonical Profile Vocabulary Registry
-CANONICAL_PROFILE_VOCABULARY: Dict[str, VocabularyField] = {
+CANONICAL_PROFILE_VOCABULARY: dict[str, VocabularyField] = {
     # Non-Substantive Jurisdiction / Geographic Anchors
     "resident_state": VocabularyField(
         name="resident_state",

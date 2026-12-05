@@ -1,10 +1,9 @@
 """Tests for Aadhaar privacy and Verhoeff validation engine."""
 
-import pytest
 from scheme_navigator.security.aadhaar_privacy import (
-    validate_verhoeff,
     mask_aadhaar,
     redact_aadhaar_text,
+    validate_verhoeff,
 )
 
 

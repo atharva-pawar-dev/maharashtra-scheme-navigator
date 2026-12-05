@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ipaddress
-import re
 import socket
+import typing
 from urllib.parse import urlparse
 
 OFFICIAL_MAHARASHTRA_DOMAIN_SUFFIXES = (
@@ -118,9 +118,13 @@ class SSRFSafeSyncBackend:
         local_address: str | None = None,
         socket_options: typing.Iterable[typing.Any] | None = None,
     ):
-        import httpcore
         from httpcore._backends.sync import SyncStream
-        from httpcore._exceptions import ConnectError, ConnectTimeout, ExceptionMapping, map_exceptions
+        from httpcore._exceptions import (
+            ConnectError,
+            ConnectTimeout,
+            ExceptionMapping,
+            map_exceptions,
+        )
 
         if socket_options is None:
             socket_options = []
@@ -135,7 +139,7 @@ class SSRFSafeSyncBackend:
             raise ConnectError(f"DNS resolution returned no addresses for {host}")
 
         safe_addr = None
-        for family, socktype, proto, canonname, sockaddr in addr_info:
+        for _family, _socktype, _proto, _canonname, sockaddr in addr_info:
             resolved_ip = sockaddr[0]
             if is_private_or_loopback_ip(resolved_ip):
                 raise ConnectError(

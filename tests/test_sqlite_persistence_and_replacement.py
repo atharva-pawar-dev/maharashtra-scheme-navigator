@@ -19,15 +19,14 @@ Requirements verified:
 from __future__ import annotations
 
 import hashlib
-import os
 import sqlite3
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 import scheme_navigator.api.main as api_module
-from scheme_navigator.core.citizen_store import citizen_store
-from scheme_navigator.security.auth import session_manager, UserRole, UserSession
+from scheme_navigator.security.auth import UserRole, session_manager
 
 SPECIMENS_DIR = Path(__file__).resolve().parent / "fixtures" / "specimens"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
@@ -186,7 +185,6 @@ def test_document_replacement_and_audit_lineage(monkeypatch):
     5. State endpoint distinguishes active vs superseded history.
     """
     session, token = session_manager.create_session(role=UserRole.CITIZEN, user_id="anonymous_citizen")
-    session_id = session.session_id
     client = TestClient(api_module.app, cookies={"sn_session": token})
 
     scheme_id = TARGET_SCHEME

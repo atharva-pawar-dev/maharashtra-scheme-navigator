@@ -3,10 +3,12 @@ name: CI/CD Quality and Security Pipeline
 on:
   push:
     branches:
+      - feat/dv-001
       - main
       - release/*
   pull_request:
     branches:
+      - feat/dv-001
       - main
       - release/*
 
@@ -30,7 +32,7 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff
+          pip install "ruff>=0.7,<1.0"
 
       - name: Run Ruff Linter
         run: |
@@ -58,29 +60,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,test]"
+          python -m playwright install chromium --with-deps
 
       - name: Verify AST Test Baseline Non-Weakening (Gate G23)
         run: |
-          python -c "
-          import json, sys
-          from pathlib import Path
-          sys.path.insert(0, 'scripts')
-          baseline_path = Path('release/evidence/baseline/test_inventory.json')
-          assert baseline_path.exists(), 'Baseline inventory missing'
-          with open(baseline_path, 'r', encoding='utf-8') as f:
-              baseline = json.load(f)
-          # Count current assertions and test functions
-          from tests_ast_counter import count_test_inventory
-          current = count_test_inventory(Path('tests'))
-          print(f'Baseline assertions: {baseline[\"total_assertions\"]}, Current: {current[\"total_assertions\"]}')
-          assert current['total_test_functions'] >= baseline['total_test_functions'], 'Test function count weakened!'
-          assert current['total_assertions'] >= baseline['total_assertions'], 'Test assertion count weakened!'
-          "
+          test -f release/evidence/baseline/test_inventory.json
+          python scripts/ast_test_inventory.py
 
       - name: Run Unit & Integrity Test Suite
         env:
           APP_ENV: test
           LLM_MODE: "off"
+          PYTHONUTF8: "1"
           SCHEME_NAVIGATOR_AUTH_SECRET: "ci_pipeline_dummy_test_secret_32_characters_minimum"
         run: |
           pytest tests/ -v --ignore=tests/browser/

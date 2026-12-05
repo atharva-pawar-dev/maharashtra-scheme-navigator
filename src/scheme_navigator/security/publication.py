@@ -6,11 +6,12 @@ import hmac
 import json
 import os
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from scheme_navigator.domain.evidence import RuleEvidence, RuleVerificationStatus
+from scheme_navigator.domain.evidence import RuleVerificationStatus
 from scheme_navigator.domain.models import Scheme
 from scheme_navigator.security.models import CatalogueReleaseSignature, UserRole, UserSession
+
 
 def _get_release_signing_key() -> bytes:
     configured = os.getenv("SCHEME_NAVIGATOR_RELEASE_KEY")
@@ -107,7 +108,7 @@ class PublicationManager:
             authorized_schemes.append(signed_scheme)
 
         digest = self.calculate_catalogue_digest(authorized_schemes)
-        now_str = datetime.now(timezone.utc).isoformat()
+        now_str = datetime.now(UTC).isoformat()
         release_id = f"rel_{secrets.token_hex(8)}"
 
         payload = f"{release_id}:{version}:{len(authorized_schemes)}:{digest}:{now_str}:{admin_session.user_id}"

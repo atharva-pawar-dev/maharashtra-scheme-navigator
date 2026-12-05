@@ -189,8 +189,13 @@ def run_live_api_contract_check() -> dict:
         client = TestClient(app)
         try:
             dt_resp = client.get("/dv/doctypes")
-            if dt_resp.status_code != 200 or dt_resp.json().get("total") != 5:
-                errors.append(f"/dv/doctypes failed or missing 5 profiles: {dt_resp.status_code}")
+            dt_json = dt_resp.json() if dt_resp.status_code == 200 else {}
+            if (
+                dt_resp.status_code != 200
+                or dt_json.get("top_5_count") != 5
+                or dt_json.get("total", 0) < 5
+            ):
+                errors.append(f"/dv/doctypes failed or missing 5 core profiles: {dt_resp.status_code}")
 
             for sid in PILOT_SCHEME_SLOTS:
                 r = client.get(f"/dv/schemes/{sid}/slots")

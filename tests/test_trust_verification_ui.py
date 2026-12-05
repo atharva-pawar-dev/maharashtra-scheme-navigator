@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
 from scheme_navigator.domain.models import Language, RuleNode, Scheme, SourceReference
 from scheme_navigator.services.trust import (
-    SchemeTrustReport,
     SchemeTrustStatus,
     determine_trust_status,
     generate_trust_report,
@@ -35,7 +33,7 @@ def _make_dummy_scheme(
             source_name="Maharashtra Government Resolution No. XYZ",
             source_url="https://gr.maharashtra.gov.in/Site/Upload/GR/20240628.pdf",
             source_kind="government_resolution",
-            retrieved_at=datetime(2024, 7, 1, tzinfo=timezone.utc),
+            retrieved_at=datetime(2024, 7, 1, tzinfo=UTC),
             evidence_excerpt=excerpt,
             evidence_sha256=correct_hash,
             page_or_section="Para 1",
@@ -93,7 +91,7 @@ def test_determine_trust_status_lifecycle():
         rule_status="active",
         approved_by="local_demo_fixture_only",
         approval_reference="demo-fixture-2026",
-        last_verified_at=datetime.now(timezone.utc),
+        last_verified_at=datetime.now(UTC),
     )
     assert determine_trust_status(s5) == SchemeTrustStatus.ACTIVE
 
@@ -128,7 +126,7 @@ def test_generate_trust_report_multilingual():
     scheme = _make_dummy_scheme(
         scheme_id="test-report",
         rule_status="draft",
-        last_verified_at=datetime(2024, 7, 12, 12, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 12, 12, 0, tzinfo=UTC),
     )
 
     # English

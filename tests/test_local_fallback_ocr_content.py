@@ -9,9 +9,9 @@ Proves that:
 from __future__ import annotations
 
 import os
-import pymupdf as fitz
 from pathlib import Path
-import pytest
+
+import pymupdf as fitz
 
 from scheme_navigator.documents.audit import LocalFallbackDocumentExtractor
 

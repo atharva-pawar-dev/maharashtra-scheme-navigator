@@ -1,10 +1,10 @@
 # Application State Ledger (STATE.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-11-29T17:02:00+05:30  
-**Active Execution Program:** MSN-DV-001 / S1.1 — Real Citizen Integration: Your Papers (`S1_1_ACCEPTED`)  
+**Last Updated:** 2026-12-05T13:45:00+05:30  
+**Active Execution Program:** MSN-DV-001 / S1.1.1 — Quality & Regression Closure (Base S1.1 Commit: `c2c37f3fc9fdf987270688ffcc025fc7d00eb239`, `S1_1_ACCEPTED`)  
 **Governing Standard:** Evidence-Gated · Human-Governed · UI-First · Self-Auditing · Resumable  
 **Git Branch:** `feat/dv-001`  
-**Base Baselines:** Merged `5315441` (`origin/feat/dv-001` `852f374` + local `828fec4`), `dv-baseline` (`6d4495d`), `project-final-accepted` (`7adb0f9`)  
+**Base Baselines:** S1.1 Accepted (`c2c37f3fc9fdf987270688ffcc025fc7d00eb239`), Merged `5315441` (`origin/feat/dv-001` `852f374` + local `828fec4`), `dv-baseline` (`6d4495d`), `project-final-accepted` (`7adb0f9`)  
 **Execution Environment:** Authorisation Level A0 (Local Windows Developer Machine, Python 3.11.4, SQLite 3.x, Chromium Headless)
 
 ---
@@ -73,11 +73,26 @@ $$\mathbf{Honest\ Quality\ Baseline:\ 76.65\ /\ 100\ (Frozen\ Scorer\ v1)}$$
 - **Classification:** `S1_1_ACCEPTED` (`reports/dv/gates/s1_1.json`)
 - **Architecture Decision:** `docs/adr/dv-002-your-papers-route-and-spa-integration.md` (served `/dv/schemes/{scheme_id}/papers` connected via `openYourPapers(schemeId)` across Results cards, Details Modal, `#view-prepare`, and `#view-documents`, with `openDocumentAuditor(schemeId)` preserved).
 - **Protected Baseline Invariance:** Catalogue SHA-256 `b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b` verified (`88` schemes in `data/catalogue/schemes.json`; `87` active canonical + `2` quarantined in `SourceRegistry`).
-- **DV & Integration Test Evidence:**
+- **DV & Integration Test Evidence (S1.1 Commit `c2c37f3fc9fdf987270688ffcc025fc7d00eb239`):**
   - `scripts/dv_gates/s0_gate.py`: PASSED (`13` laws, `10` Age-Inclusion Playwright, `31/31` copy strings)
   - `scripts/dv_gates/s1_gate.py`: PASSED (`9` slot/model tests, `12/12` live-server Playwright `J4.1`–`J4.11` + Aaji)
   - `tests/dv/test_s1_1_slots_api.py`: `6/6` PASSED
   - `scripts/i18n_gate.py`: `LOCALIZATION_ACCEPTED` (`139` symmetric `I18N_PAGE` keys, `10/10` i18n Playwright tests)
-  - `reports/dv/s1_1_api_ui_parity.json`: `11/11` live schemes exact DOM/API parity + safe `404`
-  - Clean full `pytest tests/` run: `741 passed, 1 failed` (`tests/test_playwright_backend_restart_persistence.py` pre-existing MSN-I18N-001 Marathi `'v2 (सक्रिय)'` vs `'v2 (Active)'` assertion mismatch preserved per Rules 5 & 6).
+  - `reports/dv/s1_1_api_ui_parity.json` (S1.1): `11/11` live schemes exact DOM/API parity + safe `404`
+  - Pre-S1.1.1 full `pytest tests/` run at `c2c37f3`: `741 passed, 1 failed` (`742` collected; single failure in `tests/test_playwright_backend_restart_persistence.py` due to MSN-I18N-001 Marathi `'v2 (सक्रिय)'` vs outdated English `'v2 (Active)'` assertion).
 - **S2 Boundary:** Camera capture, new document upload/OCR pipelines, and S2 storage remain unstarted.
+
+---
+
+## 5. MSN-DV-001 / S1.1.1 Quality, Provenance & CI Closure
+
+- **Localized Badge Test Closure:** Updated `tests/test_playwright_backend_restart_persistence.py` without changing default Marathi (`mr`) UI to verify Marathi (`v2 (सक्रिय)` / `v1 (बदललेले)`), English (`v2 (Active)` / `v1 (Superseded)`), and Hindi (`v2 (सक्रिय)` / `v1 (प्रतिस्थापित)`) both pre- and post-backend restart.
+- **10-Pilot Semantic & Source Provenance Audit (`reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`):**
+  - Added versioned trilingual `DOC-DISABILITY-CERT` (`1.0.0`) under `EXTENDED_DOCTYPES` (preserving `TOP_5_DOCTYPES` at `5`); fixed `SLOT-VAYO-DISABILITY` (`DOC-INCOME-CERT` -> `DOC-DISABILITY-CERT`, downgraded to `UNDER_RESEARCH` since GR Clause 4 omits formal certificate spec), added `SLOT-IGNDPS-DISABILITY` (`>=80%`, `SOURCE_VERIFIED`), fixed `SLOT-EBC-RATION` (`MANDATORY` -> `OPTIONAL`, `UNDER_RESEARCH`), removed unsupported alternative assertions across Vayoshri/IGNDPS/IGNWPS/Ramai, reclassified `SLOT-OBC-INCOME` to `CONFLICTING` (`POL-OBC-01`), and downgraded all unquoted identity/bank/supporting slots (`15/33` total slots conservative `UNDER_RESEARCH`/`CONFLICTING` -> `REQUIREMENT_UNCONFIRMED`; `18/33` `SOURCE_VERIFIED` backed by exact GR/Guideline PDF URLs, sections, verbatim `data/raw/*.txt` quotes, LF SHA-256 hashes, and `retrieved_at` timestamps; `0` fabricated `APPROVED` tiers).
+- **Copy Review Provenance Honesty (`src/scheme_navigator/dv/strings.py`, `reports/dv/STATE.json`):** Replaced inaccurate `native_reviewed` / `native_reviewed_ratio: 1.0` with `native_review_pending` (`0/31` reviewed, `0.0` ratio, `31/31` pending).
+- **CI Branch & Workflow Repair (`.github/workflows/ci.yml`, `pyproject.toml`):** Added `feat/dv-001` push/PR triggers alongside `main`/`release/*`, repaired `pyproject.toml` `[test]` extra & Ruff `B008` `extend-immutable-calls` config (`All checks passed!` across `src/` & `tests/`), switched Gate G23 step to `scripts/ast_test_inventory.py`, and added Playwright Chromium setup in CI.
+- **S1.1.1 Sequential Verification & Gate Results (Local Closure Prior to CI Push):**
+  - `s0_gate.py`: `PASSED`; `s1_gate.py`: `PASSED`; `s1_1_gate.py`: `S1_1_ACCEPTED`; `s1_1_1_gate.py --audit-only`: `S1_1_1_ACCEPTED` (`18/33` `SOURCE_VERIFIED`, `15/33` `REQUIREMENT_UNCONFIRMED`, `0/31` native reviewed).
+  - `i18n_gate.py`: `LOCALIZATION_ACCEPTED` (`139` keys symmetric); `test_playwright_backend_restart_persistence.py`: `1 passed`.
+  - Full `pytest tests/`: `743 passed, 0 failed` (`exit=0`); 13 Playwright suites: `127 passed, 0 failed` (`exit=0`); `scripts/security_audit_scanner.py`: `0` findings; `scripts/ast_test_inventory.py` (Gate G23): `PASS` (`86` files, `694` tests, `3186` assertions); `scripts/verify_deployment.py --in-process`: `all_passed=true`.
+  - Evidence Artifacts: `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/s1_1_1_test_results.json`, `reports/dv/gates/s1_1_1.json`. Real GitHub Actions CI run on `feat/dv-001` pending commit/push.

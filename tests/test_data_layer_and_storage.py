@@ -4,25 +4,21 @@ from __future__ import annotations
 import tempfile
 import time
 from pathlib import Path
-import sys
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
 
 import pytest
 
 from scheme_navigator.security.storage import (
-    LocalStorageService,
-    StorageValidationError,
-    StorageError,
     MAX_PRESIGNED_TTL_SECONDS,
+    LocalStorageService,
+    StorageError,
+    StorageValidationError,
 )
 from scripts.migrate_sqlite_to_postgres import (
     POSTGRES_SCHEMA_DDL,
     generate_migration_summary,
-    extract_sqlite_data,
 )
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 # -------------------------------------------------------------------------

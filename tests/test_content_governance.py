@@ -3,16 +3,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
 from scheme_navigator.core.config import Settings
-from scheme_navigator.domain.models import Language, Scheme
-from scheme_navigator.security.models import AuditEventType
+from scheme_navigator.domain.models import Scheme
 from scheme_navigator.security.ssrf import validate_safe_url
 from scheme_navigator.services.catalog import SchemeCatalog, canonical_catalog
-from scheme_navigator.source_registry.models import SchemePublicationStatus
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

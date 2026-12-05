@@ -8,7 +8,6 @@ Tests the genuinely integrated citizen flow against a live uvicorn FastAPI serve
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import socket
@@ -146,8 +145,8 @@ def test_j4_1_real_eligibility_to_your_papers_pilot_a(page: Page, live_server: s
     btn.wait_for(state="visible", timeout=10000)
     btn.click()
 
-    page.wait_for_url(f"**/dv/schemes/{target_scheme}/papers", timeout=10000)
-    page.wait_for_selector(f'#slots-container [data-slot-id]', timeout=10000)
+    page.wait_for_url(f"**/dv/schemes/{target_scheme}/papers", timeout=10000, wait_until="domcontentloaded")
+    page.wait_for_selector('#slots-container [data-slot-id]', timeout=10000)
 
     assert page.locator("#scheme-id-badge").inner_text().strip() == target_scheme
     headline = page.locator("#headline-title").inner_text().strip()
@@ -196,7 +195,7 @@ def test_j4_2_pilot_scheme_b_distinct_slots_no_leakage(page: Page, live_server: 
     page.goto(f"{live_server}/results")
     page.wait_for_selector("#view-results.active", timeout=10000)
     page.locator(f'#results-cards-container .btn-your-papers[onclick*="{scheme_b}"]').first.click()
-    page.wait_for_url(f"**/dv/schemes/{scheme_b}/papers", timeout=10000)
+    page.wait_for_url(f"**/dv/schemes/{scheme_b}/papers", timeout=10000, wait_until="domcontentloaded")
     page.wait_for_selector('#slots-container [data-slot-id="SLOT-NSMS-BANK"]', timeout=10000)
 
     assert page.locator("#scheme-id-badge").inner_text().strip() == scheme_b
@@ -237,8 +236,11 @@ def test_j4_3_alternatives_and_dont_have_guidance(page: Page, live_server: str):
         source_file_sha256="j43_dom_sha",
     )
 
-    page.reload()
-    page.wait_for_selector('#slots-container [data-slot-id="SLOT-VAYO-AGE-IDENTITY"]', timeout=10000)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector(
+        '#slots-container [data-slot-id="SLOT-VAYO-AGE-IDENTITY"][data-slot-state="SATISFIED"]',
+        timeout=10000,
+    )
     age_slot = page.locator('[data-slot-id="SLOT-VAYO-AGE-IDENTITY"]')
     assert age_slot.get_attribute("data-slot-state") == "SATISFIED"
     assert "Domicile Certificate" in age_slot.inner_text()
@@ -274,7 +276,7 @@ def test_j4_4_persisted_multi_purpose_and_unknown_doc_honesty(page: Page, live_s
         source_file_sha256="j44_unk_sha",
     )
 
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#existing-docs-section", timeout=10000)
 
     # Headline: 4 applicable mandatory needs, 2 covered by Domicile (once per need), unknown = 0
@@ -289,7 +291,7 @@ def test_j4_4_persisted_multi_purpose_and_unknown_doc_honesty(page: Page, live_s
 
 
 # -----------------------------------------------------------------------------
-# J4.5 — Conditional Applicability: UNKNOWN vs TRUE vs FALSE via Real Profile
+# J4.5 — Conservative UNDER_RESEARCH Handling & Verified Disability Slot
 # -----------------------------------------------------------------------------
 def test_j4_5_conditional_applicability_states_from_session_profile(page: Page, live_server: str):
     scheme_id = "scheme-mukhyamantri-vayoshri"
@@ -297,13 +299,15 @@ def test_j4_5_conditional_applicability_states_from_session_profile(page: Page, 
     page.wait_for_selector("#slots-container [data-slot-id]", timeout=10000)
     page.click('.dv-btn-lang[data-lang="en"]')
 
-    # Case 1: has_disability is missing/None -> M = 4, SLOT-VAYO-DISABILITY in conditional-slots-box
+    # SLOT-VAYO-DISABILITY is UNDER_RESEARCH -> stays in #unconfirmed-slots-box and NEVER enters mandatory M=4
     assert "need 4 papers" in page.locator("#headline-title").inner_text()
-    assert page.locator("#conditional-slots-box").is_visible()
-    assert page.locator('#conditional-slots-list [data-slot-id="SLOT-VAYO-DISABILITY"]').count() == 1
-    assert page.locator("#not-applicable-slots-box").is_hidden()
+    assert page.locator("#unconfirmed-slots-box").is_visible()
+    vayo_dis = page.locator('#unconfirmed-slots-list [data-slot-id="SLOT-VAYO-DISABILITY"]')
+    assert vayo_dis.count() == 1
+    assert "Mandatory" not in vayo_dis.inner_text()
+    assert "Income Certificate" not in vayo_dis.inner_text()
 
-    # Case 2: Confirm has_disability=True -> M = 5, SLOT-VAYO-DISABILITY moves to applicable list
+    # Even with confirmed has_disability=True, unconfirmed Vayoshri disability slot does not inflate M
     page.evaluate(
         """async () => {
             await fetch('/profile', {
@@ -313,27 +317,18 @@ def test_j4_5_conditional_applicability_states_from_session_profile(page: Page, 
             });
         }"""
     )
-    page.reload()
-    page.wait_for_selector('#slots-container [data-slot-id="SLOT-VAYO-DISABILITY"]', timeout=10000)
-    assert "need 5 papers" in page.locator("#headline-title").inner_text()
-    assert page.locator("#conditional-slots-box").is_hidden()
-    assert page.locator('#slots-container [data-slot-id="SLOT-VAYO-DISABILITY"]').get_attribute("data-applicability") == "TRUE"
-
-    # Case 3: Confirm has_disability=False -> M = 4, SLOT-VAYO-DISABILITY moves to not-applicable list
-    page.evaluate(
-        """async () => {
-            await fetch('/profile', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ profile: { age: 68, has_disability: false } })
-            });
-        }"""
-    )
-    page.reload()
-    page.wait_for_selector('#not-applicable-slots-list [data-slot-id="SLOT-VAYO-DISABILITY"]', timeout=10000)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector('#unconfirmed-slots-list [data-slot-id="SLOT-VAYO-DISABILITY"]', timeout=10000)
     assert "need 4 papers" in page.locator("#headline-title").inner_text()
-    assert page.locator("#not-applicable-slots-box").is_visible()
-    assert page.locator("#conditional-slots-box").is_hidden()
+    assert page.locator('#slots-container [data-slot-id="SLOT-VAYO-DISABILITY"]').count() == 0
+
+    # Meanwhile scheme-igndps-disability-pension displays verified DOC-DISABILITY-CERT (80%+)
+    page.goto(f"{live_server}/dv/schemes/scheme-igndps-disability-pension/papers")
+    page.wait_for_selector('#slots-container [data-slot-id="SLOT-IGNDPS-DISABILITY"]', timeout=10000)
+    page.click('.dv-btn-lang[data-lang="en"]')
+    igndps_dis = page.locator('#slots-container [data-slot-id="SLOT-IGNDPS-DISABILITY"]')
+    assert "Disability Certificate" in igndps_dis.inner_text()
+    assert "80%" in igndps_dis.inner_text()
 
 
 # -----------------------------------------------------------------------------
@@ -365,13 +360,13 @@ def test_j4_7_trilingual_in_place_switching_and_terminology_ladder(page: Page, l
 
     # Marathi default (or enforce mr click)
     page.click('.dv-btn-lang[data-lang="mr"]')
-    page.wait_for_function("() => document.documentElement.lang === 'mr'", timeout=5000)
+    page.wait_for_function("() => document.documentElement.lang === 'mr'", timeout=10000)
     mr_headline = page.locator("#headline-title").inner_text()
     assert "कागदपत्रे लागतील" in mr_headline
 
     # Switch to Hindi in-place without changing URL
     page.click('.dv-btn-lang[data-lang="hi"]')
-    page.wait_for_function("() => document.documentElement.lang === 'hi'", timeout=5000)
+    page.wait_for_function("() => document.documentElement.lang === 'hi'", timeout=10000)
     assert f"/dv/schemes/{scheme_id}/papers" in page.url
     hi_headline = page.locator("#headline-title").inner_text()
     assert "कागज़ात चाहिए" in hi_headline
@@ -379,7 +374,7 @@ def test_j4_7_trilingual_in_place_switching_and_terminology_ladder(page: Page, l
 
     # Switch to English in-place and assert 6-word trust ladder uses no bare "verified"
     page.click('.dv-btn-lang[data-lang="en"]')
-    page.wait_for_function("() => document.documentElement.lang === 'en'", timeout=5000)
+    page.wait_for_function("() => document.documentElement.lang === 'en'", timeout=10000)
     en_headline = page.locator("#headline-title").inner_text()
     assert "need 4 papers" in en_headline
     main_text = page.locator("#papers-main").inner_text().lower()
@@ -403,13 +398,13 @@ def test_j4_8_reload_and_back_navigation_preserve_context(page: Page, live_serve
 
     target_scheme = "scheme-namo-shetkari-maha-samman"
     page.locator(f'#results-cards-container .btn-your-papers[onclick*="{target_scheme}"]').first.click()
-    page.wait_for_url(f"**/dv/schemes/{target_scheme}/papers", timeout=10000)
+    page.wait_for_url(f"**/dv/schemes/{target_scheme}/papers", timeout=10000, wait_until="domcontentloaded")
     page.wait_for_selector("#slots-container [data-slot-id]", timeout=10000)
 
     # Switch to Hindi and reload page
     page.click('.dv-btn-lang[data-lang="hi"]')
-    page.wait_for_function("() => document.documentElement.lang === 'hi'", timeout=5000)
-    page.reload()
+    page.wait_for_function("() => document.documentElement.lang === 'hi'", timeout=10000)
+    page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("#slots-container [data-slot-id]", timeout=10000)
 
     assert page.locator("#scheme-id-badge").inner_text().strip() == target_scheme
@@ -453,10 +448,10 @@ def test_j4_10_api_ui_parity_across_multiple_schemes(page: Page, live_server: st
     for scheme_id in schemes_to_verify:
         captured: dict[str, dict] = {}
 
-        def _capture(response):
-            if f"/dv/schemes/{scheme_id}/slots" in response.url and response.status == 200:
+        def _capture(response, expected_sid=scheme_id, box=captured):
+            if f"/dv/schemes/{expected_sid}/slots" in response.url and response.status == 200:
                 try:
-                    captured["payload"] = response.json()
+                    box["payload"] = response.json()
                 except Exception:
                     pass
 

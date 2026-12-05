@@ -15,13 +15,12 @@ Verifies:
 from __future__ import annotations
 
 from datetime import date, timedelta
-import pytest
 
-from scheme_navigator.domain.models import ExtractedDocument, CitizenProfile
+from scheme_navigator.domain.models import CitizenProfile, ExtractedDocument
 from scheme_navigator.services.catalog import canonical_catalog
 from scheme_navigator.services.document_prep import (
-    prepare_intelligent_document_audit,
     DocumentMatchStatus,
+    prepare_intelligent_document_audit,
 )
 
 

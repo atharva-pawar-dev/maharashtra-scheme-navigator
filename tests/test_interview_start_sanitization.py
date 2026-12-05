@@ -1,7 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
-from scheme_navigator.domain.models import CitizenProfile, InterviewStart, Language, InterviewMode
+from scheme_navigator.domain.models import CitizenProfile, InterviewStart
+
 
 @pytest.fixture
 def client():

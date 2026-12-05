@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import StrEnum
-from hashlib import sha256
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from scheme_navigator.domain.models import Language, RuleNode, SourceReference
+from scheme_navigator.domain.models import Language, RuleNode
 
 
 class SchemeStatus(StrEnum):
@@ -61,7 +60,7 @@ class MultilingualText(BaseModel):
     hi: str = Field(default="", max_length=2000)
 
     @model_validator(mode="after")
-    def at_least_one_language(self) -> "MultilingualText":
+    def at_least_one_language(self) -> MultilingualText:
         if not (self.en or self.mr or self.hi):
             raise ValueError("MultilingualText requires at least one non-empty language text.")
         return self
@@ -156,7 +155,7 @@ class RuleEvidence(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_verification_integrity(self) -> "RuleEvidence":
+    def validate_verification_integrity(self) -> RuleEvidence:
         if self.effective_until is not None and self.effective_until < self.effective_from:
             raise ValueError(
                 f"effective_until ({self.effective_until}) cannot precede effective_from ({self.effective_from})."
@@ -204,7 +203,7 @@ class LegalApprovalMetadata(BaseModel):
     digital_signature_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
     @model_validator(mode="after")
-    def validate_non_demo_approval(self) -> "LegalApprovalMetadata":
+    def validate_non_demo_approval(self) -> LegalApprovalMetadata:
         ref = self.approval_reference.casefold()
         rev = self.reviewer_id.casefold()
         disallowed = {"demo", "fixture", "synthetic", "not_for_production", "test"}

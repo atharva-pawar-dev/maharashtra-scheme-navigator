@@ -14,17 +14,15 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
-import pytest
 
 from scheme_navigator.documents.audit import (
+    ExtractedDocument,
     LocalFallbackDocumentExtractor,
     assess_image_quality,
     detect_missing_pages,
-    ExtractedDocument,
 )
 from scheme_navigator.documents.grouping import (
     group_pdf_page_extractions,
-    PdfDocumentGroup,
 )
 
 SPECIMENS_DIR = Path(__file__).resolve().parent / "fixtures" / "specimens"

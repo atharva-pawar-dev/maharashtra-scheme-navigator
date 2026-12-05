@@ -5,6 +5,7 @@ Validates the complete citizen journey in the browser against the live running a
 
 import threading
 import time
+
 import pytest
 import uvicorn
 from playwright.sync_api import sync_playwright
@@ -244,7 +245,7 @@ def test_19_english_mode_purity(page, live_server):
     time.sleep(0.5)
 
     visible_text = page.locator("body").inner_text()
-    lines = [l for l in visible_text.splitlines() if "मराठी" not in l and "हिंदी" not in l]
+    lines = [ln for ln in visible_text.splitlines() if "मराठी" not in ln and "हिंदी" not in ln]
     cleaned = "\n".join(lines)
 
     import re

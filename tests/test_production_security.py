@@ -1,10 +1,5 @@
 from __future__ import annotations
 
-import io
-import time
-from datetime import datetime, timezone
-from pathlib import Path
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -12,15 +7,9 @@ from scheme_navigator.api.main import app
 from scheme_navigator.security.audit_logger import audit_logger
 from scheme_navigator.security.auth import SessionManager, session_manager
 from scheme_navigator.security.models import AuditEventType, UserRole
-from scheme_navigator.security.publication import (
-    PublicationAuthorizationError,
-    publication_manager,
-)
 from scheme_navigator.security.rate_limiter import InMemoryRateLimiter
-from scheme_navigator.security.retention import purge_expired_data
 from scheme_navigator.security.ssrf import validate_safe_url
 from scheme_navigator.security.upload import (
-    sanitize_filename,
     validate_uploaded_document_security,
 )
 

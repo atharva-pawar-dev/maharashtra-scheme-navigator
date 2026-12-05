@@ -5,9 +5,11 @@ Validates the 11 critical scenarios specified in Part 10.
 
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
 from scheme_navigator.security.auth import session_manager
 from scheme_navigator.security.models import UserRole
+
 
 @pytest.fixture
 def client():
@@ -210,7 +212,7 @@ def test_3_stale_results_prevention(client, citizen_auth):
 
     # 3. Retrieve results by thread_id endpoint
     fetch_res = client.get(
-        f"/interview/run_foc_isolated/results",
+        "/interview/run_foc_isolated/results",
         headers=citizen_auth
     )
     assert fetch_res.status_code == 200

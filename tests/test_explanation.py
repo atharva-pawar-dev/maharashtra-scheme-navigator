@@ -2,29 +2,21 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app, catalog
-from scheme_navigator.domain.evidence import (
-    OfficialSourceType,
-    RuleEvidence,
-    RuleVerificationStatus,
-)
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    EligibilityResult,
     EligibilityStatus,
     ExtractedDocument,
     Language,
     RuleNode,
     Scheme,
 )
-from scheme_navigator.services.catalog import SchemeCatalog
 from scheme_navigator.services.explanation import (
     ConditionStatus,
-    ExplainedCondition,
-    SchemeExplanation,
     ValueProvenance,
     explain_eligibility,
     generate_scheme_explanation,
@@ -46,7 +38,7 @@ def candidates_dir() -> Path:
 @pytest.fixture
 def majhi_ladki_bahin_candidate(candidates_dir) -> Scheme:
     path = candidates_dir / "mukhyamantri-majhi-ladki-bahin.json"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     return Scheme.model_validate(data)
 
@@ -422,7 +414,7 @@ def test_all_seven_candidate_schemes_remain_under_review(candidates_dir):
     )
 
     for filepath in candidate_files:
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             data = json.load(f)
         scheme = Scheme.model_validate(data)
 

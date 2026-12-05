@@ -10,18 +10,18 @@ Authoritative acceptance tests for Part 20 covering:
 - Minimum Residency Duration Verification
 """
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
 from scheme_navigator.domain.jurisdiction import (
-    JurisdictionService,
     JurisdictionScope,
-    LocalGovernmentType,
     jurisdiction_service,
 )
 from scheme_navigator.domain.models import CitizenProfile
 from scheme_navigator.services.catalog import canonical_catalog
-from scheme_navigator.services.rule_engine import evaluate_scheme
 
 
 @pytest.fixture
@@ -571,8 +571,6 @@ def test_residency_duration_statutory_evaluation():
 # =========================================================================
 # ADDITIONAL HIERARCHY SCOPES (DIVISION, WARD, NAGAR PANCHAYAT, ZP, SPECIAL AREA)
 # =========================================================================
-
-from types import SimpleNamespace
 
 
 def test_division_scope_evaluation():

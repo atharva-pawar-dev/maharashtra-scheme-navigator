@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import io
 import re
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
-from scheme_navigator.agents.interviewer import _parse_answer, QUESTION_SPECS
+from scheme_navigator.agents.interviewer import QUESTION_SPECS, _parse_answer
 from scheme_navigator.agents.voice import Transcription
 from scheme_navigator.api.main import app
 
@@ -244,7 +243,7 @@ def test_typed_answer_fallback_remains_functional(client):
 # --------------------------------------------------------------------------
 
 def test_multilingual_question_specs_and_choices():
-    for field, spec in QUESTION_SPECS.items():
+    for _field, spec in QUESTION_SPECS.items():
         assert "labels" in spec
         assert "en" in spec["labels"]
         assert "mr" in spec["labels"]
@@ -299,12 +298,12 @@ def test_ui_translation_dictionary_completeness():
     assert "hi: {" in html_content
 
     # Check key markers across languages
-    for lang in ["en", "mr", "hi"]:
-        assert f"brand_name:" in html_content
-        assert f"btn_confirm_submit:" in html_content
-        assert f"btn_mic_label:" in html_content
-        assert f"voice_transcribing:" in html_content
-        assert f"consent_bhashini_label:" in html_content
+    for _lang in ["en", "mr", "hi"]:
+        assert "brand_name:" in html_content
+        assert "btn_confirm_submit:" in html_content
+        assert "btn_mic_label:" in html_content
+        assert "voice_transcribing:" in html_content
+        assert "consent_bhashini_label:" in html_content
 
 
 def test_ui_contains_voice_recording_and_confirmation_elements():

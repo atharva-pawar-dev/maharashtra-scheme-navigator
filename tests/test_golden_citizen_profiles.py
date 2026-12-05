@@ -15,8 +15,10 @@ Covers deterministic evaluation across Maharashtra canonical schemes:
 
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
 from scheme_navigator.services.catalog import canonical_catalog
+
 
 @pytest.fixture
 def client():

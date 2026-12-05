@@ -4,9 +4,10 @@ Test Governance Review Queue & Human Attestation Workflow (TRIMURTI v3 / Invaria
 
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
-from scheme_navigator.security.models import UserRole
 from scheme_navigator.security.auth import session_manager
+from scheme_navigator.security.models import UserRole
 
 
 @pytest.fixture
@@ -121,7 +122,7 @@ def test_rule_approval_workflow_and_hash_invalidation(tmp_path):
     assert len(valid_v2) == 0
 
     # 4. Invalidate attestations for scheme
-    invalidated_count = store.invalidate_attestations_for_scheme(scheme_id, reason="Rule modified in GR 2026-B")
+    store.invalidate_attestations_for_scheme(scheme_id, reason="Rule modified in GR 2026-B")
     # Attestation and rule approval are separate tables
     test_attestations = [a for a in store.list_attestations() if a.scheme_id == scheme_id]
     assert len(test_attestations) == 0  # no attestation was recorded for test-scheme-welfare, confirming separation
@@ -130,6 +131,7 @@ def test_rule_approval_workflow_and_hash_invalidation(tmp_path):
 def test_production_database_remains_uncontaminated():
     """Verify that data/ingestion.sqlite3 has 0 fake rule approvals and 0 demo fixtures."""
     from pathlib import Path
+
     from scheme_navigator.governance.attestation_store import AttestationStore
     base_dir = Path(__file__).resolve().parents[1]
     prod_store = AttestationStore(db_path=base_dir / "data" / "ingestion.sqlite3")

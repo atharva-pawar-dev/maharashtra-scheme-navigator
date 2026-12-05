@@ -8,13 +8,14 @@ Verifies:
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timezone
 import os
-from pathlib import Path
 import re
 import socket
 import threading
 import time
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -22,7 +23,6 @@ from playwright.sync_api import sync_playwright
 
 from scheme_navigator.api.main import app
 from scheme_navigator.domain.models import (
-    CitizenProfile,
     ExtractedDocument,
     Language,
     RuleNode,
@@ -95,7 +95,7 @@ def _make_dummy_scheme(scheme_id: str = "candidate-sanjay-gandhi-niradhar-anudan
                 source_name="Maharashtra Gazette",
                 source_url="https://maharashtra.gov.in/gazette",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )
@@ -169,7 +169,16 @@ def live_server():
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    time.sleep(1.5)
+    deadline = time.time() + 15.0
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"{base_url}/healthz", timeout=1.0) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError(f"Live server failed to become ready at {base_url}")
     yield base_url
     server.should_exit = True
     thread.join(timeout=3)

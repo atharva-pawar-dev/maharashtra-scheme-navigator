@@ -5,7 +5,6 @@ import hashlib
 from scheme_navigator.documents.grouping import group_pdf_page_extractions
 from scheme_navigator.domain.models import ExtractedDocument
 
-
 SOURCE_HASH = hashlib.sha256(b"synthetic-pdf").hexdigest()
 
 

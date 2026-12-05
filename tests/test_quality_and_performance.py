@@ -4,16 +4,13 @@ Tests for WS12: Quality Engineering, Localisation & Performance.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from scheme_navigator.domain.evidence import MultilingualText
 from scheme_navigator.domain.models import Language
 from scripts.benchmark_latency import run_benchmark
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_static_html_accessibility_wcag_and_gigw():

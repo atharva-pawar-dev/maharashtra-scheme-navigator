@@ -1,33 +1,28 @@
 from __future__ import annotations
 
-import io
 import os
 import socket
-import sqlite3
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import pytest
-from fastapi.testclient import TestClient
 import httpcore
 import httpx
+import pytest
+from fastapi.testclient import TestClient
 
+from scheme_navigator.agents.interview_store import InterviewSessionStore
 from scheme_navigator.api.main import app
 from scheme_navigator.core.config import settings
 from scheme_navigator.documents.review_store import DocumentReviewStore
-from scheme_navigator.agents.interview_store import InterviewSessionStore
-from scheme_navigator.ingestion.pipeline import ingest_public_source
 from scheme_navigator.security.auth import SessionManager, session_manager
-from scheme_navigator.security.models import UserRole, UserSession
-from scheme_navigator.security.rate_limiter import InMemoryRateLimiter, rate_limiter
+from scheme_navigator.security.models import UserRole
+from scheme_navigator.security.rate_limiter import rate_limiter
 from scheme_navigator.security.retention import purge_expired_data
 from scheme_navigator.security.ssrf import (
     SSRFSafeSyncBackend,
     SSRFSafeTransport,
-    is_private_or_loopback_ip,
-    validate_safe_url,
 )
 
 
@@ -58,11 +53,9 @@ def test_admin_bootstrap_one_time_only(client, monkeypatch):
     data1 = res1.json()
     assert data1["role"] == "catalogue_admin"
     assert data1["user_id"] == "root_admin_1"
-    token1 = data1["token"]
-
     # Verify session has short privileged TTL (default 1 hour)
     expires_at = datetime.fromisoformat(data1["expires_at"])
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     delta_hours = (expires_at - now).total_seconds() / 3600
     assert 0.8 <= delta_hours <= 1.2
 
@@ -273,7 +266,7 @@ def test_document_review_cascading_purge_and_retrieval(tmp_path: Path):
     review_id = record["review_id"]
 
     # Append an audit event directly in the SQLite database
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     with store._connect() as conn:
         conn.execute(
             """
@@ -298,7 +291,7 @@ def test_document_review_cascading_purge_and_retrieval(tmp_path: Path):
         assert evt_count == 1
 
     # Age record past expiry
-    past_iso = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    past_iso = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
     with store._connect() as conn:
         conn.execute("UPDATE document_reviews SET expires_at = ?", (past_iso,))
 
@@ -323,7 +316,7 @@ def test_interview_store_purge_on_restart(tmp_path: Path):
     assert store1.is_active("thread_alpha")
 
     # Age session past expiry
-    past_iso = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    past_iso = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
     with store1._metadata_connection:
         store1._metadata_connection.execute(
             "UPDATE interview_sessions SET expires_at = ? WHERE thread_id = ?",

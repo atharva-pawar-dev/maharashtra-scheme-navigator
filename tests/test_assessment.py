@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 
 from scheme_navigator.domain.models import (
     ApplicantAssessmentRequest,
@@ -10,7 +11,6 @@ from scheme_navigator.domain.models import (
 )
 from scheme_navigator.services.assessment import build_applicant_assessment
 from scheme_navigator.services.catalog import SchemeCatalog
-from datetime import date
 
 
 def make_income_document(

@@ -6,12 +6,12 @@ import hmac
 import os
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
-from typing import Mapping
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, Header, HTTPException, Request
 
 from scheme_navigator.security.models import UserRole, UserSession
+
 
 # Master session signing secret (can be overridden via environment)
 def _get_auth_secret_key() -> bytes:
@@ -89,7 +89,7 @@ class SessionManager:
         """Create a new authenticated session and issue a cryptographically signed token."""
         session_id = f"sess_{secrets.token_hex(16)}"
         uid = user_id or f"user_{secrets.token_hex(8)}"
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         
         from scheme_navigator.core.config import settings
         if role in {UserRole.ANALYST, UserRole.LEGAL_REVIEWER, UserRole.CATALOGUE_ADMIN}:
@@ -159,8 +159,8 @@ class SessionManager:
                 session_id=session_id,
                 user_id=uid,
                 role=role,
-                created_at=datetime.fromtimestamp(exp_ts - (SESSION_TTL_HOURS * 3600), timezone.utc),
-                expires_at=datetime.fromtimestamp(exp_ts, timezone.utc),
+                created_at=datetime.fromtimestamp(exp_ts - (SESSION_TTL_HOURS * 3600), UTC),
+                expires_at=datetime.fromtimestamp(exp_ts, UTC),
                 allowed_threads=[],
             )
             self._sessions[session_id] = session
@@ -222,8 +222,9 @@ class SessionManager:
         if owner is None:
             # Fallback to persistent SQLite document_reviews store across server restarts
             try:
-                from scheme_navigator.core.migrations import Path
                 import sqlite3
+
+                from scheme_navigator.core.migrations import Path
                 db_path = Path(__file__).resolve().parents[3] / "data" / "document_reviews.sqlite3"
                 if db_path.is_file():
                     with sqlite3.connect(str(db_path), timeout=5.0) as conn:
@@ -301,7 +302,7 @@ class SessionManager:
         return role_hierarchy.get(session.role, -1) >= role_hierarchy.get(required_role, 99)
 
     def purge_expired(self) -> int:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired_ids = [sid for sid, s in self._sessions.items() if s.expires_at < now]
         for sid in expired_ids:
             self._sessions.pop(sid, None)

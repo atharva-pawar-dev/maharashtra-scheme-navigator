@@ -4,14 +4,11 @@ Tests for WS10: CI/CD Pipeline & Rollback Strategy.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "src"))
-
 from scripts.rollback import RollbackManager
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_ci_workflow_specification():
@@ -21,7 +18,7 @@ def test_ci_workflow_specification():
     ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
     assert ci_path.exists(), "ci.yml workflow must exist"
 
-    with open(ci_path, "r", encoding="utf-8") as f:
+    with open(ci_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     assert "jobs" in data

@@ -7,13 +7,15 @@ Tests:
 - Document Auditor Multilingual Consistency (EN, MR, HI)
 """
 
+import socket
 import threading
 import time
+import urllib.request
+
 import pytest
 import uvicorn
 from playwright.sync_api import sync_playwright
 
-import socket
 from scheme_navigator.api.main import app
 
 
@@ -31,10 +33,18 @@ def live_server():
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    time.sleep(1.5)
+    deadline = time.time() + 15.0
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"{base_url}/healthz", timeout=1.0) as resp:
+                if resp.status == 200:
+                    break
+        except Exception:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError(f"Live server failed to become ready at {base_url}")
     yield base_url
     server.should_exit = True
-    thread.join(timeout=3)
     thread.join(timeout=3)
 
 

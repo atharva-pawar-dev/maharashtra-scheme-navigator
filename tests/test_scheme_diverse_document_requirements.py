@@ -1,26 +1,17 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
-import pytest
-
-from scheme_navigator.core.citizen_store import CitizenProfileStore
-from datetime import datetime, timezone
 import hashlib
-from pathlib import Path
-import pytest
+from datetime import UTC, datetime
 
 from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.domain.models import ExtractedDocument, RuleNode, Scheme, SourceReference
 from scheme_navigator.services.document_prep import (
-    CANONICAL_SCHEME_ALIAS_MAP,
     DocumentMatchStatus,
     get_all_scheme_document_requirements,
     get_scheme_document_requirements,
     prepare_intelligent_document_audit,
 )
 from scheme_navigator.source_registry.registry import SourceRegistry
-
 
 REPRESENTATIVE_SCHEME_FAMILIES = [
     ("MHA-S-0001", "candidate-sanjay-gandhi-niradhar-anudan", "Income-tested Pension"),
@@ -56,7 +47,7 @@ def _make_dummy_scheme(scheme_id: str, name: str, department: str, req_docs: lis
                 source_name="Maharashtra Government Gazette",
                 source_url="https://maharashtra.gov.in/gazette",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )
@@ -67,7 +58,7 @@ def _make_dummy_scheme(scheme_id: str, name: str, department: str, req_docs: lis
 def test_representative_12_scheme_families_exist_in_registry():
     """Verify that all 12 representative scheme families have verified document requirements."""
     registry = SourceRegistry()
-    all_reqs = get_all_scheme_document_requirements()
+    get_all_scheme_document_requirements()
 
     for mha_alias, canonical_id, description in REPRESENTATIVE_SCHEME_FAMILIES:
         reqs_canon = get_scheme_document_requirements(canonical_id)
@@ -84,7 +75,7 @@ def test_representative_12_scheme_families_exist_in_registry():
 
 def test_readiness_computation_for_all_12_schemes():
     """Verify readiness engine accurately computes baseline missing state and satisfaction for all 12 schemes."""
-    for mha_alias, canonical_id, description in REPRESENTATIVE_SCHEME_FAMILIES:
+    for mha_alias, canonical_id, _description in REPRESENTATIVE_SCHEME_FAMILIES:
         req_data = get_scheme_document_requirements(canonical_id)
         scheme_obj = _make_dummy_scheme(
             scheme_id=canonical_id,

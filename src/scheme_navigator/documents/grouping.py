@@ -119,7 +119,7 @@ def _merge_page_group(
     merged_data["extraction_notes"] = notes[:20]
     merged_data["source_file_sha256"] = source_file_sha256
     merged_data["document_id"] = hashlib.sha256(
-        f"{source_file_sha256}:logical-document:{group_index}".encode("utf-8")
+        f"{source_file_sha256}:logical-document:{group_index}".encode()
     ).hexdigest()[:16]
 
     page_numbers = tuple(page_number for page_number, _ in pages)

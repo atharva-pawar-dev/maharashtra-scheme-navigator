@@ -1,0 +1,136 @@
+{
+  "mission_id": "MSN-DV-S1.1.1",
+  "tested_base_commit": "c2c37f3fc9fdf987270688ffcc025fc7d00eb239",
+  "timestamp": "2026-12-05T08:32:18.505850+00:00",
+  "all_local_checks_passed": true,
+  "steps": [
+    {
+      "step": "1_s0_exit_gate",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/dv_gates/s0_gate.py",
+      "exit_code": 0,
+      "duration_seconds": 70.79,
+      "passed": true,
+      "stdout_tail": "======================================================================\nMSN-DV-001 SLICE 0 (S0) EXIT GATE EXECUTION\n======================================================================\n1/3 Running Citizen Copy Linter...\n    Exit code: 0 (passed: True)\n2/3 Running 13 Truth Contract Law Tripwires...\n    Exit code: 0 (passed: True)\n3/3 Running Age-Inclusion Ergonomics Battery (Playwright)...\n    Exit code: 0 (passed: True)\n----------------------------------------------------------------------\nS0 Gate Report written to: C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\reports\\dv\\gates\\s0.json\nGATE VERDICT: PASSED\n======================================================================"
+    },
+    {
+      "step": "2_s1_exit_gate",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/dv_gates/s1_gate.py",
+      "exit_code": 0,
+      "duration_seconds": 119.32,
+      "passed": true,
+      "stdout_tail": "======================================================================\nMSN-DV-001 SLICE 1 (S1) EXIT GATE EXECUTION\n======================================================================\n1/5 Running Citizen Copy Linter...\n    Exit code: 0 (passed: True)\n2/5 Running 13 Truth Contract Law Tripwires...\n    Exit code: 0 (passed: True)\n3/5 Running Models, Slots & Denominator Honesty Tests...\n    Exit code: 0 (passed: True)\n4/5 Running Age-Inclusion Battery (Playwright)...\n    Exit code: 0 (passed: True)\n5/5 Running Journey J4 Checklist Logic (Playwright)...\n    Exit code: 0 (passed: True)\n----------------------------------------------------------------------\nS1 Gate Report written to: C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\reports\\dv\\gates\\s1.json\nGATE VERDICT: PASSED\n======================================================================"
+    },
+    {
+      "step": "3_s1_1_exit_gate",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/dv_gates/s1_1_gate.py",
+      "exit_code": 0,
+      "duration_seconds": 496.16,
+      "passed": true,
+      "stdout_tail": "========================================================================\nMSN-DV-S1.1 INTEGRATION CLOSURE EXIT GATE\n========================================================================\n1/12 Running s0_exit_gate...\n    Exit code: 0 (passed: True, 29.18s)\n2/12 Running s1_exit_gate...\n    Exit code: 0 (passed: True, 105.38s)\n3/12 Running s1_1_slots_api_tests...\n    Exit code: 0 (passed: True, 19.84s)\n4/12 Running i18n_consistency_tests...\n    Exit code: 0 (passed: True, 66.67s)\n5/12 Running i18n_exit_gate...\n    Exit code: 0 (passed: True, 74.96s)\n6/12 Running browser_auditor_regression...\n    Exit code: 0 (passed: True, 34.48s)\n7/12 Running playwright_15_journeys_regression...\n    Exit code: 0 (passed: True, 93.37s)\n8/12 Running trilingual_parity_regression...\n    Exit code: 0 (passed: True, 31.68s)\n9/12 Running multilingual_voice_storage_contract...\n    Exit code: 0 (passed: True, 27.48s)\n10/12 Checking catalogue SHA-256 and 10-pilot registry...\n    Passed: True\n11/12 Running static truth, honesty & anti-mock audit...\n    Passed: True\n12/12 Running live API contract verification...\n    Passed: True\n------------------------------------------------------------------------\nS1.1 Gate Report written to: C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\reports\\dv\\gates\\s1_1.json\nCLASSIFICATION: S1_1_ACCEPTED\n========================================================================",
+      "stderr_tail": "INFO:httpx2:HTTP Request: GET http://testserver/dv/doctypes \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-namo-shetkari-maha-samman/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-pm-kisan/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-mukhyamantri-vayoshri/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-igndps-disability-pension/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-ignwps-widow-pension/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-ebc-tuition-waiver/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/candidate-post-matric-obc/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-cmegp-self-employment/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-annasaheb-patil-ir2/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/scheme-ramai-awas-yojana/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/candidate-majhi-ladki-bahin/slots \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/dv/schemes/nonexistent-gate-check-xyz/slots \"HTTP/1.1 404 Not Found\"\nINFO:httpx2:HTTP Request: POST http://testserver/profile/reset \"HTTP/1.1 200 OK\""
+    },
+    {
+      "step": "4_localization_gate",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/i18n_gate.py",
+      "exit_code": 0,
+      "duration_seconds": 74.06,
+      "passed": true,
+      "stdout_tail": "=== Running MSN-I18N-001 Localization Gate ===\nKey symmetry: 139 keys, symmetric=True\nMarkup integrity: passed=True\nRunning test battery tests/i18n/test_language_consistency.py...\nTests: 10 passed, 0 failed (exit code 0)\nGate completed: LOCALIZATION_ACCEPTED"
+    },
+    {
+      "step": "5_backend_restart_persistence",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe -m pytest tests/test_playwright_backend_restart_persistence.py -v",
+      "exit_code": 0,
+      "duration_seconds": 30.68,
+      "passed": true,
+      "counts": {
+        "collected": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "summary_line": "============================= 1 passed in 26.31s =============================="
+      },
+      "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.11.4, pytest-8.4.2, pluggy-1.7.0 -- C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe\ncachedir: .pytest_cache\nrootdir: C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\nconfigfile: pyproject.toml\nplugins: anyio-4.15.1, langsmith-0.14.13, asyncio-1.4.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollecting ... collected 1 item\n\ntests/test_playwright_backend_restart_persistence.py::test_browser_restart_durability_and_document_replacement PASSED [100%]\n\n============================= 1 passed in 26.31s =============================="
+    },
+    {
+      "step": "6_full_pytest_suite",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe -m pytest tests/ --tb=short -q",
+      "exit_code": 0,
+      "duration_seconds": 358.0,
+      "passed": true,
+      "counts": {
+        "collected": null,
+        "passed": 743,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "summary_line": "743 passed in 353.04s (0:05:53)"
+      },
+      "stdout_tail": "........................................................................ [  9%]\n........................................................................ [ 19%]\n........................................................................ [ 29%]\n........................................................................ [ 38%]\n........................................................................ [ 48%]\n........................................................................ [ 58%]\n........................................................................ [ 67%]\n........................................................................ [ 77%]\n........................................................................ [ 87%]\n........................................................................ [ 96%]\n.......................                                                  [100%]\n743 passed in 353.04s (0:05:53)"
+    },
+    {
+      "step": "7_relevant_playwright_suites",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe -m pytest tests/dv/test_j4_checklist_logic.py tests/dv/test_age_inclusion_battery.py tests/i18n/test_language_consistency.py tests/test_playwright_backend_restart_persistence.py tests/test_browser_document_auditor_journey.py tests/test_browser_citizen_experience.py tests/test_browser_municipal_citizen_journey.py tests/test_trilingual_parity.py tests/test_playwright_15_citizen_journeys.py tests/test_playwright_five_citizen_acceptance.py tests/test_playwright_sc_g2_reconciliation.py tests/test_playwright_scheme_issue_reporting.py tests/test_playwright_trimurti_v4_acceptance.py --tb=short -q",
+      "exit_code": 0,
+      "duration_seconds": 236.36,
+      "passed": true,
+      "counts": {
+        "collected": null,
+        "passed": 127,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "summary_line": "127 passed in 231.22s (0:03:51)"
+      },
+      "stdout_tail": "........................................................................ [ 56%]\n.......................................................                  [100%]\n127 passed in 231.22s (0:03:51)"
+    },
+    {
+      "step": "8_catalogue_and_provenance_audit",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/dv_gates/s1_1_1_gate.py --audit-only",
+      "exit_code": 0,
+      "duration_seconds": 8.42,
+      "passed": true,
+      "stdout_tail": "========================================================================\nMSN-DV-S1.1.1 QUALITY & REGRESSION CLOSURE EXIT GATE\n========================================================================\nRunning 10-pilot semantic, provenance & copy review audit...\n    Passed: True\n------------------------------------------------------------------------\nS1.1.1 Gate Report written to: C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\reports\\dv\\gates\\s1_1_1.json\nCLASSIFICATION: S1_1_1_ACCEPTED\n========================================================================"
+    },
+    {
+      "step": "9a_ruff_linter",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\ruff.exe check src tests",
+      "exit_code": 0,
+      "duration_seconds": 0.1,
+      "passed": true,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "step": "9b_security_audit_scanner",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/security_audit_scanner.py",
+      "exit_code": 0,
+      "duration_seconds": 1.5,
+      "passed": true,
+      "stdout_tail": "Scanned 66 files in src/. Findings: 0. Result written to C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\release\\evidence\\ws6\\E-WS6-002_security_scan.json"
+    },
+    {
+      "step": "9c_ast_test_inventory_g23",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/ast_test_inventory.py",
+      "exit_code": 0,
+      "duration_seconds": 0.8,
+      "passed": true,
+      "stdout_tail": "============================================================\nAST TEST INVENTORY AUDIT (GATE G23)\n============================================================\nBaseline: 44 files, 398 tests, 1902 assertions\nCurrent:  86 files, 694 tests, 3186 assertions\nDelta:    +42 files, +296 tests, +1284 assertions\nVERDICT: PASS (Test suite strictly non-weakening)\n============================================================"
+    },
+    {
+      "step": "9d_verify_deployment_in_process",
+      "command": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\.venv\\Scripts\\python.exe scripts/verify_deployment.py --in-process",
+      "exit_code": 0,
+      "duration_seconds": 6.54,
+      "passed": true,
+      "stdout_tail": "      \"passed\": true,\n      \"response\": {\n        \"status\": \"ok\",\n        \"environment\": \"local\",\n        \"demo_fixtures_enabled\": \"true\"\n      }\n    },\n    \"security_headers\": {\n      \"passed\": true,\n      \"details\": {\n        \"x-content-type-options\": true,\n        \"x-frame-options\": true,\n        \"content-security-policy\": true\n      }\n    },\n    \"readyz\": {\n      \"status_code\": 200,\n      \"passed\": true,\n      \"response\": {\n        \"status\": \"ready\",\n        \"schemes_loaded\": 2,\n        \"storage_ready\": true,\n        \"environment\": \"local\",\n        \"demo_fixtures_enabled\": true,\n        \"data_retention_hours\": 24\n      }\n    },\n    \"schemes\": {\n      \"status_code\": 200,\n      \"count\": 2,\n      \"passed\": true\n    },\n    \"anonymous_session\": {\n      \"status_code\": 200,\n      \"passed\": true,\n      \"has_cookie\": true\n    }\n  },\n  \"all_passed\": true\n}",
+      "stderr_tail": "INFO:httpx2:HTTP Request: GET http://testserver/healthz \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/readyz \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: GET http://testserver/schemes \"HTTP/1.1 200 OK\"\nINFO:httpx2:HTTP Request: POST http://testserver/auth/session \"HTTP/1.1 200 OK\""
+    }
+  ],
+  "github_actions_ci": {
+    "status": "PENDING_PUSH_AFTER_LOCAL_VERIFICATION",
+    "run_url": null,
+    "commit_sha": null,
+    "conclusion": null
+  }
+}

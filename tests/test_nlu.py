@@ -4,14 +4,9 @@ import pytest
 
 from scheme_navigator.agents.interviewer import _parse_answer
 from scheme_navigator.services.nlu import (
-    InterpretationResult,
-    interpret_answer,
     interpret_boolean_slot,
     interpret_gender_slot,
-    interpret_number_slot,
-    interpret_resident_state,
 )
-
 
 # --------------------------------------------------------------------------
 # 1. Natural Affirmation Recognition (English, Marathi, Hindi)
@@ -402,6 +397,7 @@ def test_ambiguous_and_uncertain_gender_responses():
 
 def test_successful_transition_to_next_question_after_gender():
     from fastapi.testclient import TestClient
+
     from scheme_navigator.api.main import app
 
     with TestClient(app) as client:

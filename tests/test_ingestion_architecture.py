@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
 from scheme_navigator.ingestion.dedup import detect_scheme_duplicates
-from scheme_navigator.ingestion.lineage import get_scheme_lineage, list_registered_lineages
+from scheme_navigator.ingestion.lineage import get_scheme_lineage
 from scheme_navigator.ingestion.models import (
-    AmendmentType,
     IngestedSnapshot,
     IngestionReviewItem,
     IngestionReviewStatus,

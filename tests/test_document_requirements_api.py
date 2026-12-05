@@ -298,6 +298,7 @@ def test_quarantined_fixtures_not_in_decision_ready_pool():
 def test_quarantined_fixtures_isolated_from_production_attestations():
     """Real production attestation store does not hold completeness attestations for demo fixtures."""
     from pathlib import Path
+
     from scheme_navigator.governance.attestation_store import AttestationStore
     base_dir = Path(__file__).resolve().parents[1]
     prod_store = AttestationStore(db_path=base_dir / "data" / "ingestion.sqlite3")

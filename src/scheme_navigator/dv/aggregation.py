@@ -10,12 +10,11 @@ Enforces:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Dict, List, Optional, Set
+from dataclasses import dataclass
+from enum import StrEnum
 
 
-class CheckVerdict(str, Enum):
+class CheckVerdict(StrEnum):
     PASS = "PASS"
     FAIL = "FAIL"
     UNCERTAIN = "UNCERTAIN"
@@ -23,7 +22,7 @@ class CheckVerdict(str, Enum):
     NOT_CHECKED = "NOT_CHECKED"
 
 
-class AuthenticityTier(str, Enum):
+class AuthenticityTier(StrEnum):
     TIER_0_UNVERIFIED = "TIER_0_UNVERIFIED"
     TIER_1_OCR_CONSISTENT = "TIER_1_OCR_CONSISTENT"
     TIER_2_QR_DECODED = "TIER_2_QR_DECODED"
@@ -36,7 +35,7 @@ class CheckResult:
     check_name: str
     verdict: CheckVerdict
     summary_key: str
-    details: Optional[str] = None
+    details: str | None = None
 
 
 @dataclass(frozen=True)
@@ -59,7 +58,7 @@ class SchemeReadinessDimensions:
         return any(k in self.__dict__ for k in forbidden_keys)
 
 
-def aggregate_verdicts(verdicts: List[CheckVerdict]) -> CheckVerdict:
+def aggregate_verdicts(verdicts: list[CheckVerdict]) -> CheckVerdict:
     """Aggregate a collection of check verdicts adhering strictly to Law L3.
     
     Rules:

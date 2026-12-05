@@ -154,7 +154,9 @@ def test_gemini_extractor_missing_configuration(monkeypatch):
 
 def test_gemini_extractor_sdk_unavailable(monkeypatch):
     import sys
+
     import pytest
+
     from scheme_navigator.core.config import settings
 
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
@@ -217,6 +219,7 @@ def test_gemini_extractor_api_request_failure():
 
 def test_gemini_extractor_client_init_failure(monkeypatch):
     import pytest
+
     from scheme_navigator.core.config import settings
 
     monkeypatch.setattr(settings, "gemini_api_key", "bad-key")
@@ -235,7 +238,8 @@ def test_gemini_extractor_client_init_failure(monkeypatch):
 
 def test_audit_upload_endpoint_handles_missing_configuration_safely(monkeypatch):
     from fastapi.testclient import TestClient
-    from scheme_navigator.api.main import app, _document_review_store
+
+    from scheme_navigator.api.main import _document_review_store, app
     from scheme_navigator.core.config import settings
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
@@ -261,6 +265,7 @@ def test_audit_upload_endpoint_handles_missing_configuration_safely(monkeypatch)
 
 def test_audit_upload_endpoint_handles_api_failure_without_persisting_records(monkeypatch):
     from fastapi.testclient import TestClient
+
     import scheme_navigator.api.main as api_module
 
     class FailingExtractor:

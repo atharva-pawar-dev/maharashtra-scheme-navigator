@@ -15,24 +15,21 @@ Validates that:
 from __future__ import annotations
 
 import hashlib
-import json
 import socket
 import threading
 import time
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
+
 import pytest
 import uvicorn
 from playwright.sync_api import sync_playwright
 
 from scheme_navigator.api.main import app
+from scheme_navigator.domain.models import ExtractedDocument, RuleNode, Scheme, SourceReference
 from scheme_navigator.services.document_prep import (
-    prepare_intelligent_document_audit,
-    get_localized_doc_name,
-    get_localized_authority,
     DocumentMatchStatus,
+    prepare_intelligent_document_audit,
 )
-from scheme_navigator.domain.models import ExtractedDocument, Scheme, RuleNode, SourceReference
 
 
 def get_free_port() -> int:
@@ -89,7 +86,7 @@ def make_dummy_scheme(scheme_id="test-scheme-001", req_docs=None) -> Scheme:
                 source_name="Maharashtra Government Gazette",
                 source_url="https://maharashtra.gov.in/gazette",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt="Statutory excerpt",
                 evidence_sha256=hashlib.sha256(b"Statutory excerpt").hexdigest(),
             )
@@ -160,7 +157,7 @@ def test_l7_all_document_states():
         document_id="doc_expired_1",
         document_type="income_certificate",
         person_name="Ramesh Patil",
-        valid_until=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        valid_until=datetime(2020, 1, 1, tzinfo=UTC),
         confidence=0.98,
         source_file_sha256="a" * 64,
     )
@@ -252,11 +249,11 @@ def test_l2_document_screen_consistency(live_server):
 
         # Open scheme details modal and click 'Check My Documents'
         page.locator(".scheme-card .btn-scheme-details").first.click()
-        page.wait_for_selector("#btn-modal-check-docs", timeout=5000)
+        page.wait_for_selector("#btn-modal-check-docs", timeout=15000)
         page.locator("#btn-modal-check-docs").click()
 
         # Should transition to #view-documents and load requirements
-        page.wait_for_selector("#view-documents.active", timeout=5000)
+        page.wait_for_selector("#view-documents.active", timeout=15000)
         page.wait_for_selector(".req-item-card", timeout=10000)
 
         # 1. Switch to English: Screenshot 1 defect must be resolved

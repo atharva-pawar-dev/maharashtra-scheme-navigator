@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+import re
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from hashlib import sha256
-import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -148,7 +148,7 @@ class RuleNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     op: Literal["all", "any", "not", "eq", "ne", "gt", "gte", "lt", "lte", "in", "exists"]
-    children: list["RuleNode"] = Field(default_factory=list, max_length=50)
+    children: list[RuleNode] = Field(default_factory=list, max_length=50)
     field: str | None = Field(default=None, max_length=100)
     value: Any = None
     condition_id: str | None = Field(default=None, max_length=80)
@@ -156,7 +156,7 @@ class RuleNode(BaseModel):
     is_hard_statutory: bool = Field(default=True)
 
     @model_validator(mode="after")
-    def validate_shape(self) -> "RuleNode":
+    def validate_shape(self) -> RuleNode:
         logical = {"all", "any", "not"}
         comparison = {"eq", "ne", "gt", "gte", "lt", "lte", "in", "exists"}
         if self.op in logical:
@@ -217,13 +217,13 @@ class ConditionEvaluation(BaseModel):
     operator: Literal["all", "any", "not"] | None = None
     condition: str | None = Field(default=None, max_length=500)
     result: Literal["matched", "failed", "unknown"]
-    children: list["ConditionEvaluation"] = Field(
+    children: list[ConditionEvaluation] = Field(
         default_factory=list,
         max_length=50,
     )
 
     @model_validator(mode="after")
-    def validate_structure(self) -> "ConditionEvaluation":
+    def validate_structure(self) -> ConditionEvaluation:
         if self.operator is None:
             if not self.condition or self.children:
                 raise ValueError(
@@ -261,7 +261,7 @@ class SourceReference(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def evidence_hash_matches_excerpt(self) -> "SourceReference":
+    def evidence_hash_matches_excerpt(self) -> SourceReference:
         expected = sha256(self.evidence_excerpt.encode("utf-8")).hexdigest()
         if self.evidence_sha256 != expected:
             raise ValueError("evidence_sha256 must match the UTF-8 evidence_excerpt bytes")
@@ -312,7 +312,7 @@ class Scheme(BaseModel):
         return normalized
 
     @model_validator(mode="after")
-    def active_rule_needs_audit_trail(self) -> "Scheme":
+    def active_rule_needs_audit_trail(self) -> Scheme:
         if self.rule_status == "active":
             if not self.approved_by or not self.approval_reference or not self.last_verified_at:
                 raise ValueError("active rules require approved_by, approval_reference, and last_verified_at")
@@ -433,7 +433,7 @@ class InterviewRunContext(BaseModel):
     rule_version: str = "1.0.0"
     language: Language = Language.EN
     status: Literal["active", "completed", "abandoned"] = "active"
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     completed_at: datetime | None = None
 
 
@@ -612,7 +612,7 @@ class DocumentFieldCorrections(BaseModel):
     certificate_number_masked: str | None = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
-    def require_at_least_one_correction(self) -> "DocumentFieldCorrections":
+    def require_at_least_one_correction(self) -> DocumentFieldCorrections:
         if not self.model_fields_set:
             raise ValueError("Provide at least one field to correct; use null to clear a field.")
         if self.person_name is not None and not self.person_name.strip():

@@ -4,9 +4,11 @@ Tests for Focused Scheme Assessment, Single Active Scheme Progress, and Citizen 
 
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
 from scheme_navigator.security.auth import session_manager
 from scheme_navigator.security.models import UserRole
+
 
 @pytest.fixture
 def client():

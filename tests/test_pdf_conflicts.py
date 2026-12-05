@@ -7,9 +7,11 @@ from scheme_navigator.documents.audit import (
     add_pdf_page_conflict_findings,
     audit_extracted_documents,
 )
-from scheme_navigator.documents.grouping import find_pdf_page_field_conflicts, group_pdf_page_extractions
+from scheme_navigator.documents.grouping import (
+    find_pdf_page_field_conflicts,
+    group_pdf_page_extractions,
+)
 from scheme_navigator.domain.models import ExtractedDocument
-
 
 SOURCE_HASH = hashlib.sha256(b"synthetic-conflicting-pdf").hexdigest()
 

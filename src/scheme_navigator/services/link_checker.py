@@ -18,7 +18,7 @@ import logging
 import time
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Dict, List
+
 import httpx
 
 logger = logging.getLogger("scheme_navigator.link_checker")

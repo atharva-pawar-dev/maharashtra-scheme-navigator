@@ -769,6 +769,12 @@
           else if (lang === 'hi') parts.push('आधार से जुड़ा खाता आवश्यक');
           else parts.push('Aadhaar-linked bank account');
         }
+        if (constraints.min_disability_pct !== undefined) {
+          const pct = toLocalizedDigits(constraints.min_disability_pct, lang);
+          if (lang === 'mr') parts.push(`किमान दिव्यांगत्व: ${pct}%`);
+          else if (lang === 'hi') parts.push(`न्यूनतम दिव्यांगता: ${pct}%`);
+          else parts.push(`Minimum disability: ${pct}%`);
+        }
         return parts.length ? ` (${parts.join(', ')})` : '';
       }
 
@@ -845,12 +851,17 @@
           card.classList.add('dv-slot-muted');
         }
 
-        const kindClass = slot.kind === 'CONDITIONAL'
-          ? 'dv-tag-conditional'
-          : (slot.kind === 'OPTIONAL' ? 'dv-tag-optional' : 'dv-tag-mandatory');
-        const kindLabel = slot.kind === 'CONDITIONAL'
-          ? t.kindConditional
-          : (slot.kind === 'OPTIONAL' ? t.kindOptional : t.kindMandatory);
+        const isUnconfirmed = slot.state === 'REQUIREMENT_UNCONFIRMED';
+        const kindClass = isUnconfirmed
+          ? 'dv-tag-unsure'
+          : (slot.kind === 'CONDITIONAL'
+            ? 'dv-tag-conditional'
+            : (slot.kind === 'OPTIONAL' ? 'dv-tag-optional' : 'dv-tag-mandatory'));
+        const kindLabel = isUnconfirmed
+          ? t.appUnconfirmed
+          : (slot.kind === 'CONDITIONAL'
+            ? t.kindConditional
+            : (slot.kind === 'OPTIONAL' ? t.kindOptional : t.kindMandatory));
 
         let stateClass = 'dv-tag-pending';
         if (slot.state === 'SATISFIED') stateClass = 'dv-tag-satisfied';
@@ -901,9 +912,12 @@
           : t.validityUnknown;
 
         const isUrl = typeof slot.source_reference === 'string' && slot.source_reference.startsWith('http');
-        const sourceRefHtml = isUrl
-          ? `<a href="${esc(slot.source_reference)}" target="_blank" rel="noopener noreferrer">${esc(slot.source_reference)} ↗</a>`
+        const effectiveUrl = slot.source_url || (isUrl ? slot.source_reference : null);
+        const sourceRefHtml = effectiveUrl
+          ? `<a href="${esc(effectiveUrl)}" target="_blank" rel="noopener noreferrer">${esc(slot.source_reference)} ↗</a>`
           : `<span>${esc(slot.source_reference)}</span>`;
+        const sectionHtml = slot.source_section ? ` · <span>${esc(slot.source_section)}</span>` : '';
+        const retrievedHtml = slot.retrieved_at ? `<div><small>🕒 ${esc(slot.retrieved_at)}</small></div>` : '';
 
         const quoteHtml = slot.source_quote
           ? `<div class="dv-quote-box"><strong>${esc(t.origExcerptLabel)}:</strong> "${esc(slot.source_quote)}"</div>`
@@ -927,10 +941,11 @@
           ${satisfiedHtml}
           ${acceptedHtml}
           <div class="dv-source-ref">
-            <div>🏛️ <strong>${esc(t.sourcePrefix)} (${esc(slot.source_type)}):</strong> ${sourceRefHtml}</div>
+            <div>🏛️ <strong>${esc(t.sourcePrefix)} (${esc(slot.source_type)}):</strong> ${sourceRefHtml}${sectionHtml}</div>
             <div>📅 ${esc(validityText)}</div>
             ${quoteHtml}
             ${hashHtml}
+            ${retrievedHtml}
           </div>
         `;
         return card;

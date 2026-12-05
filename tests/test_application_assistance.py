@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from hashlib import sha256
 
-import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
@@ -54,7 +53,7 @@ def _make_sample_scheme() -> Scheme:
                 source_name="GR No. SCH-2024/CR-101/Edu-2",
                 source_url="https://gr.maharashtra.gov.in/Site/Upload/GR/20240701.pdf",
                 source_kind="government_resolution",
-                retrieved_at=datetime(2024, 7, 1, tzinfo=timezone.utc),
+                retrieved_at=datetime(2024, 7, 1, tzinfo=UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=ex_hash,
                 page_or_section="Para 4",

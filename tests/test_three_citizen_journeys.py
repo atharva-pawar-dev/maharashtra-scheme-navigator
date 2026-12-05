@@ -7,7 +7,9 @@ Tests for the Three Primary Citizen Entry Paths:
 
 import pytest
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
+
 
 @pytest.fixture
 def client():

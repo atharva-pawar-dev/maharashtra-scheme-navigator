@@ -14,9 +14,9 @@ Automated ergonomics and accessibility tests for elderly citizens (The Aaji Test
 from __future__ import annotations
 
 from pathlib import Path
+
 import pytest
 from playwright.sync_api import Page, sync_playwright
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 GALLERY_HTML = (REPO_ROOT / "static" / "dv_gallery.html").as_posix()

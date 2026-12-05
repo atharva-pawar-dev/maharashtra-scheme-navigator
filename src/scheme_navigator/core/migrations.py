@@ -4,9 +4,9 @@ from __future__ import annotations
 import hashlib
 import logging
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 logger = logging.getLogger("scheme_navigator.migrations")
 
@@ -342,7 +342,7 @@ def apply_migrations(db_path: Path | str, migrations: list[Migration]) -> list[i
             logger.info("Applying migration v%d (%s) to %s", migration.version, migration.name, path.name)
             # Execute migration SQL script
             conn.executescript(migration.apply_sql)
-            now_iso = datetime.now(timezone.utc).isoformat()
+            now_iso = datetime.now(UTC).isoformat()
             conn.execute(
                 "INSERT INTO schema_migrations (version, name, applied_at, checksum) VALUES (?, ?, ?, ?)",
                 (migration.version, migration.name, now_iso, migration.checksum),
@@ -385,7 +385,7 @@ def backup_database(db_path: Path | str, backup_dir: Path | str | None = None) -
     target_dir = Path(backup_dir).resolve() if backup_dir else src_path.parent / "backups"
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     dest_path = target_dir / f"{src_path.stem}_{timestamp}.sqlite3"
 
     with sqlite3.connect(str(src_path), timeout=15.0) as src_conn, \

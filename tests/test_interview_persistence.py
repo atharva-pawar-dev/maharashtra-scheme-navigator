@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from scheme_navigator.agents.interview_store import InterviewSessionStore
 from scheme_navigator.agents.interviewer import build_interviewer_graph
@@ -70,7 +70,7 @@ def test_expired_interview_session_purges_its_checkpoints(tmp_path):
         graph = build_interviewer_graph(checkpointer=store.checkpointer)
         graph.invoke(_initial_state(thread_id), config=config)
 
-        expired_at = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        expired_at = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
         with sqlite3.connect(db_path) as connection:
             connection.execute(
                 "UPDATE interview_sessions SET expires_at = ? WHERE thread_id = ?",

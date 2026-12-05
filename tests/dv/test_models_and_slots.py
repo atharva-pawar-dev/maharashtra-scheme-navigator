@@ -1,29 +1,32 @@
-"""TRIMURTI / MSN-DV-001 Models, Slots & Denominator Honesty Tests (Slice 1).
+"""TRIMURTI / MSN-DV-001 Models, Slots & Denominator Honesty Tests (S1 & S1.1.1).
 
 Tests:
-- Top 5 Global DocType Profiles completeness (trilingual names, description, where_to_get).
-- 10 Pilot Schemes Requirement Slots traceability and trust tiers.
+- Top 5 Global DocType Profiles + Extended DOC-DISABILITY-CERT completeness (EN, MR, HI).
+- 10 Pilot Schemes Requirement Slots traceability, source provenance, and conservative trust tiers.
+- No DocType mismatch on SLOT-VAYO-DISABILITY (never accepts DOC-INCOME-CERT).
 - Alternatives handling (one accepted document satisfies slot; others not demanded).
 - Denominator honesty counting logic (Formula: N of M needs covered, §4.3).
-- Conditional applicability and non-pilot unconfirmed fallback.
+- Unsupported / conflicting / under-research / non-pilot slots stay REQUIREMENT_UNCONFIRMED.
 """
 
 from __future__ import annotations
 
-import pytest
-
 from scheme_navigator.domain.models import CitizenProfile
 from scheme_navigator.dv.models import (
+    AcceptedDocType,
     RequirementKind,
+    RequirementSlot,
     RequirementTrustTier,
     SlotState,
 )
 from scheme_navigator.dv.slots import (
+    ALL_DOCTYPES,
+    CONFIRMED_TRUST_TIERS,
+    EXTENDED_DOCTYPES,
     PILOT_SCHEME_SLOTS,
     TOP_5_DOCTYPES,
     evaluate_slots_for_citizen,
     extract_slot_relevant_profile,
-    get_scheme_slots,
     map_persisted_doc_to_dv_record,
 )
 
@@ -41,7 +44,6 @@ def test_top_5_doctypes_profiles_completeness():
 
     for dt_id, profile in TOP_5_DOCTYPES.items():
         assert profile.id == dt_id
-        # Trilingual names
         for lang in ("en", "mr", "hi"):
             assert lang in profile.names and len(profile.names[lang]) > 0
             assert lang in profile.plain_description and len(profile.plain_description[lang]) > 0
@@ -49,8 +51,35 @@ def test_top_5_doctypes_profiles_completeness():
         assert len(profile.fields) >= 3
 
 
+def test_disability_doctype_profile_and_vayo_no_income_substitute():
+    """S1.1.1 §2: Disability Cert / UDID has its own trilingual profile and never substitutes DOC-INCOME-CERT."""
+    assert "DOC-DISABILITY-CERT" in EXTENDED_DOCTYPES
+    assert "DOC-DISABILITY-CERT" in ALL_DOCTYPES
+    dis_prof = ALL_DOCTYPES["DOC-DISABILITY-CERT"]
+    for lang in ("en", "mr", "hi"):
+        assert len(dis_prof.names[lang]) > 0
+        assert len(dis_prof.plain_description[lang]) > 0
+        assert len(dis_prof.where_to_get[lang]) > 0
+    assert len(dis_prof.fields) >= 4
+
+    vayo_slots = {s.slot_id: s for s in PILOT_SCHEME_SLOTS["scheme-mukhyamantri-vayoshri"]}
+    vayo_dis = vayo_slots["SLOT-VAYO-DISABILITY"]
+    accepted_ids = {a.doctype_id for a in vayo_dis.accepted}
+    assert "DOC-INCOME-CERT" not in accepted_ids
+    assert accepted_ids == {"DOC-DISABILITY-CERT"}
+    assert vayo_dis.trust_tier == RequirementTrustTier.UNDER_RESEARCH
+
+    # IGNDPS explicitly mandates 80%+ disability certification in primary NSAP guidelines
+    igndps_slots = {s.slot_id: s for s in PILOT_SCHEME_SLOTS["scheme-igndps-disability-pension"]}
+    assert "SLOT-IGNDPS-DISABILITY" in igndps_slots
+    igndps_dis = igndps_slots["SLOT-IGNDPS-DISABILITY"]
+    assert igndps_dis.trust_tier == RequirementTrustTier.SOURCE_VERIFIED
+    assert igndps_dis.accepted[0].doctype_id == "DOC-DISABILITY-CERT"
+    assert igndps_dis.accepted[0].constraints.get("min_disability_pct") == 80
+
+
 def test_10_pilot_schemes_slots_evidence():
-    """Verify all 10 pilot schemes have requirement slots with valid source evidence (Law L1)."""
+    """S1.1.1 §3: SOURCE_VERIFIED slots require non-homepage source_url, section, relationship, quote, timestamp & hash."""
     expected_pilot_schemes = [
         "scheme-namo-shetkari-maha-samman",
         "scheme-pm-kisan",
@@ -73,21 +102,39 @@ def test_10_pilot_schemes_slots_evidence():
             assert slot.scheme_id == s_id
             assert slot.source_type in ("GOVERNMENT_RESOLUTION", "OFFICIAL_PORTAL", "ACT", "GAZETTE")
             assert slot.source_reference and len(slot.source_reference.strip()) > 3
-            assert slot.trust_tier in (RequirementTrustTier.SOURCE_VERIFIED, RequirementTrustTier.APPROVED)
             assert len(slot.accepted) >= 1
+            if slot.trust_tier in CONFIRMED_TRUST_TIERS:
+                assert slot.source_url and slot.source_url.rstrip("/") not in {
+                    "https://pmkisan.gov.in",
+                    "https://nsap.nic.in",
+                    "https://mahadbt.maharashtra.gov.in",
+                    "https://cmegp.gov.in",
+                    "https://apamv.maharashtra.gov.in",
+                    "https://sjsa.maharashtra.gov.in",
+                }
+                assert slot.source_section and len(slot.source_section.strip()) > 3
+                assert slot.source_relationship and len(slot.source_relationship.strip()) > 3
+                assert slot.retrieved_at and len(slot.retrieved_at.strip()) > 10
+                assert slot.source_quote and len(slot.source_quote.strip()) > 10
+                assert slot.evidence_sha256 and len(slot.evidence_sha256) == 64
+
+    # EBC Ration Card must stay OPTIONAL & UNDER_RESEARCH (not fabricated mandatory)
+    ebc_slots = {s.slot_id: s for s in PILOT_SCHEME_SLOTS["scheme-ebc-tuition-waiver"]}
+    assert ebc_slots["SLOT-EBC-RATION"].kind == RequirementKind.OPTIONAL
+    assert ebc_slots["SLOT-EBC-RATION"].trust_tier == RequirementTrustTier.UNDER_RESEARCH
+
+    # OBC POL-OBC-01 income conflict must never appear SOURCE_VERIFIED
+    obc_slots = {s.slot_id: s for s in PILOT_SCHEME_SLOTS["candidate-post-matric-obc"]}
+    assert obc_slots["SLOT-OBC-INCOME"].trust_tier == RequirementTrustTier.CONFLICTING
 
 
 def test_alternatives_one_accepted_doctype_satisfies_slot():
-    """Section 3 Assumption 1: One slot may accept several document types.
-    Uploading one accepted alternative satisfies the slot; the others are NOT demanded.
-    """
+    """Uploading one accepted alternative satisfies the slot; the others are NOT demanded."""
     scheme_id = "scheme-mukhyamantri-vayoshri"
-    # SLOT-VAYO-AGE-IDENTITY accepts DOC-AADHAAR-CARD OR DOC-DOMICILE-CERT
-    # Citizen provides ONLY Domicile Certificate (no Aadhaar)
     uploaded = [{"doc_id": "doc-001", "doctype_id": "DOC-DOMICILE-CERT"}]
-    
+
     summary = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": False}, uploaded_docs=uploaded)
-    
+
     age_slot_eval = next(e for e in summary.evaluations if e.slot.slot_id == "SLOT-VAYO-AGE-IDENTITY")
     assert age_slot_eval.state == SlotState.SATISFIED
     assert age_slot_eval.satisfied_by_doctype_id == "DOC-DOMICILE-CERT"
@@ -96,11 +143,10 @@ def test_alternatives_one_accepted_doctype_satisfies_slot():
 def test_single_document_can_satisfy_multiple_slots():
     """One document may satisfy multiple slots (e.g. Domicile satisfies Age & Residence)."""
     scheme_id = "scheme-mukhyamantri-vayoshri"
-    # Domicile Certificate satisfies both SLOT-VAYO-AGE-IDENTITY and SLOT-VAYO-DOMICILE
     uploaded = [{"doc_id": "doc-domicile-99", "doctype_id": "DOC-DOMICILE-CERT"}]
-    
+
     summary = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": False}, uploaded_docs=uploaded)
-    
+
     satisfied_slots = [e for e in summary.evaluations if e.state == SlotState.SATISFIED]
     satisfied_ids = {e.slot.slot_id for e in satisfied_slots}
     assert "SLOT-VAYO-AGE-IDENTITY" in satisfied_ids
@@ -109,42 +155,49 @@ def test_single_document_can_satisfy_multiple_slots():
 
 
 def test_denominator_honesty_counting_formula():
-    """Section 4.3 Counting rules: N of M needs covered.
-    M = applicable mandatory slots + conditional slots where applicability is TRUE.
-    Unknown conditional slots appear in separate bucket.
-    """
+    """Counting rules: N of M needs covered, and UNDER_RESEARCH slots never enter M."""
     scheme_id = "scheme-mukhyamantri-vayoshri"
-    # 4 mandatory slots + 1 conditional slot (SLOT-VAYO-DISABILITY)
+    # Vayoshri has 4 SOURCE_VERIFIED mandatory slots + 1 UNDER_RESEARCH conditional slot
+    for prof in ({}, {"is_divyang": False}, {"is_divyang": True}):
+        summary = evaluate_slots_for_citizen(scheme_id, citizen_profile=prof, uploaded_docs=[])
+        assert summary.total_applicable_needs_m == 4
+        assert summary.unconfirmed_requirements_count == 1
+        dis_eval = next(e for e in summary.evaluations if e.slot.slot_id == "SLOT-VAYO-DISABILITY")
+        assert dis_eval.state == SlotState.REQUIREMENT_UNCONFIRMED
 
-    # Case A: Profile does NOT specify is_divyang (Unknown)
-    # -> M = 4, unknown_conditional_count = 1
-    summary_a = evaluate_slots_for_citizen(scheme_id, citizen_profile={}, uploaded_docs=[])
-    assert summary_a.total_applicable_needs_m == 4
-    assert summary_a.satisfied_needs_n == 0
-    assert summary_a.unknown_conditional_count == 1
+    # Verify three-valued conditional logic when a CONDITIONAL slot is SOURCE_VERIFIED
+    confirmed_cond_slot = RequirementSlot(
+        slot_id="SLOT-TEST-COND",
+        scheme_id="test-scheme",
+        requirement_version="1.0.0",
+        need_label={"en": "Cond", "mr": "अट", "hi": "शर्त"},
+        kind=RequirementKind.CONDITIONAL,
+        applicability_condition={"is_divyang": True},
+        accepted=[AcceptedDocType("DOC-DISABILITY-CERT")],
+        trust_tier=RequirementTrustTier.SOURCE_VERIFIED,
+        source_type="GOVERNMENT_RESOLUTION",
+        source_reference="GR-TEST",
+    )
+    sum_unk = evaluate_slots_for_citizen("test-scheme", citizen_profile={}, slots_override=[confirmed_cond_slot])
+    assert sum_unk.total_applicable_needs_m == 0
+    assert sum_unk.unknown_conditional_count == 1
 
-    # Case B: Profile specifies is_divyang = False
-    # -> M = 4, unknown_conditional_count = 0
-    summary_b = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": False}, uploaded_docs=[])
-    assert summary_b.total_applicable_needs_m == 4
-    assert summary_b.unknown_conditional_count == 0
+    sum_false = evaluate_slots_for_citizen("test-scheme", citizen_profile={"is_divyang": False}, slots_override=[confirmed_cond_slot])
+    assert sum_false.total_applicable_needs_m == 0
+    assert sum_false.evaluations[0].state == SlotState.NOT_APPLICABLE
 
-    # Case C: Profile specifies is_divyang = True
-    # -> M = 5 (4 mandatory + 1 conditional met)
-    summary_c = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": True}, uploaded_docs=[])
-    assert summary_c.total_applicable_needs_m == 5
-    assert summary_c.unknown_conditional_count == 0
+    sum_true = evaluate_slots_for_citizen("test-scheme", citizen_profile={"is_divyang": True}, slots_override=[confirmed_cond_slot])
+    assert sum_true.total_applicable_needs_m == 1
+    assert sum_true.evaluations[0].state == SlotState.NOT_STARTED
 
-    # Test headline strings
-    assert summary_b.get_headline_text("वयोश्री", lang="mr") == "वयोश्री साठी तुम्हाला 4 कागदपत्रे लागतील. तुमच्याकडे 0 तयार आहेत."
-    assert summary_b.get_headline_text("Vayoshri", lang="en") == "To apply for Vayoshri you need 4 papers. You have 0."
+    assert sum_true.get_headline_text("Test", lang="en") == "To apply for Test you need 1 papers. You have 0."
 
 
 def test_non_pilot_scheme_fallback_unconfirmed():
     """Non-pilot scheme returns unconfirmed requirement without fabricating fake checklist (Law L1 & L12)."""
     fake_scheme_id = "scheme-random-non-pilot-999"
     summary = evaluate_slots_for_citizen(fake_scheme_id, citizen_profile={}, uploaded_docs=[])
-    
+
     assert summary.total_applicable_needs_m == 0
     assert summary.unconfirmed_requirements_count == 1
     assert len(summary.evaluations) == 1
@@ -159,7 +212,7 @@ def test_non_pilot_scheme_fallback_unconfirmed():
 
 
 def test_map_persisted_doc_to_dv_record_deterministic_and_honest():
-    """S1.1 §4.2: Valid types map deterministically; unknown/uncertain/quality-failed never falsely satisfy slots."""
+    """Valid types map deterministically; unknown/uncertain/quality-failed never falsely satisfy slots."""
     income_rec = {
         "document_id": "doc_inc_1",
         "document_type": "income_certificate",
@@ -174,6 +227,15 @@ def test_map_persisted_doc_to_dv_record_deterministic_and_honest():
     assert mapped_inc["doctype_id"] == "DOC-INCOME-CERT"
     assert mapped_inc["mapping_status"] == "MAPPED"
     assert mapped_inc["doc_status"] == "RECEIVED"
+
+    dis_rec = {
+        "document_id": "doc_dis_1",
+        "document_type": "disability_certificate",
+        "status": "active",
+        "extracted": {"document_type": "disability_certificate"},
+    }
+    mapped_dis = map_persisted_doc_to_dv_record(dis_rec)
+    assert mapped_dis["doctype_id"] == "DOC-DISABILITY-CERT"
 
     unknown_rec = {
         "document_id": "doc_unk_1",
@@ -209,7 +271,7 @@ def test_map_persisted_doc_to_dv_record_deterministic_and_honest():
 
 
 def test_extract_slot_relevant_profile_preserves_none():
-    """S1.1 §4.1: Missing has_disability stays omitted/UNKNOWN and is never converted to False."""
+    """Missing has_disability stays omitted/UNKNOWN and is never converted to False."""
     p_none = CitizenProfile(age=68, district="Pune")
     assert extract_slot_relevant_profile(p_none) == {}
 
@@ -230,13 +292,11 @@ def test_quality_and_ocr_uncertain_docs_do_not_satisfy_slots():
     summary = evaluate_slots_for_citizen(scheme_id, citizen_profile={"is_divyang": None}, uploaded_docs=docs)
     assert summary.total_applicable_needs_m == 4
     assert summary.satisfied_needs_n == 0
-    assert summary.unknown_conditional_count == 1
+    assert summary.unconfirmed_requirements_count == 1
 
     by_slot = {e.slot.slot_id: e for e in summary.evaluations}
     assert by_slot["SLOT-VAYO-BANK"].state == SlotState.NEEDS_FIXING
     assert by_slot["SLOT-VAYO-BANK"].pending_doc_id == "doc_q"
     assert by_slot["SLOT-VAYO-INCOME"].state == SlotState.UNSURE
     assert by_slot["SLOT-VAYO-INCOME"].pending_doc_id == "doc_u"
-    assert by_slot["SLOT-VAYO-DISABILITY"].is_applicable is None
-    assert by_slot["SLOT-VAYO-DISABILITY"].explanation_key == "slot.conditional_unknown"
-
+    assert by_slot["SLOT-VAYO-DISABILITY"].state == SlotState.REQUIREMENT_UNCONFIRMED

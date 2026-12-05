@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
+
 import pytest
 from pydantic import ValidationError
 
 from scheme_navigator.domain.evidence import (
     LegalApprovalMetadata,
-    MultilingualText,
     OfficialSourceType,
     RuleEvidence,
     RuleVerificationStatus,
@@ -24,7 +24,6 @@ from scheme_navigator.services.rule_engine import (
     evaluate_scheme,
     has_non_demo_approval_metadata,
 )
-
 
 # ============================================================================
 # 1. Exact Age Boundaries
@@ -296,7 +295,7 @@ def test_evidence_coverage_100_percent():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     ev2 = RuleEvidence(
         condition_id="c_gender",
@@ -310,7 +309,7 @@ def test_evidence_coverage_100_percent():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     report = validate_rule_evidence_coverage(rule, [ev1, ev2])
     assert report.is_valid is True
@@ -337,7 +336,7 @@ def test_evidence_coverage_missing_evidence():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     report = validate_rule_evidence_coverage(rule, [ev1])
     assert report.is_valid is False
@@ -363,7 +362,7 @@ def test_evidence_coverage_duplicate_ast_condition_ids():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     report = validate_rule_evidence_coverage(rule, [ev])
     assert report.is_valid is False
@@ -382,7 +381,7 @@ def test_evidence_coverage_orphan_evidence():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     ev_orphan = RuleEvidence(
         condition_id="c_nonexistent",
@@ -394,7 +393,7 @@ def test_evidence_coverage_orphan_evidence():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     report = validate_rule_evidence_coverage(rule, [ev1, ev_orphan])
     assert report.is_valid is False
@@ -420,7 +419,7 @@ def test_active_scheme_with_incomplete_evidence_raises():
         source_document_sha256="a" * 64,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Advocate Patil",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     with pytest.raises(ValueError, match="Evidence validation failed"):
         Scheme(
@@ -434,7 +433,7 @@ def test_active_scheme_with_incomplete_evidence_raises():
             rule_status="active",
             approved_by="Actual Legal Authority",
             approval_reference="LEGAL-APP-2024-99",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -445,7 +444,7 @@ def test_legal_approval_metadata_rejects_placeholder_approvers():
             reviewer_role="gazetted_officer",
             approval_reference="APP-2024-9999",
             gazette_or_notification_reference="MAH-GAZ-2024-001",
-            approval_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            approval_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
             verification_checklist_confirmed=True,
         )
 
@@ -462,7 +461,7 @@ def test_rule_evidence_rejects_placeholder_reviewer():
             source_document_sha256="a" * 64,
             verification_status=RuleVerificationStatus.LEGAL_APPROVED,
             verified_by="test_reviewer",
-            verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 from scheme_navigator.domain.profile_vocabulary import is_field_substantive
 
@@ -20,7 +20,7 @@ class DimensionScore:
     weight: float
     score: float  # 0 to 100
     weighted_score: float
-    details: Dict[str, Any]
+    details: dict[str, Any]
 
 
 @dataclass
@@ -28,16 +28,16 @@ class Scorecard:
     version: str
     evaluated_at: str
     composite_score: float
-    dimensions: List[DimensionScore]
-    summary: Dict[str, Any]
+    dimensions: list[DimensionScore]
+    summary: dict[str, Any]
 
 
-def calculate_scorecard(schemes: List[Dict[str, Any]], universe_departments_count: int = 40) -> Scorecard:
+def calculate_scorecard(schemes: list[dict[str, Any]], universe_departments_count: int = 40) -> Scorecard:
     total_schemes = len(schemes)
     if total_schemes == 0:
         return Scorecard(
             version="1.0.0-sc-g1",
-            evaluated_at=datetime.now(timezone.utc).isoformat(),
+            evaluated_at=datetime.now(UTC).isoformat(),
             composite_score=0.0,
             dimensions=[],
             summary={"error": "No schemes provided"},
@@ -121,7 +121,7 @@ def calculate_scorecard(schemes: List[Dict[str, Any]], universe_departments_coun
 
     return Scorecard(
         version="1.0.0-sc-g1",
-        evaluated_at=datetime.now(timezone.utc).isoformat(),
+        evaluated_at=datetime.now(UTC).isoformat(),
         composite_score=composite,
         dimensions=dimensions,
         summary={

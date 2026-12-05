@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import sqlite3
-import time
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,9 +12,6 @@ from scheme_navigator.agents.interview_store import InterviewSessionStore
 from scheme_navigator.api.main import app
 from scheme_navigator.core.config import Settings
 from scheme_navigator.documents.review_store import DocumentReviewStore
-from scheme_navigator.domain.models import Language
-from scheme_navigator.security.auth import session_manager
-from scheme_navigator.security.models import UserRole
 from scheme_navigator.security.rate_limiter import rate_limiter
 from scheme_navigator.security.retention import purge_expired_data
 from scheme_navigator.security.ssrf import validate_safe_url
@@ -407,7 +401,7 @@ def test_sgnay_policy_disability_tier_distinction():
     sgnay_file = os.path.join(project_root, "data", "candidates", "sanjay-gandhi-niradhar-anudan.json")
     candidate_catalog_file = os.path.join(project_root, "data", "candidates", "candidate_schemes.json")
 
-    with open(sgnay_file, "r", encoding="utf-8") as f:
+    with open(sgnay_file, encoding="utf-8") as f:
         sgnay_data = json.load(f)
 
     # 1. Must remain draft and not publication authorized
@@ -425,7 +419,7 @@ def test_sgnay_policy_disability_tier_distinction():
     assert any("2,500" in b and "80%" in b for b in benefits)
 
     # 4. Check candidate_schemes.json has synchronized benefits
-    with open(candidate_catalog_file, "r", encoding="utf-8") as f:
+    with open(candidate_catalog_file, encoding="utf-8") as f:
         catalog = json.load(f)
     catalog_sgnay = next(s for s in catalog if s["scheme_id"] == "candidate-sanjay-gandhi-niradhar")
     assert catalog_sgnay.get("publication_authorized") is False
@@ -491,7 +485,7 @@ def test_sgnay_disability_boundary_and_missing_information():
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sgnay_file = os.path.join(project_root, "data", "candidates", "sanjay-gandhi-niradhar-anudan.json")
 
-    with open(sgnay_file, "r", encoding="utf-8") as f:
+    with open(sgnay_file, encoding="utf-8") as f:
         sgnay_data = json.load(f)
 
     from scheme_navigator.domain.models import CitizenProfile, Scheme

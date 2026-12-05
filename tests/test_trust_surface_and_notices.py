@@ -4,15 +4,13 @@ Tests for WS13: Trust Surface & Statutory Notice Alignment.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "src"))
-
 from fastapi.testclient import TestClient
+
 from scheme_navigator.api.main import app
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_top_banner_disclaimer_present():

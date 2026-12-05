@@ -11,29 +11,23 @@ Covers:
 """
 
 import json
-import os
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
-from scheme_navigator.services.nlu import (
-    interpret_answer,
-    interpret_number_slot,
-    interpret_gender_slot,
-    _normalize_text,
-)
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    EligibilityStatus,
     RuleNode,
-    Scheme,
+)
+from scheme_navigator.services.nlu import (
+    interpret_gender_slot,
+    interpret_number_slot,
 )
 from scheme_navigator.services.rule_engine import (
     evaluate_node,
-    evaluate_scheme,
 )
-from scheme_navigator.services.catalog import canonical_catalog
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

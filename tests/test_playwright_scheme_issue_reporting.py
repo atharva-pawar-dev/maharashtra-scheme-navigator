@@ -7,16 +7,16 @@ and verifies audit logging and ticket generation in the real browser.
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
-import pytest
-from playwright.sync_api import sync_playwright
-
-from scheme_navigator.api.main import app
-import uvicorn
 import socket
 import threading
 import time
+from pathlib import Path
+
+import pytest
+import uvicorn
+from playwright.sync_api import sync_playwright
+
+from scheme_navigator.api.main import app
 
 
 def _find_free_port() -> int:
@@ -90,7 +90,7 @@ def test_public_scheme_issue_reporting_in_browser(running_server: str):
 
     # Verify audit persistence in data/citizen_reports.jsonl
     assert reports_file.exists(), "data/citizen_reports.jsonl must exist"
-    lines = [l for l in reports_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+    lines = [ln for ln in reports_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert len(lines) > initial_count, "Expected new report record in citizen_reports.jsonl"
     latest_report = json.loads(lines[-1])
     assert latest_report["issue_type"] == "incorrect_criteria"

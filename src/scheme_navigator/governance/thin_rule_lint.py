@@ -8,8 +8,8 @@ appropriate non-definitive state. They cannot return MEETS_VERIFIED_CRITERIA.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, List
+from dataclasses import dataclass
+from typing import Any
 
 from scheme_navigator.domain.models import RuleNode, Scheme
 from scheme_navigator.domain.profile_vocabulary import is_field_substantive

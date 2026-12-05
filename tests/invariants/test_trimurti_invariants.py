@@ -13,11 +13,11 @@ Enforces Invariants I-01 through I-20 (Part A, Part L Section 27):
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
+
 import pytest
 
-from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.domain.evidence import (
     OfficialSourceType,
     RuleEvidence,
@@ -25,7 +25,6 @@ from scheme_navigator.domain.evidence import (
 )
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    EligibilityResult,
     EligibilityStatus,
     Language,
     RuleNode,
@@ -36,7 +35,6 @@ from scheme_navigator.governance.attestation_store import (
     attestation_store,
     compute_scheme_rule_set_hash,
 )
-from scheme_navigator.governance.models import CompletenessAttestation, ProvenanceStage
 from scheme_navigator.governance.thin_rule_lint import lint_scheme_rules
 from scheme_navigator.security.models import UserRole, UserSession
 from scheme_navigator.services.catalog import canonical_catalog
@@ -82,8 +80,8 @@ def test_invariant_i04_i06_no_definitive_verdict_without_attestation():
         session_id="sess_test_admin",
         user_id="legal_reviewer_invariants",
         role=UserRole.LEGAL_REVIEWER,
-        created_at=datetime.now(timezone.utc),
-        expires_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        expires_at=datetime.now(UTC),
     )
     attestation_store.record_completeness_attestation(
         session=mock_admin_session,
@@ -103,8 +101,8 @@ def test_invariant_i05_ai_agent_cannot_self_authorize():
         session_id="sess_citizen_attempt",
         user_id="anonymous_ai_agent",
         role=UserRole.CITIZEN,
-        created_at=datetime.now(timezone.utc),
-        expires_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        expires_at=datetime.now(UTC),
     )
 
     with pytest.raises(PermissionError) as exc_info:
@@ -138,7 +136,7 @@ def test_invariant_i07_thin_rule_protection():
         source_document_sha256="44"*32,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Legal Remembrancer",
-        verification_timestamp=datetime.now(timezone.utc),
+        verification_timestamp=datetime.now(UTC),
     )
 
     # Build a thin scheme with only residency
@@ -158,7 +156,7 @@ def test_invariant_i07_thin_rule_protection():
                 source_name="Official Gazette",
                 source_url="https://maharashtra.gov.in/gazette",
                 source_kind="official_portal",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )
@@ -231,6 +229,7 @@ def test_invariant_i15_explicit_candidate_dispositions():
 def test_invariant_i17_public_issue_reporting_persistence():
     """Invariant I-17 & I-18: Citizen error reporting endpoint persists to protected audit log."""
     from fastapi.testclient import TestClient
+
     from scheme_navigator.api.main import app
 
     client = TestClient(app)

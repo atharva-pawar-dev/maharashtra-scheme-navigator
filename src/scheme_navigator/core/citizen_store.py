@@ -6,7 +6,7 @@ import json
 import logging
 import secrets
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +74,7 @@ class CitizenProfileStore:
         profile: CitizenProfile,
         provenance: dict[str, Any] | None = None,
     ) -> CitizenProfile:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         profile_json = json.dumps(profile.model_dump(mode="json"))
         prov_dict = provenance or {}
         with self._conn() as conn:
@@ -120,7 +120,7 @@ class CitizenProfileStore:
         updated_profile = CitizenProfile.model_validate(dump)
         prov[field] = {
             "source": source,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
         }
         return self.save_profile(session_id, updated_profile, provenance=prov)
 
@@ -141,7 +141,7 @@ class CitizenProfileStore:
         rule_version: str = "1.0.0",
         language: str = "en",
     ) -> dict[str, Any]:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         state_json = json.dumps(initial_state or {})
         effective_target = target_scheme_id or scheme_id
         with self._conn() as conn:
@@ -213,7 +213,7 @@ class CitizenProfileStore:
         state: dict[str, Any],
         status: str = "active",
     ) -> None:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         with self._conn() as conn:
             conn.execute(
                 """
@@ -231,7 +231,7 @@ class CitizenProfileStore:
         results: list[dict[str, Any]] | dict[str, Any] | None = None,
         final_state: dict[str, Any] | None = None,
     ) -> None:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         results_json = json.dumps(results) if results is not None else None
         with self._conn() as conn:
             if final_state is not None:
@@ -311,7 +311,7 @@ class CitizenProfileStore:
         progress_data: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Atomically set the single active scheme. If another scheme was active, it is paused."""
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         with self._conn() as conn:
             row = conn.execute(
                 "SELECT * FROM citizen_progress WHERE session_id = ?",
@@ -397,7 +397,7 @@ class CitizenProfileStore:
 
     def dismiss_scheme(self, session_id: str, scheme_id: str) -> dict[str, Any]:
         """Permanently remove scheme from My Progress, recording dismissal so it is excluded from suggestions."""
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         with self._conn() as conn:
             row = conn.execute(
                 "SELECT * FROM citizen_progress WHERE session_id = ?",
@@ -463,7 +463,7 @@ class CitizenProfileStore:
         the prior record is marked 'superseded' with superseded_by and replacement_reason.
         Prior records are NEVER erased.
         """
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         doc_type = doc_dict.get("document_type") or "unknown"
         doc_id = f"doc_{secrets.token_hex(12)}"
         doc_dict["document_id"] = doc_id
@@ -589,7 +589,7 @@ class CitizenProfileStore:
 
     def remove_scheme_document(self, session_id: str, scheme_id: str, document_id: str) -> bool:
         """Mark document as removed, preserving statutory audit record."""
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         with self._conn() as conn:
             cur = conn.execute(
                 """
@@ -609,8 +609,8 @@ class CitizenProfileStore:
         report_data: dict[str, Any],
     ) -> str:
         """Persist document audit findings and readiness calculation in SQLite."""
-        now_iso = datetime.now(timezone.utc).isoformat()
-        audit_id = hashlib.sha256(f"{session_id}:{scheme_id}:{now_iso}".encode("utf-8")).hexdigest()[:16]
+        now_iso = datetime.now(UTC).isoformat()
+        audit_id = hashlib.sha256(f"{session_id}:{scheme_id}:{now_iso}".encode()).hexdigest()[:16]
         readiness = int(report_data.get("readiness_percentage", 0))
         summary = str(report_data.get("readiness_summary", report_data.get("audit_summary", "")))
         report_json = json.dumps(report_data)
@@ -700,9 +700,9 @@ class CitizenProfileStore:
         return True
 
     def purge_expired_records(self, retention_hours: int = 24) -> dict[str, int]:
-        cutoff = datetime.now(timezone.utc).timestamp() - (retention_hours * 3600)
-        cutoff_iso = datetime.fromtimestamp(cutoff, timezone.utc).isoformat()
-        now_iso = datetime.now(timezone.utc).isoformat()
+        cutoff = datetime.now(UTC).timestamp() - (retention_hours * 3600)
+        cutoff_iso = datetime.fromtimestamp(cutoff, UTC).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         with self._conn() as conn:
             cur1 = conn.execute("DELETE FROM citizen_profiles WHERE updated_at < ?", (cutoff_iso,))
             p_deleted = cur1.rowcount

@@ -4,17 +4,15 @@ Tests for WS11: Backup & Disaster Recovery Drill.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.dr_drill import (
     DRDrillHarness,
     check_sqlite_integrity,
     compute_sha256,
 )
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_compute_sha256(tmp_path: Path):
@@ -24,7 +22,7 @@ def test_compute_sha256(tmp_path: Path):
     test_file = tmp_path / "sample.txt"
     test_file.write_text("Maharashtra Scheme Navigator DR Test Content", encoding="utf-8")
 
-    expected_sha = hashlib.sha256("Maharashtra Scheme Navigator DR Test Content".encode("utf-8")).hexdigest()
+    expected_sha = hashlib.sha256(b"Maharashtra Scheme Navigator DR Test Content").hexdigest()
     assert compute_sha256(test_file) == expected_sha
 
 

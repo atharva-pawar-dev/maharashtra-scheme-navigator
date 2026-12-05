@@ -1,6 +1,6 @@
 {
-  "mission_id": "MSN-DV-S1.1",
-  "generated_at": "2026-11-29T11:23:44.804807+00:00",
+  "mission_id": "MSN-DV-S1.1.1",
+  "generated_at": "2026-11-29T14:01:41.153022+00:00",
   "schemes_checked": 11,
   "all_schemes_exact_parity": true,
   "invalid_scheme_check": {
@@ -64,8 +64,8 @@
       "scheme_id_match": true,
       "api_applicable_m": 4,
       "api_satisfied_n": 0,
-      "api_unknown_conditional": 1,
-      "api_unconfirmed": 0,
+      "api_unknown_conditional": 0,
+      "api_unconfirmed": 1,
       "dom_headline_en": "To apply for Mukhyamantri Vayoshri Yojana you need 4 papers. You have 0.",
       "api_headline_en": "To apply for Mukhyamantri Vayoshri Yojana you need 4 papers. You have 0.",
       "headline_match": true,
@@ -74,14 +74,14 @@
         "SLOT-VAYO-INCOME": "NOT_STARTED",
         "SLOT-VAYO-DOMICILE": "NOT_STARTED",
         "SLOT-VAYO-BANK": "NOT_STARTED",
-        "SLOT-VAYO-DISABILITY": "NOT_STARTED"
+        "SLOT-VAYO-DISABILITY": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
         "SLOT-VAYO-AGE-IDENTITY": "NOT_STARTED",
         "SLOT-VAYO-INCOME": "NOT_STARTED",
         "SLOT-VAYO-DOMICILE": "NOT_STARTED",
         "SLOT-VAYO-BANK": "NOT_STARTED",
-        "SLOT-VAYO-DISABILITY": "NOT_STARTED"
+        "SLOT-VAYO-DISABILITY": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -91,22 +91,24 @@
       "api_scheme_id": "scheme-igndps-disability-pension",
       "dom_scheme_id_badge": "scheme-igndps-disability-pension",
       "scheme_id_match": true,
-      "api_applicable_m": 3,
+      "api_applicable_m": 2,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 3 papers. You have 0.",
-      "api_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 3 papers. You have 0.",
+      "api_unconfirmed": 2,
+      "dom_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Indira Gandhi National Disability Pension Scheme (IGNDPS) - Maharashtra you need 2 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-IGNDPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNDPS-DISABILITY": "NOT_STARTED",
         "SLOT-IGNDPS-INCOME": "NOT_STARTED",
-        "SLOT-IGNDPS-BANK": "NOT_STARTED"
+        "SLOT-IGNDPS-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-IGNDPS-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-IGNDPS-IDENTITY": "NOT_STARTED",
+        "SLOT-IGNDPS-DISABILITY": "NOT_STARTED",
         "SLOT-IGNDPS-INCOME": "NOT_STARTED",
-        "SLOT-IGNDPS-BANK": "NOT_STARTED"
+        "SLOT-IGNDPS-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-IGNDPS-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -116,22 +118,22 @@
       "api_scheme_id": "scheme-ignwps-widow-pension",
       "dom_scheme_id_badge": "scheme-ignwps-widow-pension",
       "scheme_id_match": true,
-      "api_applicable_m": 3,
+      "api_applicable_m": 1,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 3 papers. You have 0.",
-      "api_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 3 papers. You have 0.",
+      "api_unconfirmed": 2,
+      "dom_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 1 papers. You have 0.",
+      "api_headline_en": "To apply for Indira Gandhi National Widow Pension Scheme (IGNWPS) - Maharashtra you need 1 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-IGNWPS-IDENTITY": "NOT_STARTED",
         "SLOT-IGNWPS-INCOME": "NOT_STARTED",
-        "SLOT-IGNWPS-BANK": "NOT_STARTED"
+        "SLOT-IGNWPS-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-IGNWPS-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-IGNWPS-IDENTITY": "NOT_STARTED",
         "SLOT-IGNWPS-INCOME": "NOT_STARTED",
-        "SLOT-IGNWPS-BANK": "NOT_STARTED"
+        "SLOT-IGNWPS-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-IGNWPS-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -141,24 +143,24 @@
       "api_scheme_id": "scheme-ebc-tuition-waiver",
       "dom_scheme_id_badge": "scheme-ebc-tuition-waiver",
       "scheme_id_match": true,
-      "api_applicable_m": 4,
+      "api_applicable_m": 2,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 4 papers. You have 0.",
-      "api_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 4 papers. You have 0.",
+      "api_unconfirmed": 2,
+      "dom_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) you need 2 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
         "SLOT-EBC-DOMICILE": "NOT_STARTED",
         "SLOT-EBC-INCOME": "NOT_STARTED",
-        "SLOT-EBC-BANK": "NOT_STARTED",
-        "SLOT-EBC-RATION": "NOT_STARTED"
+        "SLOT-EBC-BANK": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-EBC-RATION": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
         "SLOT-EBC-DOMICILE": "NOT_STARTED",
         "SLOT-EBC-INCOME": "NOT_STARTED",
-        "SLOT-EBC-BANK": "NOT_STARTED",
-        "SLOT-EBC-RATION": "NOT_STARTED"
+        "SLOT-EBC-BANK": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-EBC-RATION": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -168,22 +170,22 @@
       "api_scheme_id": "candidate-post-matric-obc",
       "dom_scheme_id_badge": "candidate-post-matric-obc",
       "scheme_id_match": true,
-      "api_applicable_m": 3,
+      "api_applicable_m": 0,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Post-Matric Scholarship for OBC Students - Maharashtra you need 3 papers. You have 0.",
-      "api_headline_en": "To apply for Post-Matric Scholarship for OBC Students - Maharashtra you need 3 papers. You have 0.",
+      "api_unconfirmed": 3,
+      "dom_headline_en": "Document requirements for Post-Matric Scholarship for OBC Students - Maharashtra are awaiting official confirmation.",
+      "api_headline_en": "Document requirements for Post-Matric Scholarship for OBC Students - Maharashtra are awaiting official confirmation.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-OBC-INCOME": "NOT_STARTED",
-        "SLOT-OBC-DOMICILE": "NOT_STARTED",
-        "SLOT-OBC-BANK": "NOT_STARTED"
+        "SLOT-OBC-INCOME": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-OBC-DOMICILE": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-OBC-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-OBC-INCOME": "NOT_STARTED",
-        "SLOT-OBC-DOMICILE": "NOT_STARTED",
-        "SLOT-OBC-BANK": "NOT_STARTED"
+        "SLOT-OBC-INCOME": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-OBC-DOMICILE": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-OBC-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -193,22 +195,22 @@
       "api_scheme_id": "scheme-cmegp-self-employment",
       "dom_scheme_id_badge": "scheme-cmegp-self-employment",
       "scheme_id_match": true,
-      "api_applicable_m": 3,
+      "api_applicable_m": 1,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 3 papers. You have 0.",
-      "api_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 3 papers. You have 0.",
+      "api_unconfirmed": 2,
+      "dom_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 1 papers. You have 0.",
+      "api_headline_en": "To apply for Chief Minister Employment Generation Programme (CMEGP) you need 1 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-CMEGP-IDENTITY": "NOT_STARTED",
         "SLOT-CMEGP-DOMICILE": "NOT_STARTED",
-        "SLOT-CMEGP-BANK": "NOT_STARTED"
+        "SLOT-CMEGP-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-CMEGP-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-CMEGP-IDENTITY": "NOT_STARTED",
         "SLOT-CMEGP-DOMICILE": "NOT_STARTED",
-        "SLOT-CMEGP-BANK": "NOT_STARTED"
+        "SLOT-CMEGP-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-CMEGP-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -218,22 +220,22 @@
       "api_scheme_id": "scheme-annasaheb-patil-ir2",
       "dom_scheme_id_badge": "scheme-annasaheb-patil-ir2",
       "scheme_id_match": true,
-      "api_applicable_m": 3,
+      "api_applicable_m": 2,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 3 papers. You have 0.",
-      "api_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 3 papers. You have 0.",
+      "api_unconfirmed": 1,
+      "dom_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Annasaheb Patil Arthik-Magas Vikas Mahamandal - Loan Interest Reimbursement (IR2) you need 2 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-AP-IDENTITY": "NOT_STARTED",
         "SLOT-AP-DOMICILE": "NOT_STARTED",
-        "SLOT-AP-INCOME": "NOT_STARTED"
+        "SLOT-AP-INCOME": "NOT_STARTED",
+        "SLOT-AP-IDENTITY": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-AP-IDENTITY": "NOT_STARTED",
         "SLOT-AP-DOMICILE": "NOT_STARTED",
-        "SLOT-AP-INCOME": "NOT_STARTED"
+        "SLOT-AP-INCOME": "NOT_STARTED",
+        "SLOT-AP-IDENTITY": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },
@@ -243,24 +245,24 @@
       "api_scheme_id": "scheme-ramai-awas-yojana",
       "dom_scheme_id_badge": "scheme-ramai-awas-yojana",
       "scheme_id_match": true,
-      "api_applicable_m": 4,
+      "api_applicable_m": 2,
       "api_satisfied_n": 0,
       "api_unknown_conditional": 0,
-      "api_unconfirmed": 0,
-      "dom_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 4 papers. You have 0.",
-      "api_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 4 papers. You have 0.",
+      "api_unconfirmed": 2,
+      "dom_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 2 papers. You have 0.",
+      "api_headline_en": "To apply for Ramai Awas Gharkul Yojana - Maharashtra you need 2 papers. You have 0.",
       "headline_match": true,
       "api_slots": {
-        "SLOT-RAMAI-IDENTITY": "NOT_STARTED",
         "SLOT-RAMAI-DOMICILE": "NOT_STARTED",
         "SLOT-RAMAI-INCOME": "NOT_STARTED",
-        "SLOT-RAMAI-BANK": "NOT_STARTED"
+        "SLOT-RAMAI-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-RAMAI-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "dom_slots": {
-        "SLOT-RAMAI-IDENTITY": "NOT_STARTED",
         "SLOT-RAMAI-DOMICILE": "NOT_STARTED",
         "SLOT-RAMAI-INCOME": "NOT_STARTED",
-        "SLOT-RAMAI-BANK": "NOT_STARTED"
+        "SLOT-RAMAI-IDENTITY": "REQUIREMENT_UNCONFIRMED",
+        "SLOT-RAMAI-BANK": "REQUIREMENT_UNCONFIRMED"
       },
       "slots_exact_match": true
     },

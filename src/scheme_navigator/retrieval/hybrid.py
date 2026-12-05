@@ -36,7 +36,7 @@ except ImportError:
             scores: list[float] = []
             n = len(self.corpus)
 
-            for tf, length in zip(self.tf, self.lengths):
+            for tf, length in zip(self.tf, self.lengths, strict=True):
                 score = 0.0
 
                 for token in query_tokens:
@@ -141,7 +141,7 @@ class HybridRetriever:
 
         self._token_sets = {
             doc_id: set(tokens)
-            for doc_id, tokens in zip(self._ids, corpus)
+            for doc_id, tokens in zip(self._ids, corpus, strict=True)
         }
 
         self._bm25 = BM25Okapi(corpus) if corpus else None

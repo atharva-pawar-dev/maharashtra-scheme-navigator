@@ -1,4 +1,5 @@
 """Source registry, public services directory, application channels, and lifecycle monitoring."""
+from scheme_navigator.source_registry.lifecycle_monitor import SourceLifecycleMonitor
 from scheme_navigator.source_registry.models import (
     ApplicationChannelRecord,
     ApplicationTrackStatus,
@@ -9,7 +10,6 @@ from scheme_navigator.source_registry.models import (
     SourceRecord,
 )
 from scheme_navigator.source_registry.registry import SourceRegistry
-from scheme_navigator.source_registry.lifecycle_monitor import SourceLifecycleMonitor
 
 __all__ = [
     "SourceRecord",

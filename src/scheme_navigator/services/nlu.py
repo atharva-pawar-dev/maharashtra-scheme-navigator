@@ -5,8 +5,6 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from scheme_navigator.domain.models import Language
-
 logger = logging.getLogger("scheme_navigator.nlu")
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")

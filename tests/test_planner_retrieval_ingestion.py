@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pytest
 
-from scheme_navigator.domain.models import Scheme
 from scheme_navigator.ingestion.pipeline import _check_url
 from scheme_navigator.planner.dag import RTS_SOURCE_URL, build_application_plan
 from scheme_navigator.retrieval.hybrid import HybridRetriever, RetrievalDocument

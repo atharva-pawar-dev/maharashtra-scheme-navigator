@@ -10,17 +10,17 @@ Defines:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Dict, List, Optional
+from enum import StrEnum
+from typing import Any
 
 
-class RequirementKind(str, Enum):
+class RequirementKind(StrEnum):
     MANDATORY = "MANDATORY"
     CONDITIONAL = "CONDITIONAL"
     OPTIONAL = "OPTIONAL"
 
 
-class RequirementTrustTier(str, Enum):
+class RequirementTrustTier(StrEnum):
     """Trust tiers for requirement slots (§4.4)."""
     APPROVED = "APPROVED"                    # Human-attested, bound to requirement hash
     SOURCE_VERIFIED = "SOURCE_VERIFIED"      # Official source quote + hash verified; human review pending
@@ -30,7 +30,7 @@ class RequirementTrustTier(str, Enum):
     UNKNOWN = "UNKNOWN"                      # Non-pilot or unconfirmed
 
 
-class SlotState(str, Enum):
+class SlotState(StrEnum):
     """State of an individual slot for a given citizen (§A3)."""
     NOT_STARTED = "NOT_STARTED"
     CITIZEN_HAS_NONE = "CITIZEN_HAS_NONE"
@@ -56,18 +56,18 @@ class FieldSchemaItem:
 class DocTypeProfile:
     """Global specification of what a document type IS and how to read it (§4.2)."""
     id: str                                  # e.g. DOC-INCOME-CERT
-    names: Dict[str, str]                    # en, mr, hi
-    plain_description: Dict[str, str]        # en, mr, hi
-    where_to_get: Dict[str, str]             # en, mr, hi (where, fee, typical days)
-    fields: List[FieldSchemaItem] = field(default_factory=list)
+    names: dict[str, str]                    # en, mr, hi
+    plain_description: dict[str, str]        # en, mr, hi
+    where_to_get: dict[str, str]             # en, mr, hi (where, fee, typical days)
+    fields: list[FieldSchemaItem] = field(default_factory=list)
     version: str = "1.0.0"
 
 
 @dataclass(frozen=True)
 class AcceptedDocType:
     doctype_id: str
-    constraints: Dict[str, Any] = field(default_factory=dict)
-    notes: Optional[str] = None
+    constraints: dict[str, Any] = field(default_factory=dict)
+    notes: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,28 +76,32 @@ class RequirementSlot:
     slot_id: str
     scheme_id: str
     requirement_version: str
-    need_label: Dict[str, str]               # en, mr, hi
+    need_label: dict[str, str]               # en, mr, hi
     kind: RequirementKind
-    accepted: List[AcceptedDocType]          # Any one of these satisfies the slot (Alternatives)
+    accepted: list[AcceptedDocType]          # Any one of these satisfies the slot (Alternatives)
     trust_tier: RequirementTrustTier
     source_type: str                         # GOVERNMENT_RESOLUTION, OFFICIAL_PORTAL, ACT, GAZETTE
     source_reference: str                    # GR number, circular date, portal URL
-    source_quote: Optional[str] = None       # Verbatim excerpt from official document
-    evidence_sha256: Optional[str] = None    # SHA-256 of the official source PDF/GR
-    applicability_condition: Optional[Dict[str, Any]] = None  # JSON Logic or simple dict condition
-    validity_months: Optional[int] = None    # Certificate validity duration in months
-    how_to_get: Optional[Dict[str, str]] = None
+    source_quote: str | None = None       # Verbatim excerpt from official document
+    evidence_sha256: str | None = None    # SHA-256 of the official source PDF/GR
+    source_url: str | None = None         # Specific GR/guideline URL (never generic homepage alone for SOURCE_VERIFIED)
+    source_section: str | None = None     # Specific page, section, or clause reference
+    source_relationship: str | None = None  # Relationship between source document and scheme
+    retrieved_at: str | None = None       # ISO-8601 retrieval timestamp from source manifest
+    applicability_condition: dict[str, Any] | None = None  # JSON Logic or simple dict condition
+    validity_months: int | None = None    # Certificate validity duration in months
+    how_to_get: dict[str, str] | None = None
 
 
 @dataclass
 class SlotEvaluation:
     slot: RequirementSlot
     state: SlotState
-    is_applicable: Optional[bool]            # True, False, or None if UNKNOWN
-    satisfied_by_doc_id: Optional[str] = None
-    satisfied_by_doctype_id: Optional[str] = None
+    is_applicable: bool | None            # True, False, or None if UNKNOWN
+    satisfied_by_doc_id: str | None = None
+    satisfied_by_doctype_id: str | None = None
     explanation_key: str = "ladder.received"
-    pending_doc_id: Optional[str] = None
+    pending_doc_id: str | None = None
 
 
 @dataclass
@@ -114,7 +118,7 @@ class NeedsSummary:
     pending_needs_count: int
     unknown_conditional_count: int
     unconfirmed_requirements_count: int
-    evaluations: List[SlotEvaluation] = field(default_factory=list)
+    evaluations: list[SlotEvaluation] = field(default_factory=list)
 
     @property
     def is_all_covered(self) -> bool:

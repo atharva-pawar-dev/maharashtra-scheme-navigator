@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import pytest
 
 from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.documents.audit import LocalFallbackDocumentExtractor
@@ -129,7 +128,7 @@ def test_rc4_scheme_diverse_e2e_journeys(tmp_path):
     db_path = tmp_path / "citizen_test.db"
     store = CitizenProfileStore(db_path=db_path)
     extractor = LocalFallbackDocumentExtractor()
-    source_reg = SourceRegistry()
+    SourceRegistry()
 
     journey_evidence = {
         "execution_timestamp": "2026-11-19T22:50:00Z",

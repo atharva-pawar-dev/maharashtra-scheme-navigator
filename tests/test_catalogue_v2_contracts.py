@@ -8,20 +8,21 @@ Enforces Prime Directives:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, datetime
+
 import pytest
 from pydantic import ValidationError
 
 from scheme_navigator.domain.catalogue_v2 import (
-    SchemeV2,
+    ApplicationDetails,
+    BenefitDetails,
     Criterion,
     CriterionEvidence,
     CriterionStatus,
+    SchemeV2,
     SourceTier,
-    VerificationStatus,
     VerificationMeta,
-    BenefitDetails,
-    ApplicationDetails,
+    VerificationStatus,
 )
 
 
@@ -153,7 +154,7 @@ def test_two_verified_substantive_criteria_completes_eligibility():
         verification=VerificationMeta(
             status=VerificationStatus.VERIFIED_PRIMARY,
             confidence=0.98,
-            last_verified_at=datetime.now(timezone.utc),
+            last_verified_at=datetime.now(UTC),
         ),
     )
 

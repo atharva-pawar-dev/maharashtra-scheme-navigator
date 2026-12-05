@@ -2,15 +2,13 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Mapping
 
 from scheme_navigator.source_registry.models import (
     ApplicationChannelRecord,
     ApplicationTrackStatus,
     CanonicalSchemeRecord,
-    ChannelType,
     CitizenApplicationTrackRecord,
     PublicServiceRecord,
     SourceCoverageStats,
@@ -321,7 +319,7 @@ class SourceRegistry:
             status_label_mr=label_mr,
             status_label_hi=label_hi,
             is_citizen_reported=True,
-            timestamp_iso=datetime.now(timezone.utc).isoformat(),
+            timestamp_iso=datetime.now(UTC).isoformat(),
             notes=notes,
         )
 

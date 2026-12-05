@@ -11,7 +11,6 @@ import json
 import re
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import pytest
 
@@ -30,8 +29,7 @@ from scheme_navigator.dv.privacy import (
     sanitize_extracted_text,
     validate_document_url_safety,
 )
-from scheme_navigator.dv.strings import BANNED_WORDS, CATALOGUE, VocabularyLadder, get_string
-
+from scheme_navigator.dv.strings import CATALOGUE, get_string
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -41,7 +39,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 # -------------------------------------------------------------------------
 def test_no_unsourced_requirement_is_mandatory():
     """Law L1: No paper is shown as 'required' without a traceable official source."""
-    def validate_slot_evidence(is_mandatory: bool, source_type: Optional[str], source_reference: Optional[str]):
+    def validate_slot_evidence(is_mandatory: bool, source_type: str | None, source_reference: str | None):
         if is_mandatory:
             if not source_type or source_type.strip() in ("", "AI_GENERATED", "UNKNOWN", "UNSOURCED"):
                 raise ValueError("Mandatory requirement cannot have unsourced or AI-generated source_type.")
@@ -163,7 +161,7 @@ def test_immutable_originals_and_provenance_chain():
     """
     class DocumentStore:
         def __init__(self):
-            self.versions: List[Dict[str, any]] = []
+            self.versions: list[dict[str, any]] = []
 
         def add_version(self, content_bytes: bytes) -> int:
             sha = hashlib.sha256(content_bytes).hexdigest()

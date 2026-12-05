@@ -3,7 +3,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated
@@ -156,11 +156,11 @@ async def upload_source_document(
     try:
         safe_fname, detected_mime = validate_uploaded_document_security(raw, filename, file.content_type)
     except ValueError as err:
-        raise HTTPException(status_code=400, detail=str(err))
+        raise HTTPException(status_code=400, detail=str(err)) from err
 
     sha256 = hashlib.sha256(raw).hexdigest()
     snapshot_id = f"snap_{uuid.uuid4().hex[:16]}"
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
 
     title = safe_fname
     extracted_text = ""

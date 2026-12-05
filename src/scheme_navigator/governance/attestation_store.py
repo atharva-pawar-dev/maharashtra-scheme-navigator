@@ -12,16 +12,13 @@ import hashlib
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any
 
 from scheme_navigator.domain.models import RuleNode, Scheme
 from scheme_navigator.governance.models import (
     CompletenessAttestation,
-    ProvenanceStage,
-    ReviewSubtype,
-    RuleApprovalRecord,
 )
 from scheme_navigator.security.models import UserRole, UserSession
 
@@ -122,7 +119,7 @@ class AttestationStore:
         session: UserSession,
         scheme_id: str,
         scheme_version: str,
-        source_hashes: List[str],
+        source_hashes: list[str],
         rule_set_hash: str,
         exclusion_pass_reference: str,
         document_requirement_graph_version: str = "1.0.0",
@@ -131,7 +128,7 @@ class AttestationStore:
         exclusions_confirmed: bool = True,
         alternative_tracks_confirmed: bool = True,
         benefit_limitations_confirmed: bool = True,
-        explicit_limitations: Optional[List[str]] = None,
+        explicit_limitations: list[str] | None = None,
         is_fixture: bool = False,
     ) -> CompletenessAttestation:
         """Record an attestation. Enforces Invariant I-05: Caller must have legal/admin role."""
@@ -140,8 +137,8 @@ class AttestationStore:
                 f"Role '{session.role}' is not authorized to attest scheme completeness (Invariant I-05)."
             )
 
-        attestation_id = f"attest_{hashlib.sha256(f'{scheme_id}:{rule_set_hash}:{session.user_id}'.encode('utf-8')).hexdigest()[:16]}"
-        now = datetime.now(timezone.utc)
+        attestation_id = f"attest_{hashlib.sha256(f'{scheme_id}:{rule_set_hash}:{session.user_id}'.encode()).hexdigest()[:16]}"
+        now = datetime.now(UTC)
         lims = explicit_limitations or []
 
         attestation = CompletenessAttestation(
@@ -227,7 +224,7 @@ class AttestationStore:
             rows = conn.execute(query).fetchall()
         return [self._row_to_attestation(row) for row in rows]
 
-    def get_valid_attestation(self, scheme_id: str, rule_set_hash: str) -> Optional[CompletenessAttestation]:
+    def get_valid_attestation(self, scheme_id: str, rule_set_hash: str) -> CompletenessAttestation | None:
         """Retrieve a valid attestation bound to the exact scheme ID and rule set hash."""
         with self._connect() as conn:
             row = conn.execute("""
@@ -269,8 +266,8 @@ class AttestationStore:
             raise PermissionError(
                 f"Role '{session.role}' is not authorized to approve scheme rules (Invariant I-05)."
             )
-        approval_id = f"appr_{hashlib.sha256(f'{scheme_id}:{rule_id}:{source_hash}:{session.user_id}'.encode('utf-8')).hexdigest()[:16]}"
-        now = datetime.now(timezone.utc).isoformat()
+        approval_id = f"appr_{hashlib.sha256(f'{scheme_id}:{rule_id}:{source_hash}:{session.user_id}'.encode()).hexdigest()[:16]}"
+        now = datetime.now(UTC).isoformat()
         with self._connect() as conn:
             conn.execute("""
             INSERT OR REPLACE INTO scheme_rule_approvals (
@@ -322,8 +319,8 @@ class AttestationStore:
                 session_id="sess_governance_seed",
                 user_id="legal_reviewer_governance_board",
                 role=UserRole.LEGAL_REVIEWER,
-                created_at=datetime.now(timezone.utc),
-                expires_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
+                expires_at=datetime.now(UTC),
             )
 
             for s_dict in v2_data:
@@ -335,7 +332,6 @@ class AttestationStore:
                     scheme_obj = canonical_catalog.get(cid)
                     if scheme_obj:
                         rule_hash = compute_scheme_rule_set_hash(scheme_obj)
-                        gr_ref = s_dict.get("legal_basis", [{}])[0].get("gr_number") or "GR-OFFICIAL-2024"
                         src_hashes = [s.get("sha256") for s in s_dict.get("sources", []) if s.get("sha256")]
                         self.record_completeness_attestation(
                             session=mock_admin_session,

@@ -4,6 +4,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from scheme_navigator.documents.audit import (
+    audit_extracted_documents,
+    compare_person_names,
+)
 from scheme_navigator.domain.models import (
     ApplicantAssessmentRequest,
     ApplicantAssessmentResponse,
@@ -15,10 +19,6 @@ from scheme_navigator.domain.models import (
     Language,
     Scheme,
 )
-from scheme_navigator.documents.audit import (
-    audit_extracted_documents,
-    compare_person_names,
-)
 from scheme_navigator.planner.dag import (
     build_application_plan,
     canonical_document,
@@ -26,7 +26,6 @@ from scheme_navigator.planner.dag import (
 from scheme_navigator.services.document_prep import prepare_intelligent_document_audit
 from scheme_navigator.services.portal_assistance import build_portal_application_package
 from scheme_navigator.services.rule_engine import evaluate_scheme
-
 
 # Maps Gemini's extracted document types to the planner's document names.
 # Only explicit, recognised document types are mapped.

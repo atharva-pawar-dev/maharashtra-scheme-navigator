@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
-from typing import Any
 
 from scheme_navigator.ingestion.models import (
     DuplicateCandidateMatch,

@@ -4,7 +4,7 @@ import logging
 import os
 import sqlite3
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # Use the restricted MessagePack deserializer for persisted LangGraph checkpoints.
@@ -59,7 +59,7 @@ class InterviewSessionStore:
 
     @staticmethod
     def _now() -> datetime:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     def _initialize_metadata(self) -> None:
         with self._metadata_connection:

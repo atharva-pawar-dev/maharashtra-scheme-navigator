@@ -10,8 +10,6 @@ Enforces:
 from __future__ import annotations
 
 import re
-from typing import Optional
-
 
 # Regular expressions for sensitive identifiers
 AADHAAR_REGEX = re.compile(r"\b(\d{4})\s*(\d{4})\s*(\d{4})\b")

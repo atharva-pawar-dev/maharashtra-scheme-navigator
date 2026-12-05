@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import math
 import os
-import re
 from typing import Any, TypedDict
 
 # Restrict deserialization of persisted checkpoint payloads.
@@ -11,7 +10,8 @@ os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 try:
     from langgraph.checkpoint.memory import MemorySaver
     from langgraph.graph import END, START, StateGraph
-    from langgraph.types import Command as _LangGraphCommand, interrupt
+    from langgraph.types import Command as _LangGraphCommand
+    from langgraph.types import interrupt
     Command = _LangGraphCommand
     HAS_LANGGRAPH = True
 except ImportError:  # deterministic local fallback for environments where dependencies cannot be installed
@@ -27,7 +27,9 @@ except ImportError:  # deterministic local fallback for environments where depen
 
 
 from scheme_navigator.domain.models import CitizenProfile, Language, Scheme
-from scheme_navigator.services.nlu import DEVANAGARI_DIGITS, _normalize_devanagari_digits, interpret_answer
+from scheme_navigator.services.nlu import (
+    interpret_answer,
+)
 from scheme_navigator.services.rule_engine import (
     evaluate_node,
     has_non_demo_approval_metadata,
@@ -300,13 +302,6 @@ def information_gain(slot: str, profile: CitizenProfile, schemes: list[Scheme]) 
         remaining_entropies.append(math.log2(max(1, len(survivors))))
     expected = sum(remaining_entropies) / len(remaining_entropies)
     return max(0.0, prior_entropy - expected)
-
-
-DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
-
-
-def _normalize_devanagari_digits(text: str) -> str:
-    return text.translate(DEVANAGARI_DIGITS)
 
 
 def _parse_answer(slot: str, answer: str, language: str = "en") -> tuple[str, Any]:

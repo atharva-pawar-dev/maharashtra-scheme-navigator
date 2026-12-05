@@ -4,15 +4,25 @@ import asyncio
 import hashlib
 import json
 import logging
+import uuid
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
-import uuid
 
-from datetime import datetime, timezone
-
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -21,28 +31,8 @@ from scheme_navigator.agents.interviewer import Command, build_interviewer_graph
 from scheme_navigator.agents.voice import MAX_AUDIO_BYTES, get_transcriber
 from scheme_navigator.api.ingestion_routes import router as ingestion_router
 from scheme_navigator.api.reviewer_ui import router as reviewer_ui_router
+from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.core.config import settings
-from scheme_navigator.security.models import (
-    AuditEvent,
-    AuditEventType,
-    CatalogueReleaseSignature,
-    UserRole,
-    UserSession,
-)
-from scheme_navigator.security.auth import (
-    get_current_session,
-    require_authenticated_session,
-    require_role,
-    session_manager,
-)
-from scheme_navigator.security.audit_logger import audit_logger
-from scheme_navigator.security.publication import publication_manager
-from scheme_navigator.security.rate_limiter import rate_limit
-from scheme_navigator.security.retention import purge_expired_data
-from scheme_navigator.security.upload import (
-    validate_uploaded_audio_security,
-    validate_uploaded_document_security,
-)
 from scheme_navigator.documents.audit import (
     GeminiVisionExtractor,
     add_pdf_page_conflict_findings,
@@ -64,15 +54,33 @@ from scheme_navigator.domain.models import (
     ExtractedDocument,
     InterviewAnswer,
     InterviewMode,
-    InterviewRunContext,
     InterviewStart,
     Language,
     Scheme,
 )
 from scheme_navigator.planner.dag import build_application_plan
+from scheme_navigator.security.audit_logger import audit_logger
+from scheme_navigator.security.auth import (
+    get_current_session,
+    require_role,
+    session_manager,
+)
+from scheme_navigator.security.models import (
+    AuditEvent,
+    AuditEventType,
+    CatalogueReleaseSignature,
+    UserRole,
+    UserSession,
+)
+from scheme_navigator.security.publication import publication_manager
+from scheme_navigator.security.rate_limiter import rate_limit
+from scheme_navigator.security.retention import purge_expired_data
+from scheme_navigator.security.upload import (
+    validate_uploaded_audio_security,
+    validate_uploaded_document_security,
+)
 from scheme_navigator.services.assessment import build_applicant_assessment
 from scheme_navigator.services.catalog import SchemeCatalog, canonical_catalog
-from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.services.document_prep import (
     IntelligentDocumentPreparationReport,
     get_all_scheme_document_requirements,
@@ -86,9 +94,9 @@ from scheme_navigator.services.portal_assistance import (
 )
 from scheme_navigator.services.rule_engine import evaluate_scheme
 from scheme_navigator.services.trust import SchemeTrustReport, generate_trust_report
+from scheme_navigator.source_registry.lifecycle_monitor import SourceLifecycleMonitor
 from scheme_navigator.source_registry.models import (
     ApplicationChannelRecord,
-    ApplicationTrackStatus,
     CanonicalSchemeRecord,
     CitizenApplicationTrackRecord,
     PublicServiceRecord,
@@ -96,7 +104,6 @@ from scheme_navigator.source_registry.models import (
     SourceRecord,
 )
 from scheme_navigator.source_registry.registry import SourceRegistry
-from scheme_navigator.source_registry.lifecycle_monitor import SourceLifecycleMonitor
 
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger("scheme_navigator")
@@ -288,8 +295,6 @@ async def security_headers_middleware(request: Request, call_next):
 app.include_router(reviewer_ui_router)
 app.include_router(ingestion_router)
 
-from fastapi.staticfiles import StaticFiles
-
 _dv_static_dir = Path(__file__).resolve().parents[3] / "static"
 if _dv_static_dir.is_dir():
     app.mount("/static", StaticFiles(directory=str(_dv_static_dir)), name="static")
@@ -305,12 +310,14 @@ def dv_gallery_view():
 
 @app.get("/dv/doctypes", tags=["document_readiness"])
 def list_doc_types():
-    from scheme_navigator.dv.slots import TOP_5_DOCTYPES
+    from scheme_navigator.dv.slots import ALL_DOCTYPES, TOP_5_DOCTYPES
     return {
-        "total": len(TOP_5_DOCTYPES),
+        "total": len(ALL_DOCTYPES),
+        "top_5_count": len(TOP_5_DOCTYPES),
         "doctypes": [
             {
                 "id": dt.id,
+                "is_top_5": dt.id in TOP_5_DOCTYPES,
                 "names": dt.names,
                 "plain_description": dt.plain_description,
                 "where_to_get": dt.where_to_get,
@@ -325,7 +332,7 @@ def list_doc_types():
                 ],
                 "version": dt.version,
             }
-            for dt in TOP_5_DOCTYPES.values()
+            for dt in ALL_DOCTYPES.values()
         ],
     }
 
@@ -382,7 +389,7 @@ def get_scheme_requirement_slots(
 ):
     from scheme_navigator.dv.models import RequirementTrustTier
     from scheme_navigator.dv.slots import (
-        TOP_5_DOCTYPES,
+        ALL_DOCTYPES,
         evaluate_slots_for_citizen,
         extract_slot_relevant_profile,
         map_persisted_doc_to_dv_record,
@@ -420,7 +427,7 @@ def get_scheme_requirement_slots(
                     persisted_records.append(rec)
 
     mapped_docs = [map_persisted_doc_to_dv_record(rec) for rec in persisted_records]
-    slot_input_docs = [d for d in mapped_docs if d.get("doctype_id") in TOP_5_DOCTYPES]
+    slot_input_docs = [d for d in mapped_docs if d.get("doctype_id") in ALL_DOCTYPES]
 
     summary = evaluate_slots_for_citizen(
         canonical_id,
@@ -438,7 +445,7 @@ def get_scheme_requirement_slots(
     for md in mapped_docs:
         did = md.get("doc_id")
         dt_id = md.get("doctype_id")
-        dt_profile = TOP_5_DOCTYPES.get(dt_id) if dt_id else None
+        dt_profile = ALL_DOCTYPES.get(dt_id) if dt_id else None
         existing_docs_summary.append(
             {
                 "doc_id": did,
@@ -458,7 +465,7 @@ def get_scheme_requirement_slots(
     for e in summary.evaluations:
         accepted_profiles = []
         for a in e.slot.accepted:
-            dt_prof = TOP_5_DOCTYPES.get(a.doctype_id)
+            dt_prof = ALL_DOCTYPES.get(a.doctype_id)
             if dt_prof:
                 accepted_profiles.append(
                     {
@@ -481,10 +488,14 @@ def get_scheme_requirement_slots(
         human_review_status = (
             "ATTESTED"
             if e.slot.trust_tier == RequirementTrustTier.APPROVED
-            else ("REVIEW_PENDING" if e.slot.trust_tier == RequirementTrustTier.SOURCE_VERIFIED else "UNCONFIRMED")
+            else (
+                "REVIEW_PENDING"
+                if e.slot.trust_tier == RequirementTrustTier.SOURCE_VERIFIED
+                else ("POLICY_CONFLICT" if e.slot.trust_tier == RequirementTrustTier.CONFLICTING else "UNCONFIRMED")
+            )
         )
         satisfied_dt_prof = (
-            TOP_5_DOCTYPES.get(e.satisfied_by_doctype_id) if e.satisfied_by_doctype_id else None
+            ALL_DOCTYPES.get(e.satisfied_by_doctype_id) if e.satisfied_by_doctype_id else None
         )
         satisfied_doc_ref = (
             {
@@ -514,6 +525,10 @@ def get_scheme_requirement_slots(
                 "accepted_doctype_profiles": accepted_profiles,
                 "source_type": e.slot.source_type,
                 "source_reference": e.slot.source_reference,
+                "source_url": e.slot.source_url,
+                "source_section": e.slot.source_section,
+                "source_relationship": e.slot.source_relationship,
+                "retrieved_at": e.slot.retrieved_at,
                 "source_quote": e.slot.source_quote,
                 "evidence_sha256": e.slot.evidence_sha256,
                 "validity_months": e.slot.validity_months,
@@ -951,7 +966,7 @@ def report_scheme_issue(
         )
 
     ticket_id = f"TICKET-{uuid.uuid4().hex[:10].upper()}"
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     client_ip = request.client.host if request.client else None
 
     # Persist report to structured audit log
@@ -1083,7 +1098,7 @@ def start_interview(
             try:
                 session_manager.bind_thread_to_session(effective_session.session_id, payload.thread_id)
             except PermissionError as p_err:
-                raise HTTPException(status_code=403, detail=str(p_err))
+                raise HTTPException(status_code=403, detail=str(p_err)) from p_err
         persisted_profile = citizen_store.get_profile(effective_session.session_id)
         session_id = effective_session.session_id
     else:
@@ -1440,7 +1455,7 @@ async def audit_document_upload(
                 raw, filename, file.content_type
             )
         except ValueError as val_err:
-            raise HTTPException(status_code=400, detail=str(val_err))
+            raise HTTPException(status_code=400, detail=str(val_err)) from val_err
 
         source_hash = hashlib.sha256(raw).hexdigest()
         audit_logger.log_event(
@@ -1457,6 +1472,7 @@ async def audit_document_upload(
 
         # Created per request so a missing key does not prevent the API starting.
         import os
+
         from scheme_navigator.documents.audit import LocalFallbackDocumentExtractor
         use_fallback = os.getenv("ENABLE_LOCAL_FALLBACK_OCR", "false").lower() in ("true", "1")
         if use_fallback:
@@ -1487,7 +1503,7 @@ async def audit_document_upload(
                 page_doc = page_doc.model_copy(
                     update={
                         "document_id": hashlib.sha256(
-                            f"{source_hash}:{page_number}".encode("utf-8")
+                            f"{source_hash}:{page_number}".encode()
                         ).hexdigest()[:16],
                         "source_file_sha256": source_hash,
                     }
@@ -1968,7 +1984,7 @@ def get_portal_guidance(
 @app.get("/healthz", tags=["monitoring"])
 def health_check() -> dict:
     """Liveness probe."""
-    return {"status": "ok", "timestamp": datetime.now(timezone.utc).isoformat()}
+    return {"status": "ok", "timestamp": datetime.now(UTC).isoformat()}
 
 
 @app.get("/readyz", tags=["monitoring"])
@@ -2663,8 +2679,8 @@ def list_governance_review_queue(session: UserSession = Depends(get_current_sess
         attestation_store,
         compute_scheme_rule_set_hash,
     )
-    from scheme_navigator.services.catalog import canonical_catalog
     from scheme_navigator.governance.thin_rule_lint import lint_scheme_rules
+    from scheme_navigator.services.catalog import canonical_catalog
 
     packets_dir = Path(__file__).resolve().parents[3] / "docs" / "catalogue" / "review_packets"
     results = []
@@ -2735,9 +2751,9 @@ def record_completeness_attestation_endpoint(
             "attested_at": att.attested_at.isoformat(),
         }
     except PermissionError as pe:
-        raise HTTPException(status_code=403, detail=str(pe))
+        raise HTTPException(status_code=403, detail=str(pe)) from pe
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/governance/research-summary", tags=["governance"])

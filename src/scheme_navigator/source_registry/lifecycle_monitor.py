@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from scheme_navigator.source_registry.models import SourceChangeRecord, SourceRecord
+from scheme_navigator.source_registry.models import SourceChangeRecord
 from scheme_navigator.source_registry.registry import SourceRegistry
 
 
@@ -32,7 +31,7 @@ class SourceLifecycleMonitor:
         change = SourceChangeRecord(
             change_id=f"CHG-{uuid.uuid4().hex[:8].upper()}",
             source_id=source_id,
-            detected_at_iso=datetime.now(timezone.utc).isoformat(),
+            detected_at_iso=datetime.now(UTC).isoformat(),
             change_type=change_type,
             summary=summary,
             previous_hash=previous_hash,
@@ -67,5 +66,5 @@ class SourceLifecycleMonitor:
             "suspended_schemes": list(self._suspended_schemes),
             "suspended_schemes_count": len(self._suspended_schemes),
             "recent_changes": [c.model_dump() for c in self._change_records[-10:]],
-            "last_scan_iso": datetime.now(timezone.utc).isoformat(),
+            "last_scan_iso": datetime.now(UTC).isoformat(),
         }

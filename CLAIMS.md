@@ -1,6 +1,6 @@
 # Honest Claims Register (CLAIMS.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-11-29T17:02:00+05:30  
+**Last Updated:** 2026-12-05T13:45:00+05:30  
 **Governing Standard:** Production Release Program v2.0 (Part E2, Appendix H4) & MSN-DV-001 Laws L1–L13  
 **Rule:** Outcome is computed, not asserted. Any claim without direct, reproducible primary-source evidence is refuted.
 
@@ -62,6 +62,7 @@
 | **CP-03** | End-to-end observability stack. | Liveness/readiness probes and redaction logging work; live Prometheus/Grafana stack unconfigured. | **PARTIAL** |
 | **CP-04** | Web Content Accessibility Guidelines (WCAG) 2.1 AA compliance. | Automated DOM checks and high-contrast CSS pass; human screen-reader audit pending. | **PARTIAL** |
 | **CP-05** | Production performance benchmark. | In-memory rule engine is sub-millisecond (0.444ms); full HTTP load test at 150 sessions pending. | **PARTIAL** |
+| **CP-06** | Trilingual UI copy & 10-pilot document requirements provenance. | Copy lint passes (`31/31`), but native-speaker review provenance is `native_review_pending` (`0/31` reviewed) and `15/33` pilot slots remain `UNDER_RESEARCH` / `CONFLICTING` (`REQUIREMENT_UNCONFIRMED`). | **PARTIAL** |
 
 ---
 
@@ -84,13 +85,25 @@
 | **CR-01** | "The application has passed 23/24 release gates and is production ready." | Mechanically derived state is `INTERNAL_DEMO_READY` (8 PASS, 11 PARTIAL, 5 BLOCKED). | **REFUTED** |
 | **CR-02** | "Local OCR pre-check guarantees 100% government application approval." | Local pre-checks only verify document readability and consistency; official departments make final eligibility determinations. | **REFUTED** |
 | **CR-03** | "The 24-hour document purge is a universal statutory deadline under the DPDP Act." | The DPDP Act is in staged commencement by MeitY; the 24-hr purge is a platform privacy ceiling under IT SPDI Rules 2011 and data minimization. | **REFUTED** |
-| **CR-04** | "Slice 2 camera capture, mobile upload, and auto-OCR are implemented in Your Papers (`dv_papers.html`)." | MSN-DV-S1.1 completed integration closure only; S2 capture/upload/OCR inside Your Papers has NOT started (`S2` intentionally deferred). | **REFUTED** |
+| **CR-04** | "Slice 2 camera capture, mobile upload, and auto-OCR are implemented in Your Papers (`dv_papers.html`)." | MSN-DV-S1.1 and S1.1.1 completed integration & quality closure only; S2 capture/upload/OCR inside Your Papers has NOT started (`S2` intentionally deferred). | **REFUTED** |
+| **CR-05** | "100% of citizen UI copy (`dv/strings.py`) has native-speaker sign-off (`native_reviewed_ratio: 1.0`)." | Automated copy linting passed (`31/31`), but zero human reviewer evidence exists; reclassified to `native_review_pending` (`0.0`). | **REFUTED** |
+| **CR-06** | "`SOURCE_VERIFIED` requirement slots represent departmentally `APPROVED` rules or accept substitute documents." | `SOURCE_VERIFIED` indicates primary GR/guideline clause & LF SHA-256 verification (`18/33` pilot slots), distinct from `APPROVED` (`0` slots); wrong `DOC-INCOME-CERT` substitution on Vayoshri replaced with `DOC-DISABILITY-CERT` (`UNDER_RESEARCH`). | **REFUTED** |
 
 ---
 
-## 5. MSN-DV-S1.1 Confirmed Claims
+## 5. MSN-DV-S1.1 Confirmed Claims (`c2c37f3fc9fdf987270688ffcc025fc7d00eb239`)
 
 | Claim ID | System Claim | Primary Evidence Reference | Status |
 | :---: | :--- | :--- | :---: |
 | **C-DV-01** | `GET /dv/schemes/{scheme_id}/slots` evaluates requirements from authoritative `sn_session` confirmed `CitizenProfile` and deterministically mapped persisted `citizen_scheme_documents` rows, returning `404` for unknown schemes and `REQUIREMENT_UNCONFIRMED` for non-pilot schemes. | `src/scheme_navigator/api/main.py`, `src/scheme_navigator/dv/slots.py`, `tests/dv/test_s1_1_slots_api.py` (6/6 passed) | **CONFIRMED** |
 | **C-DV-02** | `/dv/schemes/{scheme_id}/papers` (`static/dv_papers.html`) renders 100% dynamically from live `/dv/doctypes` and `/dv/schemes/{scheme_id}/slots` responses with stale-request guards, trilingual in-place switching (`sn_language`), and documented Eligibility Results navigation (`dv-002`). | `docs/adr/dv-002-your-papers-route-and-spa-integration.md`, `tests/dv/test_j4_checklist_logic.py` (12/12 passed), `reports/dv/s1_1_api_ui_parity.json` (11/11 exact parity), `reports/dv/gates/s1_1.json` (`S1_1_ACCEPTED`) | **CONFIRMED** |
+
+---
+
+## 6. MSN-DV-S1.1.1 Quality, Provenance & CI Closure Claims
+
+| Claim ID | System Claim | Primary Evidence Reference | Status |
+| :---: | :--- | :--- | :---: |
+| **C-DV-03** | All 33 requirement slots across the 10 pilot schemes are semantics- and provenance-audited against `data/raw/*.txt` and `data/raw/manifest.json` (`18` `SOURCE_VERIFIED` with exact PDF URL/section/quote/SHA-256; `14` `UNDER_RESEARCH` + `1` `CONFLICTING` kept `REQUIREMENT_UNCONFIRMED`; `DOC-DISABILITY-CERT` v1.0.0 added; `SLOT-EBC-RATION` fixed `OPTIONAL`). | `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/gates/s1_1_1.json` | **CONFIRMED** |
+| **C-DV-04** | Backend restart durability & document replacement test preserves default Marathi (`mr`) UI and verifies `v2`/`v1` localization badges in Marathi, English, and Hindi pre/post restart (`tests/test_playwright_backend_restart_persistence.py`). | `tests/test_playwright_backend_restart_persistence.py`, `static/index.html` | **CONFIRMED** |
+| **C-DV-05** | Local S1.1.1 full regression & static gates pass cleanly (`743/743` full pytest suite, `127/127` across 13 Playwright suites, `S0`/`S1`/`S1.1`/`S1.1.1`/`LOCALIZATION_ACCEPTED`, `0` Ruff errors, `0` security findings, Gate G23 `PASS`). Remote GitHub Actions CI verification pending push. | `reports/dv/s1_1_1_test_results.json`, `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/gates/s1_1_1.json` | **CONFIRMED** |

@@ -12,7 +12,6 @@ from scheme_navigator.documents.grouping import (
 )
 from scheme_navigator.domain.models import ExtractedDocument
 
-
 SOURCE_HASH = hashlib.sha256(b"actionable-report-synthetic-pdf").hexdigest()
 
 

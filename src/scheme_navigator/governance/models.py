@@ -8,9 +8,10 @@ Implements Invariants I-01 through I-20:
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, List, Literal
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from scheme_navigator.security.models import UserRole
@@ -80,7 +81,7 @@ class RuleApprovalRecord(BaseModel):
     review_subtype: ReviewSubtype
     reviewer_id: str
     reviewer_role: UserRole
-    reviewed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reviewed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: Literal["APPROVED", "REJECTED", "CHANGES_REQUESTED", "PENDING"] = "APPROVED"
     source_hash: str = Field(..., min_length=16, description="SHA-256 of supporting source snapshot")
     notes: str = ""
@@ -98,17 +99,17 @@ class CompletenessAttestation(BaseModel):
     attestation_id: str
     scheme_id: str
     scheme_version: str
-    source_hashes: List[str] = Field(default_factory=list, description="SHA-256 of governing source snapshots")
+    source_hashes: list[str] = Field(default_factory=list, description="SHA-256 of governing source snapshots")
     rule_set_hash: str = Field(..., min_length=16, description="Cryptographic hash of the evaluated rule set")
     exclusion_pass_reference: str = Field(..., description="Evidence reference of mandatory negative-polarity pass")
     document_requirement_graph_version: str = Field(default="1.0.0")
     attested_by: str = Field(..., description="Authenticated reviewer user ID (derived from session)")
     reviewer_role: UserRole = Field(..., description="Role of the authenticated reviewer")
-    attested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    attested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     scope: str = Field(default="Maharashtra Statewide Canonical Entitlement")
     mandatory_conditions_confirmed: bool = True
     exclusions_confirmed: bool = True
     alternative_tracks_confirmed: bool = True
     benefit_limitations_confirmed: bool = True
-    explicit_limitations: List[str] = Field(default_factory=list)
+    explicit_limitations: list[str] = Field(default_factory=list)
     is_valid: bool = True

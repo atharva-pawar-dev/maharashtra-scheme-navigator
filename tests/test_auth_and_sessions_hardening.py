@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
 from scheme_navigator.security.auth import SessionManager, session_manager
-from scheme_navigator.security.models import UserRole, UserSession
+from scheme_navigator.security.models import UserRole
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

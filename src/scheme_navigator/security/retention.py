@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-from __future__ import annotations
-
 import logging
-import sqlite3
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -118,5 +115,5 @@ def purge_expired_data(
         "purged_interviews": purged_interviews,
         "purged_reviews": purged_reviews,
         "purged_citizen_records": purged_citizen_records,
-        "purged_at": datetime.now(timezone.utc).isoformat(),
+        "purged_at": datetime.now(UTC).isoformat(),
     }

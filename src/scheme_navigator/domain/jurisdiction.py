@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -33,13 +34,13 @@ class LocalGovernmentType(StrEnum):
 class LocationResolution(BaseModel):
     status: str  # RESOLVED, LOCATION_REQUIRES_CONFIRMATION, UNKNOWN_LOCATION
     state: str = "Maharashtra"
-    district: Optional[str] = None
-    local_government_type: Optional[str] = None
-    local_body_id: Optional[str] = None
-    local_body_name_en: Optional[str] = None
-    local_body_name_mr: Optional[str] = None
-    ward: Optional[str] = None
-    pin_code: Optional[str] = None
+    district: str | None = None
+    local_government_type: str | None = None
+    local_body_id: str | None = None
+    local_body_name_en: str | None = None
+    local_body_name_mr: str | None = None
+    ward: str | None = None
+    pin_code: str | None = None
     applicable_jurisdiction_tokens: list[str] = Field(default_factory=list)
     explanation: str = ""
     candidate_local_bodies: list[str] = Field(default_factory=list)
@@ -144,10 +145,10 @@ class JurisdictionService:
     def list_corporations(self) -> list[dict[str, Any]]:
         return list(self._corporations.values())
 
-    def get_corporation(self, corporation_id: str) -> Optional[dict[str, Any]]:
+    def get_corporation(self, corporation_id: str) -> dict[str, Any] | None:
         return self._corporations.get(corporation_id)
 
-    def get_corporation_by_name(self, name: str) -> Optional[dict[str, Any]]:
+    def get_corporation_by_name(self, name: str) -> dict[str, Any] | None:
         name_lower = name.strip().lower()
         for cid, c in self._corporations.items():
             if (
@@ -159,7 +160,7 @@ class JurisdictionService:
                 return c
         return None
 
-    def get_wards(self, corporation_id: str) -> Optional[dict[str, Any]]:
+    def get_wards(self, corporation_id: str) -> dict[str, Any] | None:
         ward_file = self.base_dir / "wards" / f"{corporation_id}.json"
         if ward_file.exists():
             try:
@@ -184,11 +185,11 @@ class JurisdictionService:
         self,
         *,
         state: str = "Maharashtra",
-        district: Optional[str] = None,
-        local_government_type: Optional[str] = None,
-        local_body: Optional[str] = None,
-        ward: Optional[str] = None,
-        pin_code: Optional[str] = None,
+        district: str | None = None,
+        local_government_type: str | None = None,
+        local_body: str | None = None,
+        ward: str | None = None,
+        pin_code: str | None = None,
     ) -> LocationResolution:
         """Resolve citizen location attributes into a verified LocationResolution."""
         tokens = ["jurisdiction:central"]
@@ -199,7 +200,7 @@ class JurisdictionService:
                 status="RESOLVED",
                 state=state or "Other",
                 applicable_jurisdiction_tokens=tokens,
-                explanation=f"Citizen is outside Maharashtra. Central schemes apply if resident in India.",
+                explanation="Citizen is outside Maharashtra. Central schemes apply if resident in India.",
             )
 
         tokens.append("jurisdiction:state:maharashtra")
@@ -207,7 +208,6 @@ class JurisdictionService:
         # Check PIN ambiguity first if PIN is supplied
         if pin_code and pin_code.strip() in PIN_AMBIGUITY_REGISTRY:
             ambig_choices = PIN_AMBIGUITY_REGISTRY[pin_code.strip()]
-            choice_corps = [c["corporation_id"] for c in ambig_choices]
             
             # If the user has explicitly confirmed their local body matching one of the options, proceed
             matched = None

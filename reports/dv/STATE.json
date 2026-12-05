@@ -1,12 +1,15 @@
 {
   "mission_id": "MSN-DV-001",
-  "active_sub_mission": "MSN-DV-S1.1",
+  "active_sub_mission": "MSN-DV-S1.1.1",
   "title": "Your Papers, Ready — Document Readiness Engine",
-  "current_slice": "S1.1",
+  "current_slice": "S1.1.1",
   "completed_slices": ["S0", "S1", "S1.1"],
-  "current_step": "s1_1_real_citizen_integration_your_papers",
+  "current_step": "s1_1_1_quality_and_regression_closure",
   "classification": "S1_1_ACCEPTED",
-  "last_green_commit": "5315441",
+  "s1_1_1_status": "LOCAL_VERIFIED_PENDING_CI",
+  "last_green_commit": "c2c37f3fc9fdf987270688ffcc025fc7d00eb239",
+  "last_green_commit_short": "c2c37f3",
+  "s1_1_commit": "c2c37f3fc9fdf987270688ffcc025fc7d00eb239",
   "reconciled_merge_commit": "5315441ae9e8b189f070d8b0c713917a863dda7e",
   "reconciled_remote_head": "852f374b5d19d4f0df8204d1ba7c563444878872",
   "baseline_commit": "6d4495d",
@@ -14,18 +17,20 @@
   "historical_tag": "project-final-accepted",
   "historical_commit": "7adb0f93074f4fc6e4cbc69c1ba172b0cb73eb04",
   "branch": "feat/dv-001",
-  "timestamp": "2026-11-29T11:32:00Z",
+  "timestamp": "2026-12-05T08:15:00Z",
   "open_adrs": [
     "dv-001-pilot-scheme-selection-and-doctype-hierarchy",
     "dv-002-your-papers-route-and-spa-integration"
   ],
   "blocked_items": [],
-  "known_pre_existing_findings": [
-    {
-      "test": "tests/test_playwright_backend_restart_persistence.py::test_browser_restart_durability_and_document_replacement",
-      "reason": "Commit 828fec4 (MSN-I18N-001) localized active badge to 'v2 (सक्रिय)' in Marathi while the pre-existing test asserts 'v2 (Active)'. Preserved untouched per Preservation Rules 5 and 6."
-    }
-  ],
+  "pre_s1_1_1_full_suite_record": {
+    "tested_commit": "c2c37f3fc9fdf987270688ffcc025fc7d00eb239",
+    "total": 742,
+    "passed": 741,
+    "failed": 1,
+    "known_finding": "tests/test_playwright_backend_restart_persistence.py::test_browser_restart_durability_and_document_replacement failed due to localized Marathi badge v2 (सक्रिय) vs English assertion v2 (Active)."
+  },
+  "known_pre_existing_findings": [],
   "laws_and_tripwires": {
     "L1": {"law": "Evidence before requirement", "tripwire": "test_no_unsourced_requirement_is_mandatory", "status": "PASSED"},
     "L2": {"law": "Dimensions never merge", "tripwire": "test_dimensions_never_merge_no_composite_score", "status": "PASSED"},
@@ -45,9 +50,10 @@
     "existing_pytest_passing": 682,
     "existing_playwright_passing": 94,
     "unique_browser_test_ids": 94,
-    "latest_full_pytest_total": 742,
-    "latest_full_pytest_passing": 741,
-    "latest_full_pytest_failing": 1,
+    "latest_full_pytest_total": 743,
+    "latest_full_pytest_passing": 743,
+    "latest_full_pytest_failing": 0,
+    "latest_playwright_suites_passed": 127,
     "dv_s0_tests_passing": 23,
     "dv_s1_models_tests_passing": 9,
     "dv_s1_1_api_tests_passing": 6,
@@ -55,12 +61,20 @@
     "total_dv_tests_passing": 50,
     "i18n_page_keys": 139,
     "pilot_schemes_configured": 10,
+    "pilot_slots_audited": 33,
+    "pilot_slots_source_verified": 18,
+    "pilot_slots_conservative_unconfirmed_or_conflicting": 15,
     "top_5_doctypes_configured": 5,
+    "extended_doctypes_configured": 1,
+    "total_doctypes_configured": 6,
     "quarantined_fixtures": 2,
     "active_canonical_schemes": 87,
     "registry_total": 89,
     "candidate_universe_total": 142,
     "citizen_copy_strings": 31,
-    "native_reviewed_ratio": 1.0
+    "native_reviewed_count": 0,
+    "native_review_pending_count": 31,
+    "native_reviewed_ratio": 0.0,
+    "copy_review_provenance": "native_review_pending"
   }
 }

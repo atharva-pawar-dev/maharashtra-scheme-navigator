@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-import json
 import sqlite3
 from pathlib import Path
 
@@ -18,7 +17,6 @@ from scheme_navigator.core.migrations import (
     run_all_migrations,
 )
 from scheme_navigator.security.auth import session_manager
-from scheme_navigator.security.models import UserRole
 
 
 @pytest.fixture
@@ -95,7 +93,7 @@ def test_sqlite_migration_runner_and_idempotency(tmp_path: Path):
 
     # Running migrations again applies 0 new migrations (idempotent)
     second_reports = run_all_migrations(tmp_path)
-    for db_name, applied in second_reports.items():
+    for _db_name, applied in second_reports.items():
         assert len(applied) == 0
 
 

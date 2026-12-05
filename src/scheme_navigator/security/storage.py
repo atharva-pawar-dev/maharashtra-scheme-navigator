@@ -18,9 +18,8 @@ import logging
 import os
 import time
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from scheme_navigator.security.upload import validate_uploaded_document_security
 
@@ -118,7 +117,7 @@ class LocalStorageService(ObjectStorageService):
             "content_type": detected_mime,
             "sha256": hashlib.sha256(data).hexdigest(),
             "byte_size": len(data),
-            "stored_at": datetime.now(timezone.utc).isoformat(),
+            "stored_at": datetime.now(UTC).isoformat(),
             "encryption": "AES256-EMULATED",
             "custom_metadata": metadata or {},
         }
@@ -158,7 +157,7 @@ class LocalStorageService(ObjectStorageService):
         # Sign token
         payload = f"{operation}:{bucket}:{key}:{expiry_ts}"
         sig = hmac.new(self._signing_key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
-        token = base64.urlsafe_b64encode(f"{payload}:{sig}".encode("utf-8")).decode("utf-8")
+        token = base64.urlsafe_b64encode(f"{payload}:{sig}".encode()).decode("utf-8")
 
         return f"/storage/presigned/{bucket}/{key}?token={token}&expires={expiry_ts}"
 

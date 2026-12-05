@@ -1,8 +1,8 @@
 # Release Gates Ledger (LEDGER.md)
 **Project:** Maharashtra Scheme Navigator  
-**Last Updated:** 2026-11-29T17:02:00+05:30  
+**Last Updated:** 2026-12-05T13:45:00+05:30  
 **Governing Standard:** Production Release Program v2.0 (Part E1, E2), TRIMURTI v4 & MSN-DV-001  
-**Milestones:** Production Baseline RC4 (`rc4-accepted`), TRIMURTI SC-M0 (`sc-m0-accepted`), TRIMURTI SC-G1 (`sc-g1-accepted`), TRIMURTI SC-G2 (`sc-g2-accepted`), TRIMURTI v4 Final (`project-final-accepted`), DV Baseline (`dv-baseline`), MSN-DV-S1.1 (`S1_1_ACCEPTED`)
+**Milestones:** Production Baseline RC4 (`rc4-accepted`), TRIMURTI SC-M0 (`sc-m0-accepted`), TRIMURTI SC-G1 (`sc-g1-accepted`), TRIMURTI SC-G2 (`sc-g2-accepted`), TRIMURTI v4 Final (`project-final-accepted`), DV Baseline (`dv-baseline`), MSN-DV-S1.1 (`S1_1_ACCEPTED` @ `c2c37f3`), MSN-DV-S1.1.1 (Quality & Regression Closure)
 
 ---
 
@@ -14,8 +14,9 @@
 | **SC-G1** | P0 High-Impact Scheme Depth | Scorer v1 $\ge$ 68.0 | **PASS** | `reports/scheme_coverage_scorecard.md` (**69.74/100**), 17 Appendix E dossiers in `docs/dossiers/`, 17 review packets in `docs/catalogue/review_packets/`, `/governance/review-queue` API with RBAC (`tests/test_governance_review_queue.py`), Five-Citizen Playwright browser suite (`tests/test_playwright_five_citizen_acceptance.py`) |
 | **SC-G2** | Complete Universe & Department Reconciliation | Quality $\ge$ 82 | **PASS** | `reports/sc_g2_coverage_scorecard.md` (**76.65/100 Frozen Scorer v1**), 137 authorities in `data/research/universe/U-20261120.json`, 142 candidates in `docs/catalogue/scheme_discovery_master_register.csv`, 88 canonical schemes in `data/catalogue/schemes.json`, 135 verified source URLs in `reports/sc_g2_source_link_health.csv`, 19 Playwright workflows in `tests/test_playwright_sc_g2_reconciliation.py` |
 | **TRIMURTI v4 (FINAL)** | Complete Product Integration, Verification & Release | 100% Requirements Accepted | **PASS** | `docs/project/final_requirements_register.md` (**55/55 ACCEPTED, 100.0%**), `reports/final_test_execution.md` (655+ pytest, 45 Playwright, 12 canaries), `tests/test_playwright_trimurti_v4_acceptance.py` (20/20 passed), `reports/final_project_completion_report.md` |
-| **MSN-DV-S0 / S1** | Baseline, 13 Law Tripwires, Ergonomics, 5 DocTypes & 10 Pilot Slots | S0 + S1 Exit Gates | **PASS** | `reports/dv/gates/s0.json`, `reports/dv/gates/s1.json`, `scripts/dv_copy_lint.py` (31/31 native-reviewed), `tests/dv/test_law_tripwires.py` (13/13), `tests/dv/test_age_inclusion_battery.py` (10/10), `tests/dv/test_models_and_slots.py` (9/9) |
-| **MSN-DV-S1.1** | Real Citizen Integration: Eligibility -> Your Papers | `S1_1_ACCEPTED` | **PASS** | `reports/dv/gates/s1_1.json` (**11/11 gate checks**), `tests/dv/test_s1_1_slots_api.py` (6/6), `tests/dv/test_j4_checklist_logic.py` (**12/12 live-server Playwright**), `reports/dv/s1_1_api_ui_parity.json` (`11/11` exact parity), `reports/dv/s1_1_integration_audit.md` |
+| **MSN-DV-S0 / S1** | Baseline, 13 Law Tripwires, Ergonomics, 5 DocTypes & 10 Pilot Slots | S0 + S1 Exit Gates | **PASS** | `reports/dv/gates/s0.json`, `reports/dv/gates/s1.json`, `scripts/dv_copy_lint.py` (31/31 copy-lint clean; `native_review_pending` per S1.1.1 audit), `tests/dv/test_law_tripwires.py` (13/13), `tests/dv/test_age_inclusion_battery.py` (10/10), `tests/dv/test_models_and_slots.py` (9/9) |
+| **MSN-DV-S1.1** | Real Citizen Integration: Eligibility -> Your Papers (`c2c37f3fc9fdf987270688ffcc025fc7d00eb239`) | `S1_1_ACCEPTED` | **PASS** | `reports/dv/gates/s1_1.json` (**11/11 gate checks**), `tests/dv/test_s1_1_slots_api.py` (6/6), `tests/dv/test_j4_checklist_logic.py` (**12/12 live-server Playwright**), `reports/dv/s1_1_api_ui_parity.json` (`11/11` exact parity), `reports/dv/s1_1_integration_audit.md`; full suite baseline `741/742` (`1` pre-existing Marathi badge mismatch) |
+| **MSN-DV-S1.1.1** | Final Quality, Requirement Semantics, Provenance & CI Closure | `S1_1_1_ACCEPTED` | **LOCAL_PASS_PENDING_CI** | `reports/dv/pilot_requirement_semantic_audit.csv`, `reports/dv/pilot_source_provenance_audit.csv`, `reports/dv/s1_1_1_quality_audit.md`, `reports/dv/s1_1_1_test_results.json` (`743/743` pytest, `127/127` Playwright, `G23 PASS`), `reports/dv/gates/s1_1_1.json`, `.github/workflows/ci.yml` |
 
 ---
 

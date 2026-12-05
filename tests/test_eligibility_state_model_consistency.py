@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
 import hashlib
+from datetime import UTC, date, datetime
 from pathlib import Path
-import pytest
 
 from scheme_navigator.domain.evidence import (
     OfficialSourceType,
@@ -12,7 +11,6 @@ from scheme_navigator.domain.evidence import (
 )
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    EligibilityResult,
     EligibilityStatus,
     Language,
     RuleNode,
@@ -44,7 +42,7 @@ def _make_verified_scheme(scheme_id: str = "scheme-verified-01") -> Scheme:
         source_document_sha256=doc_hash,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Adv. Ramesh Deshmukh, Legal Remembrancer",
-        verification_timestamp=datetime(2026, 1, 10, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2026, 1, 10, 10, 0, tzinfo=UTC),
     )
     ev_income = RuleEvidence(
         condition_id="c_income_verified",
@@ -59,7 +57,7 @@ def _make_verified_scheme(scheme_id: str = "scheme-verified-01") -> Scheme:
         source_document_sha256=doc_hash,
         verification_status=RuleVerificationStatus.LEGAL_APPROVED,
         verified_by="Adv. Ramesh Deshmukh, Legal Remembrancer",
-        verification_timestamp=datetime(2026, 1, 10, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2026, 1, 10, 10, 0, tzinfo=UTC),
     )
 
     return Scheme(
@@ -85,7 +83,7 @@ def _make_verified_scheme(scheme_id: str = "scheme-verified-01") -> Scheme:
                 source_name="Maharashtra Government Gazette",
                 source_url="https://maharashtra.gov.in/gazette/verified",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )
@@ -145,7 +143,7 @@ def test_unapproved_or_demo_fixture_cannot_trigger_confirmed_eligibility():
                 source_name="Demo Portal",
                 source_url="https://maharashtra.gov.in/demo",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )

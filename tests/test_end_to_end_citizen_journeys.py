@@ -11,16 +11,12 @@ Verifies Journeys A through F:
 from __future__ import annotations
 
 import hashlib
-import json
 import socket
 import time
 import uuid
-from datetime import datetime, timezone
-from pathlib import Path
 from unittest.mock import patch
 
 import fitz
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -29,8 +25,6 @@ from scheme_navigator.api.main import app
 from scheme_navigator.core.config import settings
 from scheme_navigator.domain.models import ExtractedDocument
 from scheme_navigator.security.auth import session_manager
-from scheme_navigator.security.models import UserRole
-from scheme_navigator.security.rate_limiter import rate_limiter
 from scheme_navigator.services.catalog import SchemeCatalog
 
 

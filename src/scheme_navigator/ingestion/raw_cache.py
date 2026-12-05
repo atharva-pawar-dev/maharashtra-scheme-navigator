@@ -10,9 +10,10 @@ import hashlib
 import json
 import logging
 import unicodedata
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger("scheme_navigator.raw_cache")
@@ -57,7 +58,7 @@ class RawCacheManager:
             self.raw_dir = Path(raw_dir)
         self.raw_dir.mkdir(parents=True, exist_ok=True)
         self.manifest_path = self.raw_dir / "manifest.json"
-        self._manifest: Dict[str, Dict[str, Any]] = {}
+        self._manifest: dict[str, dict[str, Any]] = {}
         self._load_manifest()
 
     def _load_manifest(self) -> None:
@@ -95,7 +96,7 @@ class RawCacheManager:
 
         # Compute SHA-256
         sha256 = hashlib.sha256(text_content.encode("utf-8")).hexdigest()
-        retrieved_at = datetime.now(timezone.utc).isoformat()
+        retrieved_at = datetime.now(UTC).isoformat()
 
         record = RawSourceRecord(
             raw_id=raw_id,
@@ -113,7 +114,7 @@ class RawCacheManager:
         self._save_manifest()
         return record
 
-    def get_source_text(self, raw_id: str) -> Optional[str]:
+    def get_source_text(self, raw_id: str) -> str | None:
         """Retrieve the exact raw text for a cached source."""
         entry = self._manifest.get(raw_id)
         if not entry:
@@ -137,5 +138,5 @@ class RawCacheManager:
 
         return norm_quote in norm_source
 
-    def list_sources(self) -> List[Dict[str, Any]]:
+    def list_sources(self) -> list[dict[str, Any]]:
         return list(self._manifest.values())

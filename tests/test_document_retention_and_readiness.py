@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
-import pytest
+from datetime import UTC, datetime, timedelta
 
 from scheme_navigator.core.citizen_store import CitizenProfileStore
-from scheme_navigator.domain.models import ExtractedDocument, Language, RuleNode, Scheme, SourceReference
+from scheme_navigator.domain.models import (
+    ExtractedDocument,
+    Language,
+    RuleNode,
+    Scheme,
+    SourceReference,
+)
 from scheme_navigator.services.document_prep import (
     DocumentMatchStatus,
     get_scheme_document_requirements,
@@ -33,7 +37,7 @@ def _make_dummy_scheme(scheme_id: str, name: str, department: str, req_docs: lis
                 source_name="Maharashtra Government Gazette",
                 source_url="https://maharashtra.gov.in/gazette",
                 source_kind="official_scheme_page",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
                 evidence_excerpt=excerpt,
                 evidence_sha256=h,
             )
@@ -100,7 +104,7 @@ def test_retention_purge_invalidates_readiness_and_prevents_stale_green_state(tm
     store.save_scheme_document(session_id, scheme_id, doc_age.model_dump(), "age.pdf", "3" * 64)
 
     # 2. Simulate passage of 25 hours (past the 24-hr statutory ceiling)
-    twenty_five_hours_ago = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()
+    twenty_five_hours_ago = (datetime.now(UTC) - timedelta(hours=25)).isoformat()
     conn = sqlite3.connect(str(db_file))
     conn.execute(
         "UPDATE citizen_scheme_documents SET updated_at = ? WHERE document_type = 'income_certificate'",

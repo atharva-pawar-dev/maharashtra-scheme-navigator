@@ -5,10 +5,9 @@ import importlib
 
 from fastapi.testclient import TestClient
 
+from scheme_navigator.api.main import app
 from scheme_navigator.documents.audit import audit_extracted_documents
 from scheme_navigator.domain.models import ExtractedDocument
-from scheme_navigator.api.main import app
-
 
 api_main = importlib.import_module("scheme_navigator.api.main")
 client = TestClient(app)

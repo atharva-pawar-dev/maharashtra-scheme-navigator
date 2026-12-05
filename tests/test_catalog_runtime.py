@@ -179,7 +179,7 @@ def test_canonical_catalog_cross_journey_consistency():
     evaluated by the interview, results, and application preparation flows.
     """
     from fastapi.testclient import TestClient
-    from scheme_navigator.api.main import source_registry
+
     from scheme_navigator.services.catalog import canonical_catalog
 
     client = TestClient(api_main.app)

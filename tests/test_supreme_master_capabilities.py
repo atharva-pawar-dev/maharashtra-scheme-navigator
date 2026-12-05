@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scheme_navigator.api.main import app
-from scheme_navigator.source_registry.models import ApplicationTrackStatus, ChannelType
-from scheme_navigator.source_registry.registry import SourceRegistry
 from scheme_navigator.source_registry.lifecycle_monitor import SourceLifecycleMonitor
+from scheme_navigator.source_registry.models import ChannelType
+from scheme_navigator.source_registry.registry import SourceRegistry
 
 
 @pytest.fixture

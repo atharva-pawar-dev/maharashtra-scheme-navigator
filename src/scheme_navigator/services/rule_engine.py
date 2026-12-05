@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 from scheme_navigator.domain.models import (
     CitizenProfile,
     ConditionEvaluation,
-    RuleNode,
-    Scheme,
     EligibilityResult,
     EligibilityStatus,
+    RuleNode,
+    Scheme,
 )
 
 
@@ -421,11 +422,11 @@ def evaluate_scheme(
 
     leaves = _collect_leaf_evaluations(scheme.eligibility_rule, profile, default_reference_date=effective_ref_date)
     total_leaves = len(leaves)
-    passed_leaves = [l for l in leaves if l["eval"].value is True]
-    failed_leaves = [l for l in leaves if l["eval"].value is False]
-    unknown_leaves = [l for l in leaves if l["eval"].value is None]
-    failed_hard = [l for l in failed_leaves if l["is_hard_statutory"]]
-    failed_non_hard = [l for l in failed_leaves if not l["is_hard_statutory"]]
+    passed_leaves = [leaf for leaf in leaves if leaf["eval"].value is True]
+    failed_leaves = [leaf for leaf in leaves if leaf["eval"].value is False]
+    unknown_leaves = [leaf for leaf in leaves if leaf["eval"].value is None]
+    failed_hard = [leaf for leaf in failed_leaves if leaf["is_hard_statutory"]]
+    failed_non_hard = [leaf for leaf in failed_leaves if not leaf["is_hard_statutory"]]
 
     pass_ratio = len(passed_leaves) / max(1, total_leaves) if total_leaves > 0 else 0.0
     is_partial = False

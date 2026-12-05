@@ -1,0 +1,29 @@
+{
+  "mission_id": "MSN-DV-S1.1.1",
+  "slice": "S1.1.1",
+  "title": "Your Papers — Final Quality and Regression Closure",
+  "timestamp": "2026-12-05T08:32:09.083740+00:00",
+  "classification": "S1_1_1_ACCEPTED",
+  "all_passed": true,
+  "steps": [
+    {
+      "step": "catalogue_and_provenance_semantic_audit",
+      "command": "in-process 10-pilot semantic + source provenance + copy review audit",
+      "exit_code": 0,
+      "duration_seconds": 7.57,
+      "passed": true,
+      "details": {
+        "catalogue_sha256": "b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b",
+        "pilot_schemes_audited": 10,
+        "total_slots_audited": 33,
+        "confirmed_source_verified_slots": 18,
+        "conservative_unconfirmed_or_conflicting_slots": 15,
+        "native_reviewed_copy_strings": 0,
+        "native_review_pending_copy_strings": 31,
+        "semantic_audit_csv": "reports\\dv\\pilot_requirement_semantic_audit.csv",
+        "provenance_audit_csv": "reports\\dv\\pilot_source_provenance_audit.csv"
+      },
+      "errors": []
+    }
+  ]
+}

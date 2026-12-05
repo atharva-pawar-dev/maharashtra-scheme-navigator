@@ -5,24 +5,22 @@ import re
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from scheme_navigator.documents.audit import (
-    add_pdf_page_conflict_findings,
     audit_extracted_documents,
-    compare_person_names,
 )
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    DocumentAuditResponse,
     DocumentFinding,
     ExtractedDocument,
     Language,
     Scheme,
 )
 from scheme_navigator.planner.dag import canonical_document
+from scheme_navigator.source_registry.registry import CANONICAL_SCHEME_ALIAS_MAP
 
 
 class DocumentMatchStatus(StrEnum):
@@ -460,9 +458,20 @@ def get_localized_authority(auth: str | None, lang: str = "en") -> str:
             return v[lang]
     return "सक्षम शासकीय प्राधिकारी" if lang == "mr" else "सक्षम सरकारी प्राधिकारी"
 
-from scheme_navigator.source_registry.registry import CANONICAL_SCHEME_ALIAS_MAP
 
 _SCHEME_REQ_CACHE: dict[str, dict[str, Any]] | None = None
+
+
+def _collect_eligibility_leaves(node: Any) -> list[tuple[Any, Any, Any]]:
+    """Collect leaf field/operator/value tuples from a recursive rule tree."""
+    if not node:
+        return []
+    leaves: list[tuple[Any, Any, Any]] = []
+    if node.field:
+        leaves.append((node.field, node.op, node.value))
+    for ch in node.children:
+        leaves.extend(_collect_eligibility_leaves(ch))
+    return leaves
 
 
 def get_all_scheme_document_requirements() -> dict[str, dict[str, Any]]:
@@ -473,7 +482,7 @@ def get_all_scheme_document_requirements() -> dict[str, dict[str, Any]]:
     reg_path = Path(__file__).resolve().parents[3] / "data" / "source_registry" / "scheme_document_requirements.json"
     if reg_path.exists():
         try:
-            with open(reg_path, "r", encoding="utf-8") as f:
+            with open(reg_path, encoding="utf-8") as f:
                 data = json.load(f)
             _SCHEME_REQ_CACHE = {item["scheme_id"]: item for item in data if "scheme_id" in item}
             return _SCHEME_REQ_CACHE
@@ -658,15 +667,7 @@ def prepare_intelligent_document_audit(
                             )
                         )
                 if scheme and getattr(scheme, "eligibility_rule", None):
-                    leaves = []
-                    def _collect_leaves(node):
-                        if not node:
-                            return
-                        if node.field:
-                            leaves.append((node.field, node.op, node.value))
-                        for ch in node.children:
-                            _collect_leaves(ch)
-                    _collect_leaves(scheme.eligibility_rule)
+                    leaves = _collect_eligibility_leaves(scheme.eligibility_rule)
                     for f, op, val in leaves:
                         if f == "annual_family_income" and op in ("lte", "lt") and isinstance(val, (int, float)):
                             if doc_income > val:
@@ -1211,7 +1212,7 @@ def prepare_intelligent_document_audit(
         if r.match_status in {DocumentMatchStatus.MATCHED, DocumentMatchStatus.ALTERNATIVE_MATCHED}
         or r.state == DocumentMatchStatus.MATCHED_FOR_PREPARATION
     )
-    readiness_pct = int((mand_satisfied / mand_total * 100)) if mand_total > 0 else 100
+    readiness_pct = int(mand_satisfied / mand_total * 100) if mand_total > 0 else 100
 
     if all_mand_satisfied:
         summary = (

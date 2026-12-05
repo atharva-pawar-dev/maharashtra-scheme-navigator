@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from enum import StrEnum
-from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from scheme_navigator.domain.models import Language, Scheme, SourceReference
+from scheme_navigator.domain.models import Language, Scheme
 
 
 class SchemeTrustStatus(StrEnum):

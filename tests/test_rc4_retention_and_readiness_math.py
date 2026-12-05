@@ -13,10 +13,8 @@ Validates:
 from __future__ import annotations
 
 import datetime
-from pathlib import Path
-import pytest
+import hashlib
 
-from scheme_navigator.core.citizen_store import CitizenProfileStore
 from scheme_navigator.documents.audit import ExtractedDocument
 from scheme_navigator.domain.models import Language, RuleNode, Scheme, SourceReference
 from scheme_navigator.services.document_prep import (
@@ -25,8 +23,6 @@ from scheme_navigator.services.document_prep import (
 )
 
 
-import hashlib
-
 def _build_five_requirement_scheme() -> Scheme:
     """Build a synthetic scheme with 5 mandatory statutory document requirements."""
     excerpt = "Mandatory statutory requirements for composite multi-group assistance."
@@ -34,7 +30,7 @@ def _build_five_requirement_scheme() -> Scheme:
         source_name="Maharashtra Government Gazette",
         source_url="https://maharashtra.gov.in/gazette",
         source_kind="official_scheme_page",
-        retrieved_at=datetime.datetime.now(datetime.timezone.utc),
+        retrieved_at=datetime.datetime.now(datetime.UTC),
         evidence_excerpt=excerpt,
         evidence_sha256=hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
     )
@@ -217,7 +213,7 @@ def test_alternative_group_evaluation_and_retention():
                 source_name="Official Portal - Ladki Bahin",
                 source_url="https://ladkibahin.maharashtra.gov.in",
                 source_kind="official_portal",
-                retrieved_at=datetime.datetime.now(datetime.timezone.utc),
+                retrieved_at=datetime.datetime.now(datetime.UTC),
                 evidence_excerpt=excerpt_mlb,
                 evidence_sha256=hashlib.sha256(excerpt_mlb.encode("utf-8")).hexdigest(),
             )

@@ -1,13 +1,18 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
+from scheme_navigator.domain.evidence import (
+    DocumentRequirement,
+    RuleEvidence,
+    RuleVerificationStatus,
+)
 from scheme_navigator.domain.models import (
     CitizenProfile,
-    ConditionEvaluation,
     EligibilityResult,
     EligibilityStatus,
     ExtractedDocument,
@@ -15,13 +20,6 @@ from scheme_navigator.domain.models import (
     RuleNode,
     Scheme,
     SourceReference,
-)
-from scheme_navigator.domain.evidence import (
-    DocumentRequirement,
-    MultilingualText,
-    OfficialSourceType,
-    RuleEvidence,
-    RuleVerificationStatus,
 )
 from scheme_navigator.services.rule_engine import evaluate_node, evaluate_scheme
 

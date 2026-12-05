@@ -11,7 +11,6 @@ All expected results derived strictly from VERIFIED Government Resolutions.
 
 from __future__ import annotations
 
-import pytest
 from scheme_navigator.domain.models import CitizenProfile, EligibilityStatus
 from scheme_navigator.services.catalog import canonical_catalog
 from scheme_navigator.services.rule_engine import evaluate_scheme

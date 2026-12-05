@@ -8,10 +8,9 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import Any
+
 import pymupdf as fitz
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-
 
 SPECIMENS_DIR = Path(__file__).resolve().parent / "specimens"
 WATERMARK_TEXT = "SYNTHETIC TEST SPECIMEN - NOT A REAL GOVERNMENT DOCUMENT"

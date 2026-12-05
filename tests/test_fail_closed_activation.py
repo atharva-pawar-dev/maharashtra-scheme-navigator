@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
 import json
+from datetime import UTC, date, datetime
 from pathlib import Path
+
 import pytest
-from pydantic import ValidationError
 
 from scheme_navigator.domain.evidence import (
-    MultilingualText,
     OfficialSourceType,
     RuleEvidence,
     RuleVerificationStatus,
@@ -21,9 +20,7 @@ from scheme_navigator.domain.models import (
 )
 from scheme_navigator.services.catalog import CatalogLoadError, SchemeCatalog
 from scheme_navigator.services.rule_engine import (
-    check_production_eligibility_gate,
     evaluate_scheme,
-    has_non_demo_approval_metadata,
 )
 
 
@@ -35,7 +32,7 @@ def _make_source() -> SourceReference:
         source_name="Maharashtra Government Resolution",
         source_url="https://maharashtra.gov.in/gr/2024-001.pdf",
         source_kind="government_resolution",
-        retrieved_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        retrieved_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         evidence_excerpt=excerpt,
         evidence_sha256=sha,
     )
@@ -59,7 +56,7 @@ def _make_valid_evidence(
         source_document_sha256="b" * 64,
         verification_status=status,
         verified_by="Advocate Deshmukh",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
 
 
@@ -81,7 +78,7 @@ def test_active_scheme_with_empty_evidence_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -100,7 +97,7 @@ def test_active_scheme_with_missing_condition_ids_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -120,7 +117,7 @@ def test_active_scheme_with_orphan_evidence_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -145,7 +142,7 @@ def test_active_scheme_with_duplicate_ast_condition_ids_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -174,7 +171,7 @@ def test_active_scheme_with_extracted_unverified_evidence_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -191,7 +188,7 @@ def test_active_scheme_with_analyst_reviewed_evidence_raises():
         source_document_sha256="b" * 64,
         verification_status=RuleVerificationStatus.ANALYST_REVIEWED,
         verified_by="Policy Analyst Kulkarni",
-        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
     )
     with pytest.raises(ValueError, match="legal_approved"):
         Scheme(
@@ -205,12 +202,12 @@ def test_active_scheme_with_analyst_reviewed_evidence_raises():
             rule_status="active",
             approved_by="Department Secretary",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
 def test_active_scheme_with_invalid_effective_dates_raises():
-    rule = RuleNode.model_validate({"op": "gte", "field": "age", "value": 21, "condition_id": "c_age"})
+    RuleNode.model_validate({"op": "gte", "field": "age", "value": 21, "condition_id": "c_age"})
     with pytest.raises(ValueError, match="effective_until.*cannot precede.*effective_from"):
         _make_valid_evidence(
             "c_age",
@@ -234,7 +231,7 @@ def test_active_scheme_rejects_placeholder_approval_metadata():
             rule_status="active",
             approved_by="Demo Approver Test",
             approval_reference="AGR-2024-01",
-            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+            last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         )
 
 
@@ -256,7 +253,7 @@ def test_legal_approved_evidence_without_trusted_publication_returns_needs_revie
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=False,  # Not authorized for publication!
     )
     profile = CitizenProfile(date_of_birth=date(2001, 1, 1), age_years=25)
@@ -283,7 +280,7 @@ def test_scheme_with_expired_effective_dates_returns_needs_review():
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
     # Evaluate today (2026): expired!
@@ -311,7 +308,7 @@ def test_scheme_with_future_effective_date_returns_needs_review():
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
     profile = CitizenProfile(date_of_birth=date(2001, 1, 1), age_years=25)
@@ -341,7 +338,7 @@ def test_authorized_scheme_with_complete_evidence_returns_eligible():
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
     profile = CitizenProfile(age_years=25, resident_state="maharashtra")
@@ -459,7 +456,7 @@ def test_ineligible_profile_under_gate_returns_ineligible():
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
     profile = CitizenProfile(age_years=18)  # Fails age condition!
@@ -482,7 +479,7 @@ def test_missing_fields_under_gate_returns_needs_information():
         rule_status="active",
         approved_by="Under Secretary Agriculture",
         approval_reference="AGR-2024-LEGAL-01",
-        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=timezone.utc),
+        last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
     profile = CitizenProfile()  # Age is None!

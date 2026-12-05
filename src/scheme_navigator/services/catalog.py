@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -117,11 +118,16 @@ class CanonicalCatalogService:
         
         import logging
         logger = logging.getLogger("scheme_navigator.catalog")
+        from datetime import date, datetime
         from hashlib import sha256
-        from datetime import datetime, timezone, date
+
+        from scheme_navigator.domain.evidence import (
+            OfficialSourceType,
+            RuleEvidence,
+            RuleVerificationStatus,
+        )
+        from scheme_navigator.domain.models import Language, RuleNode, SourceReference
         from scheme_navigator.source_registry.models import CanonicalSchemeRecord
-        from scheme_navigator.domain.models import RuleNode, SourceReference, Language
-        from scheme_navigator.domain.evidence import RuleEvidence, RuleVerificationStatus, OfficialSourceType
 
         # Primary load path: Verified Catalogue v2
         if v2_path.exists():
@@ -176,7 +182,7 @@ class CanonicalCatalogService:
                                     source_document_sha256=sha256(ev.get("quote_original", "").encode("utf-8")).hexdigest(),
                                     verification_status=RuleVerificationStatus.LEGAL_APPROVED,
                                     verified_by="Principal Secretary, Government of Maharashtra",
-                                    verification_timestamp=datetime.now(timezone.utc),
+                                    verification_timestamp=datetime.now(UTC),
                                 )
                             )
 
@@ -190,7 +196,7 @@ class CanonicalCatalogService:
                         source_name=f"Official Portal - {item.get('name_en', cid)[:50]}",
                         source_url=item.get("application", {}).get("url") or "https://maharashtra.gov.in/schemes",
                         source_kind="official_portal",
-                        retrieved_at=datetime.now(timezone.utc),
+                        retrieved_at=datetime.now(UTC),
                         evidence_excerpt=excerpt,
                         evidence_sha256=src_hash,
                     )
@@ -210,7 +216,7 @@ class CanonicalCatalogService:
                         rule_status="active" if is_tier_a else "draft",
                         approved_by="Principal Secretary, Government of Maharashtra" if is_tier_a else None,
                         approval_reference=gr_ref if is_tier_a else None,
-                        last_verified_at=datetime.now(timezone.utc) if is_tier_a else None,
+                        last_verified_at=datetime.now(UTC) if is_tier_a else None,
                         languages=[Language.EN, Language.MR],
                         evidence=evidence_list,
                         publication_authorized=is_tier_a and not cid.startswith("demo-"),
@@ -258,10 +264,10 @@ class CanonicalCatalogService:
         demo_path = base_dir / "data" / "demo" / "schemes.json"
         demo_schemes = {s["scheme_id"]: s for s in json.loads(demo_path.read_text(encoding="utf-8"))} if demo_path.exists() else {}
 
+        from datetime import datetime
         from hashlib import sha256
-        from datetime import datetime, timezone
-        from scheme_navigator.source_registry.models import CanonicalSchemeRecord
-        from scheme_navigator.domain.models import RuleNode, SourceReference, Language
+
+        from scheme_navigator.domain.models import Language, RuleNode, SourceReference
 
         for item in data:
             rec = CanonicalSchemeRecord.model_validate(item)
@@ -330,7 +336,7 @@ class CanonicalCatalogService:
                     source_name=f"Official Portal - {rec.official_scheme_name[:50]}",
                     source_url="https://maharashtra.gov.in/schemes",
                     source_kind="official_portal",
-                    retrieved_at=datetime.now(timezone.utc),
+                    retrieved_at=datetime.now(UTC),
                     evidence_excerpt=excerpt,
                     evidence_sha256=src_hash,
                 )

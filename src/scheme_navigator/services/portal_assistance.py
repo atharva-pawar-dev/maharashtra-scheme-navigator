@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -127,7 +126,6 @@ def build_portal_application_package(
 
     # Find relevant document extractions
     income_doc = next((d for d in docs if d.document_type == "income_certificate"), None)
-    caste_doc = next((d for d in docs if d.document_type == "caste_certificate"), None)
     domicile_doc = next((d for d in docs if d.document_type == "domicile_certificate"), None)
     aadhaar_doc = next((d for d in docs if d.document_type == "aadhaar_card"), None)
 

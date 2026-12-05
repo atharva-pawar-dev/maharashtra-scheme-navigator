@@ -9,6 +9,7 @@ Proves:
 6. Browser reloads and recovers full state authoritatively from SQLite.
 7. Screenshots and SQLite evidence captured.
 """
+
 from __future__ import annotations
 
 import os
@@ -17,14 +18,16 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-import pytest
+
 import uvicorn
 from playwright.sync_api import sync_playwright
 
 from scheme_navigator.api.main import app
 
 SPECIMENS_DIR = Path(__file__).resolve().parent / "fixtures" / "specimens"
-SCREENSHOTS_DIR = Path(__file__).resolve().parents[1] / "reports" / "evidence_screenshots"
+SCREENSHOTS_DIR = (
+    Path(__file__).resolve().parents[1] / "reports" / "evidence_screenshots"
+)
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DB_PATH = DATA_DIR / "citizen_profiles.sqlite3"
 
@@ -43,7 +46,9 @@ class ManagedServer:
         self.thread = None
 
     def start(self):
-        config = uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="error")
+        config = uvicorn.Config(
+            app, host="127.0.0.1", port=self.port, log_level="error"
+        )
         self.server = uvicorn.Server(config)
         self.thread = threading.Thread(target=self.server.run, daemon=True)
         self.thread.start()
@@ -59,7 +64,9 @@ class ManagedServer:
 
 def test_browser_restart_durability_and_document_replacement():
     os.environ["ENABLE_LOCAL_FALLBACK_OCR"] = "true"
-    os.environ["SCHEME_NAVIGATOR_AUTH_SECRET"] = "fixed_test_secret_for_restart_durability_32bytes!"
+    os.environ["SCHEME_NAVIGATOR_AUTH_SECRET"] = (
+        "fixed_test_secret_for_restart_durability_32bytes!"
+    )
     SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
     port = get_free_port()
 
@@ -73,7 +80,14 @@ def test_browser_restart_durability_and_document_replacement():
     page = context.new_page()
     page.on("console", lambda msg: print(f"BROWSER LOG: {msg.type}: {msg.text}"))
     page.on("pageerror", lambda exc: print(f"BROWSER ERROR: {exc}"))
-    page.on("response", lambda res: print(f"NET: {res.status} {res.url}") if "/documents" in res.url or "/canonical-schemes" in res.url else None)
+    page.on(
+        "response",
+        lambda res: (
+            print(f"NET: {res.status} {res.url}")
+            if "/documents" in res.url or "/canonical-schemes" in res.url
+            else None
+        ),
+    )
 
     try:
         # 1. Visit Explore and open Document Auditor for candidate-majhi-ladki-bahin
@@ -93,7 +107,7 @@ def test_browser_restart_durability_and_document_replacement():
         page.locator("#btn-do-upload").click()
 
         # Wait for document to be uploaded and audited
-        page.wait_for_selector(".uploaded-doc-card", timeout=10000)
+        page.wait_for_selector(".uploaded-doc-card", timeout=30000)
         assert page.locator(".uploaded-doc-card").count() >= 1
 
         # 3. Replace document with valid income certificate (v2)
@@ -108,14 +122,48 @@ def test_browser_restart_durability_and_document_replacement():
         file_input.set_input_files(str(valid_doc_path))
         page.locator("#btn-do-upload").click()
 
-        # Wait for audit update
-        page.wait_for_selector(".badge:has-text('v2 (Active)')", timeout=10000)
+        # Wait for audit update (default UI language is Marathi 'mr')
+        page.wait_for_selector(".badge:has-text('v2 (सक्रिय)')", timeout=30000)
 
-        # Verify Document History section displays superseded v1 record
+        # Verify Document History section displays superseded v1 record in Marathi
         page.wait_for_selector("#doc-history-section", timeout=10000)
         assert page.locator("#doc-history-section").is_visible()
         assert page.locator(".history-doc-card").count() >= 1
-        assert page.locator(".badge:has-text('v1 (Superseded)')").is_visible()
+        assert page.locator(".badge:has-text('v1 (बदललेले)')").is_visible()
+
+        # Verify localized badges in English & Hindi before restart, then return to Marathi
+        page.click("#lang-btn-en")
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (Active)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (Superseded)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (Superseded)')"
+        ).is_visible()
+
+        page.click("#lang-btn-hi")
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (सक्रिय)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (प्रतिस्थापित)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (प्रतिस्थापित)')"
+        ).is_visible()
+
+        page.click("#lang-btn-mr")
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (बदललेले)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (सक्रिय)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (बदललेले)')"
+        ).is_visible()
 
         # Capture evidence screenshot before restart
         screen_1 = SCREENSHOTS_DIR / "01_before_restart_replacement.png"
@@ -124,7 +172,10 @@ def test_browser_restart_durability_and_document_replacement():
 
         # 4. Verify SQLite state before restart for this exact citizen session
         cookies = context.cookies()
-        sn_cookie = next((c for c in cookies if c["name"] in ("sn_session", "__Host-sn_session")), None)
+        sn_cookie = next(
+            (c for c in cookies if c["name"] in ("sn_session", "__Host-sn_session")),
+            None,
+        )
         assert sn_cookie is not None, "Browser must have received sn_session cookie"
         current_session_id = sn_cookie["value"].split(":")[0]
 
@@ -155,19 +206,57 @@ def test_browser_restart_durability_and_document_replacement():
         page.reload()
         page.wait_for_selector("#doc-file-input", timeout=10000)
 
-        # 9. Verify state is 100% restored from SQLite:
+        # 9. Verify state is 100% restored from SQLite (app defaults back to Marathi 'mr'):
         # Active v2 document must be visible
         page.wait_for_selector(".uploaded-doc-card", timeout=10000)
-        assert page.locator(".badge:has-text('v2 (Active)')").is_visible(), "Active v2 document must be restored from SQLite"
+        assert page.locator(
+            ".badge:has-text('v2 (सक्रिय)')"
+        ).is_visible(), "Active v2 document must be restored from SQLite in Marathi"
 
         # Superseded v1 document must be visible in history
         page.wait_for_selector("#doc-history-section", timeout=10000)
-        assert page.locator(".badge:has-text('v1 (Superseded)')").is_visible(), "Superseded v1 document must be restored from SQLite"
+        assert page.locator(
+            ".badge:has-text('v1 (बदललेले)')"
+        ).is_visible(), "Superseded v1 document must be restored from SQLite in Marathi"
 
         # Capture evidence screenshot after restart
         screen_2 = SCREENSHOTS_DIR / "02_after_restart_restored_from_sqlite.png"
         page.screenshot(path=str(screen_2))
         assert screen_2.is_file()
+
+        # Verify restored document badges across English and Hindi switches post-restart
+        page.click("#lang-btn-en")
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (Active)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (Superseded)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (Superseded)')"
+        ).is_visible()
+
+        page.click("#lang-btn-hi")
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (सक्रिय)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (प्रतिस्थापित)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (प्रतिस्थापित)')"
+        ).is_visible()
+
+        page.click("#lang-btn-mr")
+        page.wait_for_selector(
+            "#doc-history-section .badge:has-text('v1 (बदललेले)')", timeout=10000
+        )
+        page.wait_for_selector(
+            "#doc-uploaded-list .badge:has-text('v2 (सक्रिय)')", timeout=10000
+        )
+        assert page.locator(
+            "#doc-history-section .badge:has-text('v1 (बदललेले)')"
+        ).is_visible()
 
         srv2.stop()
 

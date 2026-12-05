@@ -10,6 +10,20 @@ from datetime import date, datetime
 from io import BytesIO
 from typing import Literal, Protocol
 
+from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
+from rapidfuzz.distance import JaroWinkler
+
+from scheme_navigator.documents.grouping import (
+    PdfPageFieldConflict,
+    find_pdf_page_field_conflicts,
+)
+from scheme_navigator.domain.models import (
+    DocumentAuditResponse,
+    DocumentFinding,
+    ExtractedDocument,
+)
+
 logger = logging.getLogger("scheme_navigator.documents.audit")
 
 try:
@@ -23,10 +37,6 @@ try:
     import jellyfish
 except ImportError:  # Optional fallback for test environments without the C extension.
     jellyfish = None
-
-from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel, Field
-from rapidfuzz.distance import JaroWinkler
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
@@ -91,7 +101,7 @@ def detect_missing_pages(pages_text: list[str]) -> tuple[bool, list[int], int | 
     observed_pages: set[int] = set()
     declared_totals: set[int] = set()
 
-    for idx, page_str in enumerate(pages_text, 1):
+    for _idx, page_str in enumerate(pages_text, 1):
         norm_text = devanagari_to_arabic_numerals(page_str)
         matches = page_seq_pattern.findall(norm_text)
         for cur_str, tot_str in matches:
@@ -115,16 +125,6 @@ def detect_missing_pages(pages_text: list[str]) -> tuple[bool, list[int], int | 
                 return True, missing_by_count, declared_total
 
     return False, [], None
-
-from scheme_navigator.documents.grouping import (
-    PdfPageFieldConflict,
-    find_pdf_page_field_conflicts,
-)
-from scheme_navigator.domain.models import (
-    DocumentAuditResponse,
-    DocumentFinding,
-    ExtractedDocument,
-)
 
 
 class VisionExtractor(Protocol):

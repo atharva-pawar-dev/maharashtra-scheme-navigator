@@ -3,15 +3,11 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from scheme_navigator.api.main import app, catalog
 import scheme_navigator.api.main as api_main
+from scheme_navigator.api.main import app, catalog
 from scheme_navigator.domain.models import (
-    CitizenProfile,
     EligibilityStatus,
-    InterviewStart,
-    Scheme,
 )
-from scheme_navigator.services.catalog import SchemeCatalog
 
 
 @pytest.fixture

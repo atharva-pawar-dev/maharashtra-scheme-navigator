@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any, Dict, List, Literal
+from typing import Any, Literal
+
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    computed_field,
     field_validator,
     model_validator,
-    computed_field,
 )
 
 from scheme_navigator.domain.profile_vocabulary import (
@@ -103,11 +104,11 @@ class Criterion(BaseModel):
     value: Any = Field(..., description="Target comparison value")
     unit: str | None = Field(default=None, description="Unit of measurement, e.g. INR, years, ha")
     mandatory: bool = Field(default=True, description="True for hard statutory rules; False for advisory")
-    applies_if: Dict[str, Any] | None = Field(default=None, description="Conditional evaluation guard")
+    applies_if: dict[str, Any] | None = Field(default=None, description="Conditional evaluation guard")
     plain_en: str = Field(..., description="Human-readable condition in English")
     plain_mr: str = Field(..., description="Human-readable condition in Marathi")
     evidence: CriterionEvidence | None = Field(default=None, description="Verbatim source evidence")
-    verifiable_by_doc_types: List[str] = Field(default_factory=list, description="Associated document types")
+    verifiable_by_doc_types: list[str] = Field(default_factory=list, description="Associated document types")
     interview_question_id: str | None = Field(default=None, description="Target slot-filling question")
     status: CriterionStatus = Field(default=CriterionStatus.UNVERIFIED)
 
@@ -183,7 +184,7 @@ class VerificationMeta(BaseModel):
     status: VerificationStatus = Field(default=VerificationStatus.UNVERIFIED)
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     last_verified_at: datetime | None = None
-    conflicts: List[str] = Field(default_factory=list)
+    conflicts: list[str] = Field(default_factory=list)
     reviewer_notes: str | None = None
 
 
@@ -197,29 +198,29 @@ class SchemeV2(BaseModel):
     department: str
     implementing_body: str
     level: SchemeLevel = SchemeLevel.STATE
-    categories: List[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
     status: SchemeStatus = SchemeStatus.ACTIVE
     benefit: BenefitDetails
     description_en: str
     description_mr: str
-    translation_method: Dict[str, Literal["source", "machine"]] = Field(
+    translation_method: dict[str, Literal["source", "machine"]] = Field(
         default_factory=lambda: {"name": "source", "description": "source"}
     )
     application: ApplicationDetails
-    eligibility: List[Criterion] = Field(default_factory=list)
-    exclusions: List[Criterion] = Field(default_factory=list)
+    eligibility: list[Criterion] = Field(default_factory=list)
+    exclusions: list[Criterion] = Field(default_factory=list)
     eligibility_notes: str | None = None
-    required_documents: List[DocRequirement] = Field(default_factory=list)
-    how_to_apply_steps: List[str] = Field(default_factory=list)
+    required_documents: list[DocRequirement] = Field(default_factory=list)
+    how_to_apply_steps: list[str] = Field(default_factory=list)
     grievance_helpline: str | None = None
-    legal_basis: List[LegalBasis] = Field(default_factory=list)
-    sources: List[SourceEvidence] = Field(default_factory=list)
+    legal_basis: list[LegalBasis] = Field(default_factory=list)
+    sources: list[SourceEvidence] = Field(default_factory=list)
     verification: VerificationMeta = Field(default_factory=VerificationMeta)
     catalogue_version: str = "2.0.0"
     jurisdiction_scope: str | None = None
-    jurisdiction_ids: List[str] = Field(default_factory=list)
-    included_local_bodies: List[str] = Field(default_factory=list)
-    excluded_local_bodies: List[str] = Field(default_factory=list)
+    jurisdiction_ids: list[str] = Field(default_factory=list)
+    included_local_bodies: list[str] = Field(default_factory=list)
+    excluded_local_bodies: list[str] = Field(default_factory=list)
     required_residency_years: int | None = None
     funding_type: str | None = None
     application_window_status: str | None = None
@@ -251,7 +252,7 @@ class SchemeV2(BaseModel):
         return False
 
     @model_validator(mode="after")
-    def validate_verified_invariants(self) -> "SchemeV2":
+    def validate_verified_invariants(self) -> SchemeV2:
         """CI / Runtime Invariant: A scheme marked verified cannot have residency-only rules."""
         is_verified = self.verification.status in (
             VerificationStatus.VERIFIED_PRIMARY,
