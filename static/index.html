@@ -642,22 +642,27 @@
     }
 
     @media (max-width: 992px) {
+      .nav-container { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+      .nav-links { flex-wrap: wrap; gap: 4px; }
+      .nav-btn { padding: 7px 10px; font-size: 0.86rem; }
       .journey-grid { grid-template-columns: 1fr; }
       .steps-grid { grid-template-columns: 1fr 1fr; }
       .interview-workspace { grid-template-columns: 1fr; }
       .scoreboard { grid-template-columns: repeat(3, 1fr); }
     }
     @media (max-width: 600px) {
-      .nav-container { padding: 8px 10px; gap: 6px; }
-      .brand-wrap { gap: 8px; }
-      .brand-title { font-size: 0.95rem; }
-      .brand-subtitle { font-size: 0.65rem; }
-      .hero-title { font-size: 1.65rem; }
+      .nav-container { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+      .brand-wrap { gap: 8px; flex: 1 1 auto; min-width: 0; }
+      #brand-title { font-size: 0.96rem; }
+      #brand-subtitle { font-size: 0.68rem; }
+      .hero-title { font-size: 1.55rem; }
       .steps-grid { grid-template-columns: 1fr; }
       .schemes-grid { grid-template-columns: 1fr; }
       .scoreboard { grid-template-columns: 1fr; }
       .main-content { padding: 10px; }
-      .nav-links { display: none; }
+      .nav-links { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; justify-content: center; }
+      .nav-btn { font-size: 0.78rem; padding: 6px 8px; min-height: 36px; }
+      .lang-switcher { margin-left: auto; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1255,12 +1260,11 @@
       </div>
     </div>
   </div>
-  </main>
 
   <!-- Scheme Detail Modal -->
   <div id="modal-scheme-detail" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal-box" role="dialog" aria-modal="true">
-      <button class="modal-close" onclick="closeModal()">✕</button>
+      <button class="modal-close" aria-label="Close modal" onclick="closeModal()">✕</button>
       <div id="modal-content"></div>
     </div>
   </div>
@@ -1273,7 +1277,7 @@
         <div style="display:flex; gap:8px;">
           <button class="btn btn-secondary btn-sm" onclick="printFactsheet()">🖨️ मुद्रित करा (Print)</button>
           <button class="btn btn-secondary btn-sm" onclick="copyFactsheetLink()">🔗 दुवा कॉपी करा</button>
-          <button class="modal-close" style="position:static;" onclick="closeFactsheetModal()">✕</button>
+          <button class="modal-close" aria-label="Close factsheet modal" style="position:static;" onclick="closeFactsheetModal()">✕</button>
         </div>
       </div>
       <div id="factsheet-modal-content"></div>
@@ -1285,7 +1289,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" style="max-width:550px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 id="report-modal-header" style="color:var(--deep-heritage-maroon); margin:0; font-size:1.25rem;">🚨 योजनेच्या माहितीबद्दल त्रुटी नोंदवा</h3>
-        <button class="modal-close" style="position:static;" onclick="closeReportModal()">✕</button>
+        <button class="modal-close" aria-label="Close report modal" style="position:static;" onclick="closeReportModal()">✕</button>
       </div>
       <p id="report-modal-desc" style="font-size:0.86rem; color:var(--slate-muted); margin-bottom:14px;">
         शासकीय योजनांची माहिती अचूक व अद्ययावत ठेवण्यासाठी नागरिकांचा सहभाग महत्त्वाचा आहे. आढळलेली त्रुटी येथे नोंदवा.
@@ -2705,6 +2709,11 @@
   function applyLanguage() {
     const l = state.language;
     const strings = I18N_PAGE[l] || I18N_PAGE['mr'];
+    document.documentElement.lang = l;
+    ['en', 'mr', 'hi'].forEach(code => {
+      const btn = document.getElementById(`lang-btn-${code}`);
+      if (btn) btn.setAttribute('aria-pressed', code === l ? 'true' : 'false');
+    });
 
     const setT = (id, text, isHtml = false) => {
       const el = document.getElementById(id);
@@ -5522,6 +5531,18 @@
     const msg = isMr ? 'व्हॉइस रेकॉर्डिंग सुरू करण्यासाठी मायक्रोफोन वापरा.' : (isHi ? 'आवाज रिकॉर्डिंग शुरू करने के लिए कृपया माइक्रोफोन का उपयोग करें।' : 'Voice recording input is active. Please speak into your microphone.');
     alert(msg);
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (typeof closeConfirmModal === 'function') closeConfirmModal(false);
+      if (typeof closeModal === 'function') closeModal();
+      if (typeof closeFactsheetModal === 'function') closeFactsheetModal();
+      if (typeof closeReportModal === 'function') closeReportModal();
+    } else if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
 
   window.addEventListener('DOMContentLoaded', async () => {
     await restoreSession();
