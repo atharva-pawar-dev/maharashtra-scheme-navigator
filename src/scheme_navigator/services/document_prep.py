@@ -813,11 +813,24 @@ def get_all_scheme_document_requirements() -> dict[str, dict[str, Any]]:
     return {}
 
 
+_EXTRA_REQUIREMENT_ALIASES: dict[str, str] = {
+    "CANDIDATE-MAHAJYOTI-FELLOWSHIP": "scheme-mahajyoti-fellowship",
+    "CANDIDATE-PM-FASAL-BIMA": "scheme-pm-fasal-bima",
+    "CANDIDATE-PMAY-GRAMIN": "scheme-pmay-gramin",
+    "CANDIDATE-PMAY-URBAN": "scheme-pmay-urban",
+    "CANDIDATE-PMMVY": "scheme-pm-matru-vandana",
+    "CANDIDATE-SARTHI-CSMNRF": "scheme-sarthi-fellowship",
+    "CANDIDATE-SAUR-KRUSHI-PUMP": "scheme-pm-kusum-saur-pump",
+    "CANDIDATE-SHABARI-AWAS": "scheme-shabari-gharkul-yojana",
+}
+
+
 def get_scheme_document_requirements(scheme_id: str) -> dict[str, Any] | None:
     all_reqs = get_all_scheme_document_requirements()
     if scheme_id in all_reqs:
         return all_reqs[scheme_id]
-    alias_target = CANONICAL_SCHEME_ALIAS_MAP.get(scheme_id.upper())
+    up_id = scheme_id.upper()
+    alias_target = CANONICAL_SCHEME_ALIAS_MAP.get(up_id) or _EXTRA_REQUIREMENT_ALIASES.get(up_id)
     if alias_target and alias_target in all_reqs:
         return all_reqs[alias_target]
     return None

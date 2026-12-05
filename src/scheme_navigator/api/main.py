@@ -2492,31 +2492,48 @@ def get_canonical_scheme_documents(scheme_id: str) -> dict[str, Any]:
         scheme = catalog.get(scheme_id) or canonical_catalog.get(scheme_id)
         if not scheme:
             raise HTTPException(status_code=404, detail=f"Scheme '{scheme_id}' not found.")
+        is_verified = (
+            getattr(scheme, "verification_status", "") in {"verified", "VERIFIED"}
+            and bool(getattr(scheme, "sources", None))
+            and not getattr(scheme, "eligibility_incomplete", False)
+        )
+        v_status = "VERIFIED" if is_verified else "DOCUMENT_REQUIREMENTS_NOT_VERIFIED"
+        src_ref = (
+            scheme.sources[0].source_name
+            if is_verified and scheme.sources
+            else "DOCUMENT_REQUIREMENTS_NOT_VERIFIED"
+        )
         reqs = {
             "scheme_id": scheme.scheme_id,
             "scheme_name": scheme.name,
             "department": scheme.department,
             "total_requirements": len(scheme.required_documents),
-            "mandatory_count": len(scheme.required_documents),
+            "mandatory_count": 0,
             "conditional_count": 0,
-            "optional_count": 0,
-            "verification_status": "VERIFIED",
-            "source_reference": "Departmental Scheme Guidelines",
+            "optional_count": len(scheme.required_documents),
+            "verification_status": v_status,
+            "source_reference": src_ref,
             "requirements": [
                 {
                     "requirement_id": f"req_{scheme_id}_{idx}",
                     "scheme_id": scheme_id,
                     "document_name": doc,
                     "document_category": "general",
-                    "requirement_type": "MANDATORY",
-                    "is_mandatory": True,
-                    "condition_description": None,
+                    "requirement_type": "CONDITIONAL" if not is_verified else "MANDATORY",
+                    "is_mandatory": is_verified,
+                    "condition_description": (
+                        "Document requirement is unverified pending authoritative source review."
+                        if not is_verified
+                        else None
+                    ),
+                    "subject_role": "applicant" if is_verified else "unknown",
+                    "role_source": src_ref,
                     "accepted_alternatives": [],
                     "issuing_authority": "Competent Issuing Authority",
                     "rts_statutory_days": 15,
-                    "validity_conditions": "Valid at application time",
-                    "source_reference": "Scheme Guidelines",
-                    "verification_status": "VERIFIED",
+                    "validity_conditions": "Valid at application time" if is_verified else "Pending verification",
+                    "source_reference": src_ref,
+                    "verification_status": v_status,
                 }
                 for idx, doc in enumerate(scheme.required_documents)
             ],

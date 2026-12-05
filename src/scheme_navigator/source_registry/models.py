@@ -279,3 +279,7 @@ class SourceChangeRecord(BaseModel):
     affected_scheme_ids: list[str] = Field(default_factory=list)
     requires_human_approval: bool = True
     is_reviewed: bool = False
+    approved: bool = False
+    reviewer_id: str | None = None
+    reviewed_at_iso: str | None = None
+    review_notes: str | None = None
