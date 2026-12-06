@@ -127,10 +127,19 @@ jobs:
             -e SCHEME_NAVIGATOR_AUTH_SECRET="ci_container_smoke_secret_32_chars_min" \
             -e SCHEME_NAVIGATOR_RELEASE_KEY="ci_container_release_key_32_chars_min" \
             msn-app:ci-test
-          for i in $(seq 1 20); do
-            if curl -sf http://127.0.0.1:8000/healthz; then break; fi
+          ready=0
+          for i in $(seq 1 35); do
+            if curl -sf http://127.0.0.1:8000/healthz; then
+              ready=1
+              break
+            fi
             sleep 1
           done
+          if [ "$ready" -ne 1 ]; then
+            echo "Container failed healthz probe; dumping logs:"
+            docker logs msn-ci-smoke || true
+            exit 1
+          fi
           curl -sf http://127.0.0.1:8000/healthz
           curl -sf http://127.0.0.1:8000/readyz
           curl -sf http://127.0.0.1:8000/metrics

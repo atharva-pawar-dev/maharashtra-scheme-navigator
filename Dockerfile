@@ -31,6 +31,7 @@ FROM python:3.11-slim AS runner
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app/src" \
     APP_ENV=production
 
 # Install minimal OS runtime dependencies (curl for healthcheck, glib for image processing)
@@ -55,8 +56,8 @@ COPY --chown=msnuser:msnuser static ./static
 COPY --chown=msnuser:msnuser data ./data
 COPY --chown=msnuser:msnuser configs ./configs
 
-# Ensure writable data directory for non-root user
-RUN mkdir -p /app/data && chown -R msnuser:msnuser /app/data
+# Ensure writable data, logs, and report directories for non-root user
+RUN mkdir -p /app/data /app/logs /app/reports && chown -R msnuser:msnuser /app/data /app/logs /app/reports
 
 # Switch to unprivileged non-root user
 USER 10001:10001
