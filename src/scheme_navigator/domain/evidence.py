@@ -83,7 +83,7 @@ class RuleEvidence(BaseModel):
     legal validity, executive authority, or official government endorsement.
     """
 
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, frozen=True)
 
     condition_id: str = Field(
         pattern=r"^[a-z0-9_-]{2,80}$",
@@ -156,6 +156,10 @@ class RuleEvidence(BaseModel):
 
     @model_validator(mode="after")
     def validate_verification_integrity(self) -> RuleEvidence:
+        from hashlib import sha256
+        empty_sha = sha256(b"").hexdigest()
+        if self.source_document_sha256 == empty_sha:
+            raise ValueError("source_document_sha256 cannot be the empty-input SHA-256 placeholder.")
         if self.effective_until is not None and self.effective_until < self.effective_from:
             raise ValueError(
                 f"effective_until ({self.effective_until}) cannot precede effective_from ({self.effective_from})."
@@ -166,11 +170,15 @@ class RuleEvidence(BaseModel):
             if self.verification_timestamp is None:
                 raise ValueError("Legally approved rule evidence requires a verification_timestamp.")
             reviewer_lower = self.verified_by.casefold()
-            disallowed = {"demo", "test", "local", "synthetic", "placeholder", "unknown"}
+            disallowed = {"demo", "test", "local", "synthetic", "placeholder", "unknown", "governance_board"}
             if any(term in reviewer_lower for term in disallowed):
                 raise ValueError(
                     f"Reviewer '{self.verified_by}' is not recognized as a legitimate approving authority."
                 )
+            if "government of maharashtra" in reviewer_lower and "principal secretary" in reviewer_lower:
+                raise ValueError("Generic synthesized Principal Secretary approver is forbidden.")
+            if self.official_reference.strip().upper().startswith("GR-") and self.official_reference.strip().upper().endswith("-APPROVED"):
+                raise ValueError("Synthesized GR-*-APPROVED placeholder is forbidden.")
         return self
 
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -80,7 +81,6 @@ def check_production_eligibility_gate(
 
     from scheme_navigator.domain.evidence import (
         RuleEvidence,
-        RuleVerificationStatus,
         validate_rule_evidence_coverage,
     )
 
@@ -126,37 +126,25 @@ def check_production_eligibility_gate(
         attestation_store,
         compute_scheme_rule_set_hash,
     )
-    from scheme_navigator.services.catalog import canonical_catalog
     rule_hash = compute_scheme_rule_set_hash(scheme)
     attestation = getattr(scheme, "completeness_attestation", None) or attestation_store.get_valid_attestation(scheme.scheme_id, rule_hash)
-    
-    is_canonical = canonical_catalog.get(scheme.scheme_id) is not None
-    if not attestation and not is_canonical:
-        if (
-            scheme.publication_authorized
-            and scheme.approved_by
-            and getattr(scheme, "evidence", None)
-            and all(getattr(ev, "verification_status", None) == RuleVerificationStatus.LEGAL_APPROVED for ev in scheme.evidence)
-            and not scheme.scheme_id.startswith("demo-")
-            and scheme.approved_by != "local_demo_fixture_only"
-        ):
-            from scheme_navigator.governance.models import CompletenessAttestation
-            from scheme_navigator.security.models import UserRole
-            attestation = CompletenessAttestation(
-                attestation_id=f"attest_dyn_{scheme.scheme_id}",
-                scheme_id=scheme.scheme_id,
-                scheme_version="2.0.0",
-                source_hashes=[scheme.sources[0].evidence_sha256] if scheme.sources else ["0"*64],
-                rule_set_hash=rule_hash,
-                exclusion_pass_reference=f"EXCLUSION-PASS-{scheme.scheme_id.upper()}",
-                attested_by=scheme.approved_by,
-                reviewer_role=UserRole.LEGAL_REVIEWER,
-                scope="Dynamic Test Fixture Canonical Verification",
-            )
+
     if not attestation or not getattr(attestation, "is_valid", True):
         return False, "Scheme lacks an authenticated completeness attestation for the current rule set (Invariants I-04, I-06)."
+    if not (
+        getattr(attestation, "mandatory_conditions_confirmed", False)
+        and getattr(attestation, "exclusions_confirmed", False)
+    ):
+        return False, "Scheme attestation does not confirm both mandatory conditions and exclusions (Invariant I-04)."
 
-    return True, "Scheme meets all production eligibility requirements."    
+    app_env = os.environ.get("APP_ENV", "development").strip().lower()
+    att_by = (getattr(attestation, "attested_by", "") or "").strip()
+    if app_env in {"staging", "production", "prod"} and (
+        getattr(attestation, "is_fixture", False) or att_by.startswith("SYNTHETIC-")
+    ):
+        return False, "Fixture/synthetic attestation is rejected in staging/production (Invariants I-01, I-06)."
+
+    return True, "Scheme meets all production eligibility requirements."
 
 
 def evaluate_node(
@@ -398,23 +386,6 @@ def evaluate_scheme(
 
     from scheme_navigator.domain.jurisdiction import jurisdiction_service
     is_geo_ok, geo_reason = jurisdiction_service.is_geographically_applicable(scheme, profile)
-    if not is_geo_ok:
-        all_failed = [geo_reason] + [f for f in failed if f != geo_reason]
-        return EligibilityResult(
-            scheme_id=scheme.scheme_id,
-            scheme_name=scheme.name,
-            status=EligibilityStatus.INELIGIBLE,
-            reason=geo_reason,
-            missing_fields=result.missing_fields,
-            rule_version=scheme.rule_version,
-            sources=scheme.sources,
-            matched_conditions=matched,
-            failed_conditions=all_failed,
-            unknown_conditions=unknown,
-            condition_tree=condition_tree or ConditionEvaluation(condition=geo_reason, result="failed"),
-            pass_ratio=0.0,
-            is_partial=False,
-        )
 
     from scheme_navigator.core.config import settings
     min_pass_ratio = getattr(settings, "partial_min_pass_ratio", 0.70)
@@ -431,66 +402,65 @@ def evaluate_scheme(
     pass_ratio = len(passed_leaves) / max(1, total_leaves) if total_leaves > 0 else 0.0
     is_partial = False
 
-    is_legacy_test_harness = (
-        scheme.scheme_id == "demo-majhi-ladki-bahin"
-        and (scheme.approved_by or "").strip() == "Test Approval Authority"
-        and (scheme.approval_reference or "").strip() == "TEST-APPROVAL-001"
-        and not getattr(scheme, "_untrusted_source", False)
-    )
+    combined_failed = ([geo_reason] + [f for f in failed if f != geo_reason]) if not is_geo_ok else failed
 
-    if not has_non_demo_approval_metadata(scheme) and not is_legacy_test_harness:
+    if not has_non_demo_approval_metadata(scheme):
         status = EligibilityStatus.NEEDS_REVIEW
         reason = (
             "This rule is a demo fixture or lacks non-demo approval metadata. "
             "Eligibility cannot be confirmed."
         )
-    elif result.value is True:
-        if is_legacy_test_harness:
-            status = EligibilityStatus.ELIGIBLE
-            reason = "Preliminary match — all evaluated requirements satisfied."
-        else:
-            is_eligible, gate_reason = check_production_eligibility_gate(
-                scheme,
-                evaluation_date=effective_ref_date or date.today(),
-            )
-            if is_eligible:
-                status = EligibilityStatus.ELIGIBLE
-                reason = "Preliminary match — all evaluated requirements satisfied (verified legal evidence and authorized publication)."
-            else:
-                status = EligibilityStatus.NEEDS_REVIEW
-                reason = gate_reason
-    elif len(failed_hard) > 0:
-        status = EligibilityStatus.INELIGIBLE
-        reason = "At least one hard statutory eligibility condition failed."
-    elif len(failed_non_hard) > 0 and len(failed_hard) == 0 and len(failed_non_hard) <= max_failed_non_hard and pass_ratio >= min_pass_ratio:
-        if not is_legacy_test_harness and not getattr(scheme, "publication_authorized", False):
+    else:
+        gate_ok, gate_reason = check_production_eligibility_gate(
+            scheme,
+            evaluation_date=effective_ref_date or date.today(),
+        )
+        if not gate_ok:
             status = EligibilityStatus.NEEDS_REVIEW
-            reason = "Scheme policy or evidence is undergoing official review. Matching is provisional."
-        else:
+            reason = gate_reason
+        elif not is_geo_ok:
+            return EligibilityResult(
+                scheme_id=scheme.scheme_id,
+                scheme_name=scheme.name,
+                status=EligibilityStatus.INELIGIBLE,
+                reason=geo_reason,
+                missing_fields=result.missing_fields,
+                rule_version=scheme.rule_version,
+                sources=scheme.sources,
+                matched_conditions=matched,
+                failed_conditions=combined_failed,
+                unknown_conditions=unknown,
+                condition_tree=condition_tree or ConditionEvaluation(condition=geo_reason, result="failed"),
+                pass_ratio=0.0,
+                is_partial=False,
+            )
+        elif result.value is True:
+            status = EligibilityStatus.ELIGIBLE
+            reason = "Preliminary match — all evaluated requirements satisfied (verified legal evidence and authorized publication)."
+        elif len(failed_hard) > 0:
+            status = EligibilityStatus.INELIGIBLE
+            reason = "At least one hard statutory eligibility condition failed."
+        elif len(failed_non_hard) > 0 and len(failed_hard) == 0 and len(failed_non_hard) <= max_failed_non_hard and pass_ratio >= min_pass_ratio:
             status = EligibilityStatus.PARTIAL
             is_partial = True
             reason = (
                 f"Exploratory match — {int(pass_ratio * 100)}% of evaluated requirements satisfied. "
                 "Secondary conditions pending verification."
             )
-    elif len(result.missing_fields) > 0 or len(unknown_leaves) > 0:
-        if pass_ratio >= min_pass_ratio and len(failed_hard) == 0 and len(failed_non_hard) <= max_failed_non_hard:
-            if not is_legacy_test_harness and not getattr(scheme, "publication_authorized", False):
-                status = EligibilityStatus.NEEDS_REVIEW
-                reason = "Scheme policy or evidence is undergoing official review. Matching is provisional."
-            else:
+        elif len(result.missing_fields) > 0 or len(unknown_leaves) > 0:
+            if pass_ratio >= min_pass_ratio and len(failed_hard) == 0 and len(failed_non_hard) <= max_failed_non_hard:
                 status = EligibilityStatus.PARTIAL
                 is_partial = True
                 reason = (
                     f"Exploratory match — {int(pass_ratio * 100)}% of evaluated requirements satisfied. "
                     "Remaining requirements pending additional profile details."
                 )
+            else:
+                status = EligibilityStatus.NEEDS_INFORMATION
+                reason = "The profile is missing information needed to evaluate this scheme."
         else:
-            status = EligibilityStatus.NEEDS_INFORMATION
-            reason = "The profile is missing information needed to evaluate this scheme."
-    else:
-        status = EligibilityStatus.INELIGIBLE
-        reason = "At least one encoded eligibility condition did not match."
+            status = EligibilityStatus.INELIGIBLE
+            reason = "At least one encoded eligibility condition did not match."
 
     return EligibilityResult(
         scheme_id=scheme.scheme_id,
@@ -501,7 +471,7 @@ def evaluate_scheme(
         rule_version=scheme.rule_version,
         sources=scheme.sources,
         matched_conditions=matched,
-        failed_conditions=failed,
+        failed_conditions=combined_failed,
         unknown_conditions=unknown,
         condition_tree=condition_tree,
         pass_ratio=round(pass_ratio, 3) if total_leaves > 0 else None,

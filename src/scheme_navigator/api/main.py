@@ -447,9 +447,9 @@ def get_scheme_requirement_slots(
             cand_dict = dict(ext)
             cand_dict.setdefault("document_id", rec.get("document_id") or "doc")
             cand_dict.setdefault("document_type", ext.get("document_type") or "unknown")
-            sha_val = rec.get("source_file_sha256") or ext.get("source_file_sha256") or ("0" * 64)
-            if len(str(sha_val)) != 64:
-                sha_val = hashlib.sha256(str(sha_val).encode("utf-8")).hexdigest()
+            sha_val = rec.get("source_file_sha256") or ext.get("source_file_sha256")
+            if not sha_val or len(str(sha_val)) != 64:
+                sha_val = hashlib.sha256(json.dumps(ext, sort_keys=True, default=str).encode("utf-8")).hexdigest()
             cand_dict["source_file_sha256"] = sha_val
             try:
                 eval_extracts.append(ExtractedDocument.model_validate(cand_dict))
@@ -2678,9 +2678,11 @@ def get_canonical_scheme_factsheet(scheme_id: str) -> dict[str, Any]:
             "required_documents": scheme.required_documents,
             "government_source_references": [s.model_dump() for s in scheme.sources],
             "official_application_url": scheme.application_portal_url,
-            "publication_status": "VERIFIED_FOR_INFORMATION",
+            "publication_status": "REVIEW_REQUIRED",
+            "source_verification_tier": getattr(scheme, "source_verification_tier", "unverified"),
+            "document_requirements_state": getattr(scheme, "document_requirements_state", "UNKNOWN"),
             "jurisdiction_scope": scheme.jurisdiction_scope,
-            "last_source_verification_date": "2026-11-13",
+            "last_source_verification_date": None,
         }
     return rec.model_dump()
 
@@ -2836,7 +2838,12 @@ def record_completeness_attestation_endpoint(
         raise HTTPException(status_code=404, detail=f"Scheme '{scheme_id}' not found in canonical catalog.")
 
     rule_hash = compute_scheme_rule_set_hash(scheme_dom)
-    source_hashes = [src.evidence_sha256 for src in scheme_dom.sources if getattr(src, "evidence_sha256", None)] or ["0"*64]
+    source_hashes = [src.evidence_sha256 for src in scheme_dom.sources if getattr(src, "evidence_sha256", None)]
+    if not source_hashes:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot attest scheme without at least one verified cryptographic source hash.",
+        )
     scheme_ver = getattr(scheme_dom, "catalogue_version", None) or "2.0.0"
 
     try:

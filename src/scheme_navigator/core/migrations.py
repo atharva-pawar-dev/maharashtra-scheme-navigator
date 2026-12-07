@@ -174,6 +174,88 @@ INGESTION_MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_criteria_scheme ON catalogue_v2_criteria_evidence(scheme_id);
         """,
     ),
+    Migration(
+        version=3,
+        name="quarantine_synthetic_attestations_irreversible",
+        apply_sql="""
+        CREATE TABLE IF NOT EXISTS scheme_completeness_attestations (
+            attestation_id TEXT PRIMARY KEY,
+            scheme_id TEXT NOT NULL,
+            scheme_version TEXT NOT NULL,
+            source_hashes_json TEXT NOT NULL,
+            rule_set_hash TEXT NOT NULL,
+            exclusion_pass_reference TEXT NOT NULL,
+            document_requirement_graph_version TEXT NOT NULL,
+            attested_by TEXT NOT NULL,
+            reviewer_role TEXT NOT NULL,
+            attested_at TEXT NOT NULL,
+            scope TEXT NOT NULL,
+            mandatory_conditions_confirmed INTEGER NOT NULL,
+            exclusions_confirmed INTEGER NOT NULL,
+            alternative_tracks_confirmed INTEGER NOT NULL,
+            benefit_limitations_confirmed INTEGER NOT NULL,
+            explicit_limitations_json TEXT NOT NULL,
+            is_valid INTEGER NOT NULL,
+            is_fixture INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS quarantined_legacy_attestations (
+            attestation_id TEXT PRIMARY KEY,
+            scheme_id TEXT NOT NULL,
+            attested_by TEXT NOT NULL,
+            quarantined_at TEXT NOT NULL,
+            quarantine_reason TEXT NOT NULL,
+            original_row_json TEXT NOT NULL
+        );
+
+        INSERT OR IGNORE INTO quarantined_legacy_attestations (
+            attestation_id, scheme_id, attested_by, quarantined_at, quarantine_reason, original_row_json
+        )
+        SELECT
+            attestation_id,
+            scheme_id,
+            attested_by,
+            strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+            'Synthetic or unattributed legacy attestation quarantined by MSN-LAST-SHOT-001 irreversible migration',
+            json_object(
+                'attestation_id', attestation_id,
+                'scheme_id', scheme_id,
+                'scheme_version', scheme_version,
+                'source_hashes_json', source_hashes_json,
+                'rule_set_hash', rule_set_hash,
+                'attested_by', attested_by,
+                'reviewer_role', reviewer_role,
+                'attested_at', attested_at,
+                'is_valid', is_valid,
+                'is_fixture', is_fixture
+            )
+        FROM scheme_completeness_attestations
+        WHERE attested_by = 'legal_reviewer_governance_board'
+           OR attestation_id LIKE ('attest_' || 'dyn_%')
+           OR scheme_id LIKE 'demo-%'
+           OR is_fixture = 1;
+
+        DELETE FROM scheme_completeness_attestations
+        WHERE attestation_id IN (SELECT attestation_id FROM quarantined_legacy_attestations);
+
+        CREATE TRIGGER IF NOT EXISTS trg_guard_scheme_completeness_attestations_update
+        BEFORE UPDATE ON scheme_completeness_attestations
+        FOR EACH ROW
+        BEGIN
+            SELECT CASE
+                WHEN OLD.attestation_id != NEW.attestation_id
+                     OR OLD.scheme_id != NEW.scheme_id
+                     OR OLD.rule_set_hash != NEW.rule_set_hash
+                     OR OLD.source_hashes_json != NEW.source_hashes_json
+                     OR OLD.attested_by != NEW.attested_by
+                     OR OLD.attested_at != NEW.attested_at
+                THEN RAISE(ABORT, 'Illegal modification: attestation identity, hashes, reviewer, and timestamp are immutable')
+                WHEN OLD.is_valid = 0 AND NEW.is_valid = 1
+                THEN RAISE(ABORT, 'Illegal modification: revoked completeness attestation cannot be reactivated')
+            END;
+        END;
+        """,
+    ),
 ]
 
 CITIZEN_PROFILE_MIGRATIONS = [

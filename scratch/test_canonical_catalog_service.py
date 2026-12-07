@@ -40,17 +40,17 @@ class CanonicalCatalogService:
                 elif rec.gender_conditions == "MALE_ONLY":
                     children.append(RuleNode(op="eq", field="gender", value="male", condition_id=f"c_{cid.replace('-', '_')}_gender"))
 
-                excerpt = f"Official scheme {rec.official_scheme_name} registered under Government of Maharashtra source registry."
-                src_hash = sha256(excerpt.encode("utf-8")).hexdigest()
-
-                src = SourceReference(
-                    source_name=f"Official Portal - {rec.official_scheme_name[:50]}",
-                    source_url="https://maharashtra.gov.in/schemes",
-                    source_kind="official_portal",
-                    retrieved_at=datetime.now(timezone.utc),
-                    evidence_excerpt=excerpt,
-                    evidence_sha256=src_hash,
-                )
+                src = None
+                if rec.government_source_references:
+                    ref0 = rec.government_source_references[0]
+                    src = SourceReference(
+                        source_name=ref0.source_title or rec.official_scheme_name[:50],
+                        source_url=ref0.source_url,
+                        source_kind=ref0.source_kind or "official_portal",
+                        retrieved_at=ref0.retrieved_at,
+                        evidence_excerpt=ref0.evidence_excerpt,
+                        evidence_sha256=ref0.evidence_sha256,
+                    )
 
                 rule = RuleNode(op="all", children=children)
                 s_obj = Scheme(
@@ -58,10 +58,10 @@ class CanonicalCatalogService:
                     name=rec.official_scheme_name,
                     department=rec.responsible_department,
                     summary=rec.scheme_objective or f"Official scheme {rec.official_scheme_name}",
-                    benefits=[rec.benefit_description or rec.benefit_amount or "Government financial assistance"],
-                    required_documents=rec.required_documents or ["Aadhaar Card"],
+                    benefits=[rec.benefit_description or rec.benefit_amount] if (rec.benefit_description or rec.benefit_amount) else [],
+                    required_documents=rec.required_documents or [],
                     eligibility_rule=rule,
-                    sources=[src],
+                    sources=[src] if src else [],
                     rule_version=rec.rule_version or "1.0.0",
                     rule_status="draft",
                     publication_authorized=False,

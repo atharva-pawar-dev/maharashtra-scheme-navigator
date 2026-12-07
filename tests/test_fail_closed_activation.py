@@ -317,7 +317,31 @@ def test_scheme_with_future_effective_date_returns_needs_review():
     assert "not legally effective until" in result.reason.lower()
 
 
-def test_authorized_scheme_with_complete_evidence_returns_eligible():
+def _persist_test_attestation(scheme: Scheme, tmp_path: Path, monkeypatch) -> None:
+    import scheme_navigator.governance.attestation_store as att_mod
+    from scheme_navigator.governance.attestation_store import (
+        AttestationStore,
+        compute_scheme_rule_set_hash,
+    )
+    from scheme_navigator.security.auth import session_manager
+    from scheme_navigator.security.models import UserRole
+
+    isolated_store = AttestationStore(db_path=str(tmp_path / f"att_{scheme.scheme_id}.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+    rev_session, _ = session_manager.create_session(role=UserRole.LEGAL_REVIEWER, user_id="SYNTHETIC-TEST-REVIEWER")
+    isolated_store.record_completeness_attestation(
+        session=rev_session,
+        scheme_id=scheme.scheme_id,
+        scheme_version=scheme.rule_version,
+        source_hashes=[s.evidence_sha256 for s in scheme.sources],
+        rule_set_hash=compute_scheme_rule_set_hash(scheme),
+        exclusion_pass_reference="EXCLUSION-PASS-SYNTH-TEST",
+        scope="Isolated test fixture attestation",
+        is_fixture=True,
+    )
+
+
+def test_authorized_scheme_with_complete_evidence_returns_eligible(tmp_path: Path, monkeypatch):
     rule = RuleNode.model_validate({
         "op": "all",
         "children": [
@@ -341,6 +365,7 @@ def test_authorized_scheme_with_complete_evidence_returns_eligible():
         last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
+    _persist_test_attestation(scheme, tmp_path, monkeypatch)
     profile = CitizenProfile(age_years=25, resident_state="maharashtra")
     result = evaluate_scheme(scheme, profile)
     assert result.status == EligibilityStatus.ELIGIBLE
@@ -442,7 +467,7 @@ def test_external_json_overriding_demo_scheme_fails_closed(tmp_path: Path):
 # PART 5: Three-Valued Logic & Ineligible/Missing Handling Under Strict Gate
 # ============================================================================
 
-def test_ineligible_profile_under_gate_returns_ineligible():
+def test_ineligible_profile_under_gate_returns_ineligible(tmp_path: Path, monkeypatch):
     rule = RuleNode.model_validate({"op": "gte", "field": "age", "value": 21, "condition_id": "c_age"})
     ev = _make_valid_evidence("c_age")
     scheme = Scheme(
@@ -459,13 +484,14 @@ def test_ineligible_profile_under_gate_returns_ineligible():
         last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
+    _persist_test_attestation(scheme, tmp_path, monkeypatch)
     profile = CitizenProfile(age_years=18)  # Fails age condition!
     result = evaluate_scheme(scheme, profile)
     assert result.status == EligibilityStatus.INELIGIBLE
     assert result.failed_conditions != []
 
 
-def test_missing_fields_under_gate_returns_needs_information():
+def test_missing_fields_under_gate_returns_needs_information(tmp_path: Path, monkeypatch):
     rule = RuleNode.model_validate({"op": "gte", "field": "age", "value": 21, "condition_id": "c_age"})
     ev = _make_valid_evidence("c_age")
     scheme = Scheme(
@@ -482,6 +508,7 @@ def test_missing_fields_under_gate_returns_needs_information():
         last_verified_at=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
         publication_authorized=True,
     )
+    _persist_test_attestation(scheme, tmp_path, monkeypatch)
     profile = CitizenProfile()  # Age is None!
     result = evaluate_scheme(scheme, profile)
     assert result.status == EligibilityStatus.NEEDS_INFORMATION

@@ -8316,8 +8316,8 @@
     "offline_application_procedure": "Submit prescribed form to local PCMC Ward Office or Samaj Vikas Vibhag, Pimpri.",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Free Bicycle Distribution to Girls (Project No.1) Official Notification",
@@ -8326,7 +8326,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Providing free bicycle to girls from economically weaker sections studying in 8th to 12th standard in PCMC limits to increase educational attendance and standard.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8412,8 +8413,8 @@
     "official_application_url": "https://www.pcmcindia.gov.in/schemes.php",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Free Sewing Machine for Self-Employment (Project No.2) Official Notification",
@@ -8422,7 +8423,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Providing free sewing machine to women from economically weaker section in PCMC to earn livelihood by way of self-employment.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8499,8 +8501,8 @@
     "official_application_url": "https://www.pcmcindia.gov.in/schemes.php",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Computer Training (MS-CIT) for Women (Scheme No.4) Official Notification",
@@ -8509,7 +8511,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Providing MS-CIT computer training to girls and women from economically weaker sections with 90% fee contribution from PCMC.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8588,8 +8591,8 @@
     "official_application_url": "https://www.pcmcindia.gov.in/schemes.php",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Scholarship for Disabled Students (Scheme No.18) Official Notification",
@@ -8598,7 +8601,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Scholarship is given to blind, physically handicapped, deaf, dumb, or mentally challenged students residing in PCMC to support their education.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8675,8 +8679,8 @@
     "official_application_url": "https://www.pcmcindia.gov.in/schemes.php",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Free Assistive Instruments for Disabled Persons (Scheme No.19) Official Notification",
@@ -8685,7 +8689,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Free assistive instruments provided to hearing impaired, orthopedically handicapped, or visually impaired persons residing in PCMC.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8764,8 +8769,8 @@
     "official_application_url": "https://www.pcmcindia.gov.in/schemes.php",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PCMC Scholarship for Backward Class Students (Scheme No.22) Official Notification",
@@ -8774,7 +8779,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Scholarship given to backward class students (SC/ST/VJ/NT) studying from 5th to 10th standard in PCMC area to encourage academic standards.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8862,8 +8868,8 @@
     "offline_application_procedure": "Online application mandatory via PMC DBT portal; physical document verification at PMC Ward Offices.",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PMC Bharatratna Maulana Abul Kalam Azad Educational Grant (10th Std) Official Notification",
@@ -8872,7 +8878,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Educational financial grant of INR 15,000 to students who passed 10th standard with qualifying marks and reside in Pune Municipal Corporation limits.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -8956,8 +8963,8 @@
     "official_application_url": "https://dbt.pmc.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PMC Lokshahir Annabhau Sathe Educational Grant (12th Std) Official Notification",
@@ -8966,7 +8973,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Educational financial grant of INR 25,000 to students who passed 12th standard with qualifying marks and reside in Pune Municipal Corporation limits.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9050,8 +9058,8 @@
     "official_application_url": "https://sgy.pmc.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "PMC Urban Poor Health Scheme (Shahari Garib Arogya Yojana) Official Notification",
@@ -9060,7 +9068,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Comprehensive medical assistance for economically weaker residents of PMC: 100% free treatment in municipal hospitals and 50% discount (up to INR 2,00,000) in empanelled private hospitals for serious illnesses.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9148,8 +9157,8 @@
     "official_application_url": "https://portal.mcgm.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "BMC Dharmaveer Anand Dighe Divyang Financial Assistance Scheme Official Notification",
@@ -9158,7 +9167,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Monthly financial assistance directly to bank accounts of disabled residents of Mumbai: INR 12,000 per year for 40-80% disability, INR 36,000 per year for >80% disability.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9237,8 +9247,8 @@
     "official_application_url": "https://portal.mcgm.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "BMC Women Self-Employment Machinery & Toolkit Subsidy Official Notification",
@@ -9247,7 +9257,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Providing vocational machinery, sewing machines, computer training and self-help group toolkits under BMC Gender Budget allocations.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9330,8 +9341,8 @@
     "official_application_url": "https://thanecity.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "TMC Divyang Subsistence Allowance and Education Grant Official Notification",
@@ -9340,7 +9351,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Direct monthly subsistence allowance and education scholarship grant for certified disabled citizens residing in Thane Municipal Corporation area.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9424,8 +9436,8 @@
     "official_application_url": "https://nmmc.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "NMMC Disabled Student Education and Livelihood Grant Official Notification",
@@ -9434,7 +9446,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Educational stipend and financial support for disabled students residing within Navi Mumbai Municipal Corporation limits.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9515,8 +9528,8 @@
     "official_application_url": "https://krishi.maharashtra.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "Zilla Parishad Rural Farmer Field School Support Programme Official Notification",
@@ -9525,7 +9538,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Free certified seed kits, organic farming equipment, and technical agricultural training for farmers residing in Gram Panchayat rural areas.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [
@@ -9604,8 +9618,8 @@
     "official_application_url": "https://mahadma.maharashtra.gov.in",
     "rule_version": "1.0.0",
     "application_availability": "AVAILABLE",
-    "publication_status": "PUBLISHED",
-    "application_window_status": "APPLICATION_WINDOW_OPEN",
+    "publication_status": "REVIEW_REQUIRED",
+    "application_window_status": "UNKNOWN",
     "source_references": [
       {
         "source_name": "Maharashtra Municipal Councils Urban Livelihood & Sanitation Assistance Official Notification",
@@ -9614,7 +9628,8 @@
         "retrieved_at": "2026-11-16T21:00:00+05:30",
         "page_or_section": "Citizen Welfare Directive",
         "evidence_excerpt": "Micro-enterprise loan interest subvention and safety toolkits for sanitation and informal workers in Municipal Council (Nagar Parishad) towns.",
-        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "evidence_sha256": null,
+        "content_check_state": "not_checked"
       }
     ],
     "source_doc_ids": [

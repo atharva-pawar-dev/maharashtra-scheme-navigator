@@ -57,18 +57,84 @@ def test_active_rule_requires_audit_trail():
         Scheme.model_validate(base)
 
 
-def test_approved_rule_decision_uses_deterministic_rules():
-    scheme = next(
-        s for s in SchemeCatalog.from_json().all()
-        if s.scheme_id == "demo-majhi-ladki-bahin"
-    )
+def _make_attested_test_scheme(tmp_path, monkeypatch, approval_reference: str) -> Scheme:
+    from datetime import UTC, date, datetime
+    from hashlib import sha256
 
-    # Synthetic approval metadata for testing the evaluator's decision path.
-    # This is not an actual government approval.
-    scheme = scheme.model_copy(update={
-        "approved_by": "Test Approval Authority",
-        "approval_reference": "TEST-APPROVAL-001",
-    })
+    import scheme_navigator.governance.attestation_store as att_mod
+    from scheme_navigator.domain.evidence import (
+        OfficialSourceType,
+        RuleEvidence,
+        RuleVerificationStatus,
+    )
+    from scheme_navigator.governance.attestation_store import (
+        AttestationStore,
+        compute_scheme_rule_set_hash,
+    )
+    from scheme_navigator.security.auth import session_manager
+    from scheme_navigator.security.models import UserRole
+
+    base = next(s for s in SchemeCatalog.from_json().all() if s.scheme_id == "demo-majhi-ladki-bahin")
+    cond_ids = []
+
+    def _assign_ids(node: RuleNode) -> RuleNode:
+        if node.children:
+            return node.model_copy(update={"children": [_assign_ids(ch) for ch in node.children]})
+        cid = node.condition_id or f"c_eval_{len(cond_ids)}_{node.field}"
+        cond_ids.append(cid)
+        return node.model_copy(update={"condition_id": cid})
+
+    rule_with_ids = _assign_ids(base.eligibility_rule)
+    quote = "Statutory rule excerpt for isolated evaluator test fixture."
+    q_hash = sha256(quote.encode("utf-8")).hexdigest()
+    evs = [
+        RuleEvidence(
+            condition_id=cid,
+            source_title="Test Statutory GR",
+            official_reference=approval_reference,
+            official_source_url="https://wcd.maharashtra.gov.in/test-gr.pdf",
+            source_type=OfficialSourceType.GOVERNMENT_RESOLUTION,
+            publication_date=date(2024, 6, 28),
+            effective_from=date(2024, 7, 1),
+            verbatim_excerpt=quote,
+            excerpt_language="en",
+            source_document_sha256=q_hash,
+            verification_status=RuleVerificationStatus.LEGAL_APPROVED,
+            verified_by="Advocate R. Deshmukh",
+            verification_timestamp=datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
+        )
+        for cid in cond_ids
+    ]
+    scheme = base.model_copy(
+        update={
+            "scheme_id": "test-rule-eval-ladki-fixture",
+            "eligibility_rule": rule_with_ids,
+            "rule_status": "active",
+            "approved_by": "Under Secretary WCD",
+            "approval_reference": approval_reference,
+            "last_verified_at": datetime(2024, 7, 1, 10, 0, tzinfo=UTC),
+            "publication_authorized": True,
+            "evidence": evs,
+        }
+    )
+    isolated_store = AttestationStore(db_path=str(tmp_path / f"att_{approval_reference}.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+    rev_session, _ = session_manager.create_session(role=UserRole.LEGAL_REVIEWER, user_id="SYNTHETIC-TEST-REVIEWER")
+    isolated_store.record_completeness_attestation(
+        session=rev_session,
+        scheme_id=scheme.scheme_id,
+        scheme_version=scheme.rule_version,
+        source_hashes=[s.evidence_sha256 for s in scheme.sources],
+        rule_set_hash=compute_scheme_rule_set_hash(scheme),
+        exclusion_pass_reference=f"EXCLUSION-PASS-{approval_reference}",
+        scope="Isolated evaluator test attestation",
+        is_fixture=True,
+    )
+    return scheme
+
+
+def test_approved_rule_decision_uses_deterministic_rules(tmp_path, monkeypatch):
+    scheme = _make_attested_test_scheme(tmp_path, monkeypatch, "TEST-APPROVAL-001")
 
     profile = CitizenProfile(
         age_years=25,
@@ -83,18 +149,8 @@ def test_approved_rule_decision_uses_deterministic_rules():
     assert result.status == EligibilityStatus.ELIGIBLE
 
 
-def test_missing_field_results_in_needs_information():
-    scheme = next(
-        s for s in SchemeCatalog.from_json().all()
-        if s.scheme_id == "demo-majhi-ladki-bahin"
-    )
-
-    # Synthetic approval metadata to test the evaluator's missing-information path.
-    # This is not an actual government approval.
-    scheme = scheme.model_copy(update={
-        "approved_by": "Test Approval Authority",
-        "approval_reference": "TEST-APPROVAL-002",
-    })
+def test_missing_field_results_in_needs_information(tmp_path, monkeypatch):
+    scheme = _make_attested_test_scheme(tmp_path, monkeypatch, "TEST-APPROVAL-002")
 
     result = evaluate_scheme(
         scheme,
@@ -137,17 +193,8 @@ def test_demo_fixtures_cannot_claim_confirmed_eligibility():
         assert result.status == EligibilityStatus.NEEDS_REVIEW
         assert "demo fixture" in result.reason.lower()
 
-def test_condition_breakdown_identifies_matched_failed_and_unknown():
-    scheme = next(
-        s for s in SchemeCatalog.from_json().all()
-        if s.scheme_id == "demo-majhi-ladki-bahin"
-    )
-
-    # Synthetic metadata for testing only.
-    scheme = scheme.model_copy(update={
-        "approved_by": "Test Approval Authority",
-        "approval_reference": "TEST-APPROVAL-003",
-    })
+def test_condition_breakdown_identifies_matched_failed_and_unknown(tmp_path, monkeypatch):
+    scheme = _make_attested_test_scheme(tmp_path, monkeypatch, "TEST-APPROVAL-003")
 
     profile = CitizenProfile(
         age_years=25,

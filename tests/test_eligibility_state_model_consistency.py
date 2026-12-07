@@ -99,13 +99,41 @@ def test_meets_verified_criteria_enum_consistency():
     assert EligibilityStatus.ELIGIBLE == "eligible"
 
 
-def test_production_gate_and_confirmed_eligibility():
-    """Verify that a compliant scheme evaluated with satisfying profile yields confirmed eligibility."""
+def test_production_gate_and_confirmed_eligibility(tmp_path, monkeypatch):
+    """Verify fail-closed without attestation and confirmed eligibility with persisted attestation."""
+    import scheme_navigator.governance.attestation_store as att_mod
+    from scheme_navigator.governance.attestation_store import (
+        AttestationStore,
+        compute_scheme_rule_set_hash,
+    )
+    from scheme_navigator.security.auth import session_manager
+    from scheme_navigator.security.models import UserRole
+
+    isolated_store = AttestationStore(db_path=str(tmp_path / "att_cons.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+
     scheme = _make_verified_scheme()
     profile = CitizenProfile(
         age_years=25,
         annual_family_income=120000,
         resident_state="Maharashtra",
+    )
+
+    # Without persisted attestation, gate MUST fail closed to NEEDS_REVIEW
+    is_gate_ok_unattested, _ = check_production_eligibility_gate(scheme)
+    assert not is_gate_ok_unattested
+    assert evaluate_scheme(scheme, profile).status == EligibilityStatus.NEEDS_REVIEW
+
+    rev_session, _ = session_manager.create_session(role=UserRole.LEGAL_REVIEWER, user_id="SYNTHETIC-TEST-REVIEWER")
+    isolated_store.record_completeness_attestation(
+        session=rev_session,
+        scheme_id=scheme.scheme_id,
+        scheme_version=scheme.rule_version,
+        source_hashes=[s.evidence_sha256 for s in scheme.sources],
+        rule_set_hash=compute_scheme_rule_set_hash(scheme),
+        exclusion_pass_reference="EXCLUSION-PASS-SYNTH-001",
+        scope="Isolated test fixture attestation",
+        is_fixture=True,
     )
 
     is_gate_ok, gate_msg = check_production_eligibility_gate(scheme)

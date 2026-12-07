@@ -8,11 +8,11 @@ Implements Invariants I-01 through I-20:
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from scheme_navigator.security.models import UserRole
 
@@ -71,7 +71,7 @@ class RuleApprovalRecord(BaseModel):
     Enforces Invariant I-05: Reviewer identity and timestamp cannot be fabricated
     or set by AI research agents. Must derive from authenticated server-side principal.
     """
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     approval_id: str
     scheme_id: str
@@ -81,20 +81,29 @@ class RuleApprovalRecord(BaseModel):
     review_subtype: ReviewSubtype
     reviewer_id: str
     reviewer_role: UserRole
-    reviewed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    status: Literal["APPROVED", "REJECTED", "CHANGES_REQUESTED", "PENDING"] = "APPROVED"
+    reviewed_at: datetime | None = None
+    status: Literal["APPROVED", "REJECTED", "CHANGES_REQUESTED", "PENDING"] = "PENDING"
     source_hash: str = Field(..., min_length=16, description="SHA-256 of supporting source snapshot")
     notes: str = ""
     numeric_double_confirmed: bool = False
 
+    @model_validator(mode="after")
+    def validate_approval_record(self) -> RuleApprovalRecord:
+        if self.status == "APPROVED" and self.reviewed_at is None:
+            raise ValueError("APPROVED rule approval records require an explicit reviewed_at timestamp.")
+        from hashlib import sha256
+        if self.source_hash == sha256(b"").hexdigest():
+            raise ValueError("source_hash cannot be empty-input SHA-256.")
+        return self
+
 
 class CompletenessAttestation(BaseModel):
     """Independent Scheme Completeness Attestation per Invariant I-06 and Section 17.5.
-    
+
     Binds human reviewer confirmation to the exact scheme version, source snapshot hashes,
     rule set hash, and exclusion pass record.
     """
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     attestation_id: str
     scheme_id: str
@@ -105,7 +114,7 @@ class CompletenessAttestation(BaseModel):
     document_requirement_graph_version: str = Field(default="1.0.0")
     attested_by: str = Field(..., description="Authenticated reviewer user ID (derived from session)")
     reviewer_role: UserRole = Field(..., description="Role of the authenticated reviewer")
-    attested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    attested_at: datetime | None = None
     scope: str = Field(default="Maharashtra Statewide Canonical Entitlement")
     mandatory_conditions_confirmed: bool = True
     exclusions_confirmed: bool = True
@@ -113,3 +122,16 @@ class CompletenessAttestation(BaseModel):
     benefit_limitations_confirmed: bool = True
     explicit_limitations: list[str] = Field(default_factory=list)
     is_valid: bool = True
+    is_fixture: bool = False
+
+    @model_validator(mode="after")
+    def validate_attestation_integrity(self) -> CompletenessAttestation:
+        from hashlib import sha256
+        empty_sha = sha256(b"").hexdigest()
+        if self.attestation_id.startswith("attest_" + "dyn_"):
+            raise ValueError("Dynamic attestation IDs are forbidden.")
+        if self.is_valid and self.attested_at is None:
+            raise ValueError("Valid CompletenessAttestation requires an explicit attested_at timestamp.")
+        if any(h == empty_sha or h == "0" * 64 for h in self.source_hashes):
+            raise ValueError("CompletenessAttestation source_hashes cannot contain placeholder hashes.")
+        return self

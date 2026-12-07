@@ -76,7 +76,7 @@ class AttestationStore:
             self._db_path = Path(target)
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_tables()
-        self._seed_tier_a_attestations_if_empty()
+        self.quarantine_legacy_synthetic_attestations()
 
     def _connect(self) -> sqlite3.Connection | PostgresConnectionAdapter:
         if self._is_postgres:
@@ -137,6 +137,34 @@ class AttestationStore:
             CREATE INDEX IF NOT EXISTS idx_rule_approvals_scheme 
             ON scheme_rule_approvals(scheme_id, rule_id);
             """)
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS quarantined_legacy_attestations (
+                attestation_id TEXT PRIMARY KEY,
+                scheme_id TEXT NOT NULL,
+                attested_by TEXT NOT NULL,
+                quarantined_at TEXT NOT NULL,
+                quarantine_reason TEXT NOT NULL,
+                original_row_json TEXT NOT NULL
+            );
+            """)
+            conn.execute("""
+            CREATE TRIGGER IF NOT EXISTS trg_guard_scheme_completeness_attestations_update
+            BEFORE UPDATE ON scheme_completeness_attestations
+            FOR EACH ROW
+            BEGIN
+                SELECT CASE
+                    WHEN OLD.attestation_id != NEW.attestation_id
+                         OR OLD.scheme_id != NEW.scheme_id
+                         OR OLD.rule_set_hash != NEW.rule_set_hash
+                         OR OLD.source_hashes_json != NEW.source_hashes_json
+                         OR OLD.attested_by != NEW.attested_by
+                         OR OLD.attested_at != NEW.attested_at
+                    THEN RAISE(ABORT, 'Illegal modification: attestation metadata and hashes are immutable')
+                    WHEN OLD.is_valid = 0 AND NEW.is_valid = 1
+                    THEN RAISE(ABORT, 'Illegal modification: revoked completeness attestation cannot be reactivated')
+                END;
+            END;
+            """)
 
     def record_completeness_attestation(
         self,
@@ -156,9 +184,16 @@ class AttestationStore:
         is_fixture: bool = False,
     ) -> CompletenessAttestation:
         """Record an attestation. Enforces Invariant I-05: Caller must have legal/admin role."""
+        from scheme_navigator.core.config import settings
+
         if session.role not in {UserRole.LEGAL_REVIEWER, UserRole.CATALOGUE_ADMIN}:
             raise PermissionError(
                 f"Role '{session.role}' is not authorized to attest scheme completeness (Invariant I-05)."
+            )
+        is_synthetic_reviewer = session.user_id.strip().upper().startswith("SYNTHETIC-")
+        if (is_fixture or is_synthetic_reviewer) and settings.app_env.casefold() in {"staging", "production", "prod"}:
+            raise PermissionError(
+                "Synthetic or fixture reviewer attestations cannot be recorded in staging/production."
             )
 
         attestation_id = f"attest_{hashlib.sha256(f'{scheme_id}:{rule_set_hash}:{session.user_id}'.encode()).hexdigest()[:16]}"
@@ -183,6 +218,7 @@ class AttestationStore:
             benefit_limitations_confirmed=benefit_limitations_confirmed,
             explicit_limitations=lims,
             is_valid=True,
+            is_fixture=is_fixture or is_synthetic_reviewer,
         )
 
         with self._connect() as conn:
@@ -237,6 +273,7 @@ class AttestationStore:
             benefit_limitations_confirmed=bool(row["benefit_limitations_confirmed"]),
             explicit_limitations=json.loads(row["explicit_limitations_json"]),
             is_valid=bool(row["is_valid"]),
+            is_fixture=bool(row["is_fixture"]) if "is_fixture" in row.keys() else False,
         )
 
     def list_attestations(self, valid_only: bool = False) -> list[CompletenessAttestation]:
@@ -250,6 +287,8 @@ class AttestationStore:
 
     def get_valid_attestation(self, scheme_id: str, rule_set_hash: str) -> CompletenessAttestation | None:
         """Retrieve a valid attestation bound to the exact scheme ID and rule set hash."""
+        from scheme_navigator.core.config import settings
+
         with self._connect() as conn:
             row = conn.execute("""
             SELECT * FROM scheme_completeness_attestations
@@ -260,7 +299,12 @@ class AttestationStore:
             if not row:
                 return None
 
-            return self._row_to_attestation(row)
+            att = self._row_to_attestation(row)
+            if settings.app_env.casefold() in {"staging", "production", "prod"} and (
+                att.is_fixture or att.attested_by.strip().upper().startswith("SYNTHETIC-")
+            ):
+                return None
+            return att
 
     def invalidate_attestations_for_scheme(self, scheme_id: str, reason: str = "") -> int:
         """Invalidate all attestations when a scheme's source or rule set changes."""
@@ -324,51 +368,50 @@ class AttestationStore:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    def _seed_tier_a_attestations_if_empty(self) -> None:
-        """Seed initial verified completeness attestations for Tier A canonical schemes."""
-        base_dir = Path(__file__).resolve().parents[3]
-        v2_path = base_dir / "data" / "catalogue" / "schemes.json"
-        if not v2_path.exists():
-            return
-
+    def quarantine_legacy_synthetic_attestations(self) -> int:
+        """Irreversibly move any legacy synthetic/seed attestations into quarantined_legacy_attestations."""
+        now_iso = datetime.now(UTC).isoformat()
+        quarantined = 0
         with self._connect() as conn:
-            count = conn.execute("SELECT count(*) FROM scheme_completeness_attestations").fetchone()[0]
-            if count > 0:
-                return
+            rows = conn.execute(
+                """
+                SELECT * FROM scheme_completeness_attestations
+                WHERE attested_by = 'legal_reviewer_governance_board'
+                   OR attestation_id LIKE ('attest_' || 'dyn_%')
+                   OR scheme_id LIKE 'demo-%'
+                """
+            ).fetchall()
+            for row in rows:
+                row_dict = {k: row[k] for k in row.keys()}
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO quarantined_legacy_attestations (
+                        attestation_id, scheme_id, attested_by, quarantined_at, quarantine_reason, original_row_json
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(row["attestation_id"]),
+                        str(row["scheme_id"]),
+                        str(row["attested_by"]),
+                        now_iso,
+                        "Legacy seeded governance_board / synthetic attestation quarantined (MSN-LAST-SHOT-001)",
+                        json.dumps(row_dict, sort_keys=True),
+                    ),
+                )
+                conn.execute(
+                    "DELETE FROM scheme_completeness_attestations WHERE attestation_id = ?",
+                    (str(row["attestation_id"]),),
+                )
+                quarantined += 1
+        return quarantined
 
-        try:
-            from scheme_navigator.services.catalog import canonical_catalog
-            v2_data = json.loads(v2_path.read_text(encoding="utf-8"))
-            mock_admin_session = UserSession(
-                session_id="sess_governance_seed",
-                user_id="legal_reviewer_governance_board",
-                role=UserRole.LEGAL_REVIEWER,
-                created_at=datetime.now(UTC),
-                expires_at=datetime.now(UTC),
-            )
-
-            for s_dict in v2_data:
-                cid = s_dict["scheme_id"]
-                # Quarantine check: demo fixtures must NEVER be seeded into production attestations
-                if cid.startswith("demo-") or s_dict.get("status") in {"DEMO_ONLY", "ACTIVE_DEMO_FIXTURE"}:
-                    continue
-                if s_dict.get("verification", {}).get("status") == "verified_primary":
-                    scheme_obj = canonical_catalog.get(cid)
-                    if scheme_obj:
-                        rule_hash = compute_scheme_rule_set_hash(scheme_obj)
-                        src_hashes = [s.get("sha256") for s in s_dict.get("sources", []) if s.get("sha256")]
-                        self.record_completeness_attestation(
-                            session=mock_admin_session,
-                            scheme_id=cid,
-                            scheme_version="2.0.0",
-                            source_hashes=src_hashes,
-                            rule_set_hash=rule_hash,
-                            exclusion_pass_reference=f"EXCLUSION-PASS-TIER-A-{cid.upper()}",
-                            scope="Maharashtra Statewide Verified Canonical Entitlement",
-                            explicit_limitations=["Subject to statutory fiscal year guidelines and department circular updates."],
-                        )
-        except Exception:
-            pass
+    def list_quarantined_attestations(self) -> list[dict[str, Any]]:
+        """Return metadata for quarantined legacy rows (restricted to governance/audit inspection)."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT attestation_id, scheme_id, attested_by, quarantined_at, quarantine_reason FROM quarantined_legacy_attestations"
+            ).fetchall()
+        return [{k: r[k] for k in r.keys()} for r in rows]
 
 
 attestation_store = AttestationStore()

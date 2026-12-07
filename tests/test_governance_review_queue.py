@@ -24,8 +24,8 @@ def test_list_governance_review_queue(client):
     # Verify candidate-majhi-ladki-bahin packet
     mmlby_pkt = next((p for p in packets if p["scheme_id"] == "candidate-majhi-ladki-bahin"), None)
     assert mmlby_pkt is not None
-    assert mmlby_pkt["completeness_attested"] is True
-    assert mmlby_pkt["is_decision_ready"] is True
+    assert mmlby_pkt["completeness_attested"] is False
+    assert mmlby_pkt["is_decision_ready"] is False
     assert mmlby_pkt["substantive_criteria_count"] >= 2
 
 
@@ -51,8 +51,14 @@ def test_attest_fails_for_anonymous_or_citizen_session(client):
     assert "not authorized to attest scheme completeness" in res.json()["detail"]
 
 
-def test_attest_succeeds_for_authenticated_legal_reviewer(client):
-    """Invariant I-05: Authenticated legal reviewer can attest completeness."""
+def test_attest_succeeds_for_authenticated_legal_reviewer(client, tmp_path, monkeypatch):
+    """Invariant I-05: Authenticated legal reviewer can attest completeness in an isolated store."""
+    import scheme_navigator.governance.attestation_store as att_mod
+    from scheme_navigator.governance.attestation_store import AttestationStore
+
+    isolated_store = AttestationStore(db_path=str(tmp_path / "att_review.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+
     # Create legal reviewer session
     rev_session, token = session_manager.create_session(
         role=UserRole.LEGAL_REVIEWER,

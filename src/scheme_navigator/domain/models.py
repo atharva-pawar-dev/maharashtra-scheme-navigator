@@ -280,7 +280,7 @@ class ConditionEvaluation(BaseModel):
 ConditionEvaluation.model_rebuild()
 
 class SourceReference(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     source_name: str = Field(min_length=2, max_length=160)
     source_url: str = Field(min_length=8, max_length=2000)
@@ -299,6 +299,9 @@ class SourceReference(BaseModel):
 
     @model_validator(mode="after")
     def evidence_hash_matches_excerpt(self) -> SourceReference:
+        empty_sha = sha256(b"").hexdigest()
+        if self.evidence_sha256 == empty_sha:
+            raise ValueError("evidence_sha256 cannot be the empty-input SHA-256 placeholder")
         expected = sha256(self.evidence_excerpt.encode("utf-8")).hexdigest()
         if self.evidence_sha256 != expected:
             raise ValueError("evidence_sha256 must match the UTF-8 evidence_excerpt bytes")
@@ -315,7 +318,7 @@ class Scheme(BaseModel):
     benefits: list[str] = Field(default_factory=list, max_length=30)
     required_documents: list[str] = Field(default_factory=list, max_length=30)
     eligibility_rule: RuleNode
-    sources: list[SourceReference] = Field(min_length=1, max_length=20)
+    sources: list[SourceReference] = Field(default_factory=list, max_length=20)
     rule_version: str = Field(default="0.1.0", max_length=40)
     rule_status: Literal["draft", "reviewed", "active", "retired"] = "draft"
     approved_by: str | None = Field(default=None, max_length=120)
@@ -326,6 +329,9 @@ class Scheme(BaseModel):
     document_requirements: list[Any] = Field(default_factory=list, max_length=50)
     eligibility_reference_date: date | None = None
     publication_authorized: bool = Field(default=False)
+    source_verification_tier: Literal["unverified", "secondary_only", "primary_verified", "conflicting"] = "unverified"
+    document_requirements_state: Literal["not_verified", "machine_extracted", "verified"] = "not_verified"
+    legal_review_state: Literal["not_reviewed", "reviewed", "revoked"] = "not_reviewed"
     jurisdiction_scope: str = Field(default="MAHARASHTRA_STATE", max_length=60)
     jurisdiction_ids: list[str] = Field(default_factory=list, max_length=50)
     included_local_bodies: list[str] = Field(default_factory=list, max_length=100)
@@ -333,7 +339,7 @@ class Scheme(BaseModel):
     required_residency_years: int | None = Field(default=None, ge=0, le=120)
     funding_type: str = Field(default="STATE_FUNDED", max_length=80)
     implementing_authority: str | None = Field(default=None, max_length=200)
-    application_window_status: str = Field(default="APPLICATION_WINDOW_OPEN", max_length=80)
+    application_window_status: str = Field(default="UNKNOWN", max_length=80)
 
     @field_validator("evidence", mode="after")
     @classmethod
@@ -370,6 +376,8 @@ class Scheme(BaseModel):
                         f"Active non-demo scheme cannot use placeholder approval metadata: '{self.approved_by}'"
                     )
 
+                if not self.sources:
+                    raise ValueError("Active non-demo schemes require at least one genuine SourceReference.")
                 if not self.evidence:
                     raise ValueError("Active non-demo schemes require a non-empty evidence list.")
 

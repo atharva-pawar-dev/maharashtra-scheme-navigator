@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 
 OFFICIAL_DOMAIN_SUFFIXES = (
     ".gov.in",
@@ -82,12 +84,13 @@ def run_provenance_lint(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     if legal_dir.exists():
         for lp in sorted(legal_dir.glob("*.json")):
             txt = lp.read_text(encoding="utf-8")
-            if "privacy.msn@maharashtra.gov.in" in txt:
+            unverified_matches = re.findall(r"[A-Za-z0-9._%+-]+@maharashtra\.gov\.in", txt)
+            if unverified_matches:
                 violations.append(
                     {
                         "artifact": lp.name,
                         "rule": "UNVERIFIED_GOV_CONTACT",
-                        "detail": "Legal artifact contains unverified contact privacy.msn@maharashtra.gov.in.",
+                        "detail": f"Legal artifact contains unverified contact(s): {', '.join(sorted(set(unverified_matches)))}.",
                     }
                 )
 

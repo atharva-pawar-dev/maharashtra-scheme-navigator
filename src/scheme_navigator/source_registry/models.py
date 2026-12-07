@@ -145,11 +145,11 @@ class CanonicalSchemeRecord(BaseModel):
     aliases: list[str] = Field(default_factory=list)
     responsible_department: str = ""
     implementing_authority: str = ""
-    funding_authority: str = "Government of Maharashtra"
+    funding_authority: str | None = None
     state_central_joint_classification: str = "STATE_SCHEME"
     beneficiary_category: str = "ALL_CITIZENS"
     scheme_objective: str = ""
-    geographic_applicability: str = "Statewide (Maharashtra)"
+    geographic_applicability: str | None = None
     district_restrictions: list[str] | None = None
     jurisdiction_scope: str = "MAHARASHTRA_STATE"
     jurisdiction_ids: list[str] = Field(default_factory=list)
@@ -157,7 +157,7 @@ class CanonicalSchemeRecord(BaseModel):
     excluded_local_bodies: list[str] = Field(default_factory=list)
     required_residency_years: int | None = None
     funding_type: str = "STATE_FUNDED"
-    application_window_status: str = "APPLICATION_WINDOW_OPEN"
+    application_window_status: str = "UNKNOWN"
     rural_urban_conditions: str = "ALL"
     age_requirements: str | None = None
     gender_conditions: str = "ALL"
@@ -170,13 +170,13 @@ class CanonicalSchemeRecord(BaseModel):
     other_eligibility_conditions: list[str] = Field(default_factory=list)
     benefit_description: str = ""
     benefit_amount: str | None = None
-    benefit_frequency: str = "MONTHLY"
+    benefit_frequency: str | None = None
     benefit_restrictions: str | None = None
     required_documents: list[str] = Field(default_factory=list)
     optional_documents: list[str] = Field(default_factory=list)
-    application_window: str = "OPEN_YEAR_ROUND"
-    financial_academic_year: str = "2024-2025"
-    renewal_requirements: str = "NONE"
+    application_window: str = "UNKNOWN"
+    financial_academic_year: str | None = None
+    renewal_requirements: str | None = None
     application_authority: str = ""
     official_application_url: str = ""
     offline_application_procedure: str | None = None
@@ -187,9 +187,13 @@ class CanonicalSchemeRecord(BaseModel):
     rule_version: str = "1.0.0"
     effective_start_date: str | None = None
     effective_end_date: str | None = None
-    last_source_verification_date: str = "2026-11-13"
-    application_availability: str = "AVAILABLE"
-    publication_status: str = "VERIFIED_FOR_INFORMATION"
+    last_source_verification_date: str | None = None
+    application_availability: str = "UNKNOWN"
+    publication_status: str = "DISCOVERED"
+    source_discovery_state: str = "none"
+    retrieval_outcome: str = "not_attempted"
+    content_check_state: str = "not_checked"
+    legal_review_state: str = "not_reviewed"
 
     # Backwards-compatible fields for existing code
     official_name_en: str = ""
@@ -245,25 +249,13 @@ class CanonicalSchemeRecord(BaseModel):
             self.duplicate_aliases_mapped = self.aliases
         if not self.aliases:
             self.aliases = self.duplicate_aliases_mapped
-        if not self.source_references:
-            if self.government_source_references:
-                self.source_references = self.government_source_references
-            else:
-                self.source_references = [
-                    {
-                        "source_name": f"{self.official_name_en or self.canonical_scheme_id} Official Authority Notification",
-                        "source_url": self.official_application_url or "https://maharashtra.gov.in",
-                        "source_kind": "official_municipal_portal",
-                        "retrieved_at": "2026-11-16T00:00:00+05:30",
-                        "page_or_section": "Urban Local Body Citizen Welfare Directive",
-                        "evidence_excerpt": self.scheme_objective or self.benefit_description or "Official government scheme notification.",
-                        "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                    }
-                ]
-        if not self.government_source_references:
+        if not self.source_references and self.government_source_references:
+            self.source_references = self.government_source_references
+        if not self.government_source_references and self.source_references:
             self.government_source_references = self.source_references
-        if not self.source_doc_ids:
-            self.source_doc_ids = [self.canonical_scheme_id]
+        if self.source_references or self.government_source_references:
+            if self.source_discovery_state == "none":
+                self.source_discovery_state = "candidate_found"
 
 
 class SourceChangeRecord(BaseModel):

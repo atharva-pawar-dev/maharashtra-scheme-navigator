@@ -282,6 +282,15 @@ CREATE TABLE IF NOT EXISTS scheme_rule_approvals (
     numeric_double_confirmed INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_pg_rule_approvals_scheme ON scheme_rule_approvals(scheme_id, rule_id);
+
+CREATE TABLE IF NOT EXISTS quarantined_legacy_attestations (
+    attestation_id TEXT PRIMARY KEY,
+    scheme_id TEXT NOT NULL,
+    attested_by TEXT NOT NULL,
+    quarantined_at TEXT NOT NULL,
+    quarantine_reason TEXT NOT NULL,
+    original_row_json TEXT NOT NULL
+);
 """
 
 POSTGRES_IMMUTABILITY_FUNCTIONS = [
@@ -324,11 +333,38 @@ POSTGRES_IMMUTABILITY_FUNCTIONS = [
     BEFORE UPDATE ON citizen_scheme_audit_history
     FOR EACH ROW EXECUTE FUNCTION fn_guard_citizen_scheme_audit_history_update()
     """,
+    """
+    CREATE OR REPLACE FUNCTION fn_guard_scheme_completeness_attestations_update()
+    RETURNS TRIGGER AS $$
+    BEGIN
+        IF OLD.attestation_id IS DISTINCT FROM NEW.attestation_id
+           OR OLD.scheme_id IS DISTINCT FROM NEW.scheme_id
+           OR OLD.rule_set_hash IS DISTINCT FROM NEW.rule_set_hash
+           OR OLD.source_hashes_json IS DISTINCT FROM NEW.source_hashes_json
+           OR OLD.attested_by IS DISTINCT FROM NEW.attested_by
+           OR OLD.attested_at IS DISTINCT FROM NEW.attested_at THEN
+            RAISE EXCEPTION 'Illegal modification: attestation identity, hashes, reviewer, and attested_at are immutable';
+        END IF;
+        IF OLD.is_valid = 0 AND NEW.is_valid = 1 THEN
+            RAISE EXCEPTION 'Illegal modification: revoked completeness attestation cannot be reactivated';
+        END IF;
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql
+    """,
+    "DROP TRIGGER IF EXISTS trg_guard_scheme_completeness_attestations_update ON scheme_completeness_attestations",
+    """
+    CREATE TRIGGER trg_guard_scheme_completeness_attestations_update
+    BEFORE UPDATE ON scheme_completeness_attestations
+    FOR EACH ROW EXECUTE FUNCTION fn_guard_scheme_completeness_attestations_update()
+    """,
 ]
 
 POSTGRES_ROLLBACK_DDL = """
+DROP TRIGGER IF EXISTS trg_guard_scheme_completeness_attestations_update ON scheme_completeness_attestations;
 DROP TRIGGER IF EXISTS trg_guard_citizen_scheme_audit_history_update ON citizen_scheme_audit_history;
 DROP TRIGGER IF EXISTS trg_guard_citizen_scheme_documents_update ON citizen_scheme_documents;
+DROP FUNCTION IF EXISTS fn_guard_scheme_completeness_attestations_update();
 DROP FUNCTION IF EXISTS fn_guard_citizen_scheme_audit_history_update();
 DROP FUNCTION IF EXISTS fn_guard_citizen_scheme_documents_update();
 DROP TABLE IF EXISTS scheme_rule_approvals;
