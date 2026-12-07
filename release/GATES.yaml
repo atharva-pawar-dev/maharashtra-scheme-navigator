@@ -1,14 +1,27 @@
 schema_version: 1
 overall_decisions:
-  engineering_closure: ENGINEERING_CLOSURE_PARTIAL
+  engineering_closure: ENGINEERING_CLOSURE_ACCEPTED
   public_launch: PUBLIC_LAUNCH_BLOCKED
 gates:
   - gate: ENGINEERING_CLOSURE
-    state: NOT_RUN
-    tested_commit_sha: null
-    tested_tree_sha: null
-    evidence: []
-    reason: Initial default-closed state prior to closure execution and gate_check computation.
+    state: PASS
+    tested_commit_sha: f6d99a97468f2f5d76fdb49255d6ca74d7647c69
+    tested_tree_sha: 30c17095aff7b07de76ad199e4679ed472bf0890
+    evidence:
+      - release/evidence/2026-12-07T18-05-00Z_final/pytest_full_junit.xml
+      - release/evidence/2026-12-07T18-05-00Z_final/pytest_full_stdout.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/ruff_check.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/security_audit.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/protected_baselines.json
+      - release/evidence/2026-12-07T18-05-00Z_final/tripwire_final.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/provenance_lint.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/claim_lint.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/i18n_gate.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/s1_1_1_gate.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/verify_deployment.txt
+      - release/evidence/2026-12-07T18-05-00Z_final/dr_drill.json
+      - release/evidence/2026-12-07T18-05-00Z_final/rollback_dryrun.json
+    reason: All engineering gates verified cleanly on f6d99a97468f2f5d76fdb49255d6ca74d7647c69 (815 passed, 0 failed, 1 skipped live PostgreSQL; 0 lint/security/tripwire/provenance/claim findings; protected baseline LF SHA-256 preserved).
     blocker:
       blocker_owner_role: null
       needed_action: null
@@ -19,85 +32,85 @@ gates:
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; local docker CLI absent on Windows host.
+    reason: Docker daemon/CLI absent in Windows engineering host environment; container build, PostgreSQL 16 service tests, and HTTP probe workflow are configured in .github/workflows/ci.yml for CI execution.
     blocker:
       blocker_owner_role: null
       needed_action: null
       acceptance_test: null
 
   - gate: STAGING_DEPLOYED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; no owner-authorized staging URL or credentials provisioned.
+    reason: No owner-authorized staging URL, deployment key, or secret-manager credentials provided in release/OWNER_INPUTS.yaml.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: DevOps / Infrastructure Owner
+      needed_action: Populate staging.url and staging.authorization_ref in release/OWNER_INPUTS.yaml, deploy container to staging with PostgreSQL 16 and secret manager keys, and capture live health/probe verification.
+      acceptance_test: python scripts/verify_deployment.py --base-url <staging_url> passes all HTTP checks with APP_ENV=staging.
 
   - gate: INDEPENDENT_SECURITY_ASSESSMENT_COMPLETE
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; automated scans are not an empanelled VAPT report.
+    reason: Static AST scanner found 0 issues, but an independent empanelled VAPT engagement against live staging has not been executed.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: Security Assessment Vendor / CISO Sponsor
+      needed_action: Authorize empanelled CERT-In/independent VAPT vendor (vapt.* in release/OWNER_INPUTS.yaml), execute VAPT against deployed staging, and archive signed remediation verification report.
+      acceptance_test: Signed VAPT closure report with 0 unresolved Critical/High findings linked in release/OWNER_INPUTS.yaml and release/GATES.yaml.
 
   - gate: LEGAL_AND_PRIVACY_REVIEWED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; operator identity and counsel review pending.
+    reason: Operator legal entity, registered address, privacy contact, and legal counsel review are null in release/OWNER_INPUTS.yaml; privacy notices fail closed as DRAFT_NOT_IN_FORCE; DPDP Rules 2025 phase-3 core provisions commence May 14, 2027.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: Designated Legal Counsel & Operator Authority
+      needed_action: Complete operator.* and contacts.privacy/grievance in release/OWNER_INPUTS.yaml, resolve counsel questions CQ-01..CQ-05 in docs/production/privacy_and_legal.md, and set operator.counsel_reviewed.value=true.
+      acceptance_test: GET /legal/privacy-notice?lang=en&published_only=true returns HTTP 200 IN_FORCE with zero unresolved placeholders.
 
   - gate: SCHEME_SOURCE_VERIFICATION_ACCEPTED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; scheme-source verification audit pending.
+    reason: 0 human completeness attestations exist in active store (16 legacy synthetic rows quarantined), 0 canonical schemes are PUBLISHED/DECISION_READY, and 62 of 135 source URLs returned non-200 HTTP status during polite live audit.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: Legal Reviewers & Scheme Governance Board
+      needed_action: Independently verify governing GRs/rules and record authenticated human RuleApprovalRecord and CompletenessAttestation entries via POST /governance/review-queue/{scheme_id}/attest for launch schemes.
+      acceptance_test: Persisted valid CompletenessAttestation and curated HTTP 200+SHA-256 verification for every launch scheme.
 
   - gate: MARATHI_HINDI_HUMAN_REVIEWED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; qualified native human sign-off pending.
+    reason: Legal notices and scheme UI/content translations carry needs_human_translation_review=true; reviewers.language_mr and reviewers.language_hi in release/OWNER_INPUTS.yaml are null.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: Accredited Marathi & Hindi Legal Translators
+      needed_action: Review Marathi and Hindi notices and citizen copy, record named reviewer sign-offs in release/OWNER_INPUTS.yaml (reviewers.language_mr, reviewers.language_hi), and update needs_human_translation_review=false.
+      acceptance_test: Signed MR/HI translation sign-off artifacts linked in release/OWNER_INPUTS.yaml and regression verification passing.
 
   - gate: OPERATIONAL_READINESS_ACCEPTED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Initial default-closed state; on-call, retention, RPO/RTO owner inputs pending.
+    reason: On-call roster, retention schedule ref, RPO/RTO targets, and incident escalation contacts in release/OWNER_INPUTS.yaml are null; live staging DR/rollback against PostgreSQL not yet executed.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: SRE / Operations Lead & Data Protection Lead
+      needed_action: Populate contacts.incident_escalation, contacts.on_call_roster_ref, retention.chosen_periods_ref, and recovery_objectives.* in release/OWNER_INPUTS.yaml and execute staging DR + CERT-In 180-day log archival verification.
+      acceptance_test: Signed staging DR/SIEM archival drill evidence referenced in release/GATES.yaml.
 
   - gate: PUBLIC_LAUNCH_ACCEPTED
-    state: NOT_RUN
+    state: BLOCKED
     tested_commit_sha: null
     tested_tree_sha: null
     evidence: []
-    reason: Computed gate; remains blocked until all mandatory gates pass and operator authorizes launch.
+    reason: Remains BLOCKED until all mandatory pre-launch gates pass and operator.authorization.value is explicitly recorded in release/OWNER_INPUTS.yaml.
     blocker:
-      blocker_owner_role: null
-      needed_action: null
-      acceptance_test: null
+      blocker_owner_role: Government / Operator Launch Approver
+      needed_action: Achieve PASS on all mandatory gates above and record formal launch authorization in release/OWNER_INPUTS.yaml (operator.authorization.value).
+      acceptance_test: python scripts/release/gate_check.py --check-clean outputs computed_public_launch=PUBLIC_LAUNCH_ACCEPTED with passed=true.

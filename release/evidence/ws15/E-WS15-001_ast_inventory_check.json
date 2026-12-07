@@ -8,13 +8,13 @@
     "total_asserts": 1902
   },
   "current": {
-    "total_files": 94,
-    "total_tests": 742,
-    "total_asserts": 3462
+    "total_files": 98,
+    "total_tests": 764,
+    "total_asserts": 3540
   },
   "delta": {
-    "files": 50,
-    "tests": 344,
-    "asserts": 1560
+    "files": 54,
+    "tests": 366,
+    "asserts": 1638
   }
 }

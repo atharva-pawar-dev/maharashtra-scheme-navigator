@@ -1,0 +1,14 @@
+﻿Tested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69
+Commands executed against tested_commit_sha:
+- ruff check src tests scripts/release
+- python scripts/security_audit_scanner.py
+- python scripts/release/check_protected_baselines.py
+- python scripts/release/fabrication_tripwire.py
+- python scripts/release/provenance_lint.py
+- python scripts/release/claim_lint.py
+- python scripts/i18n_gate.py
+- python scripts/dv_gates/s1_1_1_gate.py --audit-only
+- python scripts/verify_deployment.py --in-process
+- python scripts/dr_drill.py --create-backup %TEMP%\msn_dr_backup --output-report dr_drill.json
+- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\msn_dr_backup --backup-file %TEMP%\msn_dr_backup\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json
+- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)
