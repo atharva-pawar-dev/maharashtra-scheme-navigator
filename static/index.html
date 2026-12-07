@@ -5137,7 +5137,7 @@
           historyListEl.innerHTML = supersededDocs.map((sd) => {
             const ext = sd.extracted || {};
             const docName = ext.field_evidence && ext.field_evidence.document_title ? ext.field_evidence.document_title : (sd.document_type || (isMr ? 'दाखला' : (isHi ? 'प्रमाण-पत्र' : 'Certificate')));
-            const shaBrief = sd.source_file_sha256 ? sd.source_file_sha256.slice(0, 12) + '...' : '-';
+            const shaBrief = sd.source_file_sha256 ? sd.source_file_sha256.slice(0, 8) + '...' : '-';
             const supLabel = isMr ? 'बदललेले' : (isHi ? 'प्रतिस्थापित' : 'Superseded');
             const verBadge = `<span class="badge" style="background:#E2E8F0; color:#475569; font-weight:700; padding:2px 8px; border-radius:4px; font-size:0.75rem;">v${sd.version} (${supLabel})</span>`;
             return `

@@ -28,7 +28,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-FULL_AADHAAR_RE = re.compile(r"(?<!\d)\d{4}[- ]?\d{4}[- ]?\d{4}(?!\d)")
+FULL_AADHAAR_RE = re.compile(r"(?<![0-9a-fA-F])\d{4}[- ]?\d{4}[- ]?\d{4}(?![0-9a-fA-F])")
 
 
 def _get_free_port() -> int:

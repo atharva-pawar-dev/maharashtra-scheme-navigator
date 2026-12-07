@@ -49,7 +49,7 @@ from scheme_navigator.services.document_prep import (
     prepare_intelligent_document_audit,
 )
 
-FULL_AADHAAR_RE = re.compile(r"(?<!\d)\d{4}[- ]?\d{4}[- ]?\d{4}(?!\d)")
+FULL_AADHAAR_RE = re.compile(r"(?<![0-9a-fA-F])\d{4}[- ]?\d{4}[- ]?\d{4}(?![0-9a-fA-F])")
 
 
 def _make_scheme(
