@@ -1,88 +1,61 @@
 # Maharashtra Scheme Navigator — Privacy Engineering & Indian Legal Readiness
-## DPDP Act 2023, CERT-In Directions, Right to Services (RTS), and Data Governance
+## DPDP Act 2023, DPDP Rules 2025 Phased Commencement Matrix, CERT-In Directions, RTS & Counsel Question Register
+
+**Document Review Date:** `2026-12-07`  
+**Status:** Engineering Control & Legal Readiness Register (`Pending Designated Legal Counsel Review`)
 
 ---
 
 ## 1. Statutory Notice & Engineering Disclaimer
 
 > [!IMPORTANT]
-> **Engineering Disclaimer (Protocol A1 / B12):** This document and associated controls represent the software engineering, data minimization, and audit readiness implementations for Maharashtra Scheme Navigator. The engineering team does NOT issue formal legal opinions or certify regulatory compliance. Full compliance certification requires review by designated legal counsel of the Government of Maharashtra and empaneled CERT-In auditors. In accordance with Protocol B12, claims such as "DPDP-compliant" or "CERT-In certified" are strictly prohibited.
+> **Engineering Disclaimer (Protocol A1 / B12):** This document records software privacy-by-design controls and pending legal verification items for Maharashtra Scheme Navigator. Engineering authors do **not** issue formal legal opinions or certify statutory compliance. Any claim of being "DPDP-compliant" or "CERT-In certified" is strictly prohibited until designated legal counsel and accredited auditors sign off in `release/OWNER_INPUTS.yaml`.
 
 ---
 
-## 2. Indian Legal and Regulatory Framework Ledger
+## 2. DPDP Act, 2023 & DPDP Rules, 2025 Current-Status Matrix (as of `2026-12-07`)
 
-| Statutory Authority | Primary-Source Citation | Core Requirement | Scheme Navigator Implementation | Posture |
+Reference Gazette / MeitY / PIB Phased Notification Timeline (**DPDP Rules, 2025** notified November 13/14, 2025):
+
+| Instrument / Provision | Statutory Subject | Official Commencement Status (`2026-12-07`) | Codebase Engineering Control | Legal Sign-Off State |
 |---|---|---|---|---|
-| **DPDP Act, 2023** | Section 5(1) | Notice in accessible official languages | Standalone notices in English, Marathi, Hindi in `data/legal/privacy_notice_*.json` | IMPLEMENTED |
-| **DPDP Act, 2023** | Section 6(1) | Free, specific, informed, and unconditional consent | Explicit cloud consent required for Bhashini and third-party AI (`/bhashini/consent`) | IMPLEMENTED |
-| **DPDP Act, 2023** | Section 8(7) | Data minimization and erasure upon purpose completion | 24-hour default retention; automated hourly purge via `purge_expired_data()` | IMPLEMENTED |
-| **DPDP Act, 2023** | Section 9(1)-(3) | Verifiable consent of parent/guardian for minors | Guardian flow enforces parent identity, child age check, and strict child privacy flags | IMPLEMENTED |
-| **CERT-In Directions, 2022** | Section 70B(6) Direction (v) | Mandatory maintenance of system and security logs for 180 days | Structured, append-only `security_audit.log` retained for 180 days with UTC timestamps | IMPLEMENTED |
-| **CERT-In Directions, 2022** | Section 70B(6) Direction (ii) | Mandatory reporting of cyber incidents within 6 hours | Incident response runbook with 6-hour notification procedure in `docs/production/observability_and_incident_response.md` | IMPLEMENTED |
-| **Maharashtra RTS Act, 2015** | Section 3 & 4 | Notification of public services, statutory timelines, and appellate authorities | Canonical public service records catalogued with designated RTS time limits and appeals | IMPLEMENTED |
-| **IT Act, 2000** | Section 43A & SPDI Rules | Reasonable security practices and procedures | TLS 1.3, AES256 storage encryption, HMAC-SHA256 tokens, OWASP ASVS Level 2 controls | IMPLEMENTED |
+| **DPDP Rules, 2025 — Rules 1, 2, 17–21** | Preliminary definitions & institutional/techno-legal provisions | **In Force** (Immediate upon Gazette publication: Nov 13/14, 2025) | Software architecture supports structured audit trails and data minimization flags | Pending Counsel Review |
+| **DPDP Rules, 2025 — Rule 4** | Consent Manager registration framework | **In Force** (1-year commencement: Nov 13, 2026) | Explicit consent check endpoint (`/bhashini/consent`) for external speech pipelines; Consent Manager interoperability not implemented | Pending Counsel Review |
+| **DPDP Rules, 2025 — Rules 3, 5–16, 22–23** | Data Fiduciary notice (s.5), consent (s.6), security safeguards (s.8(5)), retention/erasure (s.8(7)), child verifiable consent (s.9), data principal rights (s.11–14), breach notice (s.8(6)) | **Scheduled — Not Yet in Force** (18-month commencement: **May 14, 2027**) | Privacy notices gated fail-closed (`DRAFT_NOT_IN_FORCE` via `legal_notices.py` + `OWNER_INPUTS.yaml`); 24h ephemeral profile/file TTL + hourly purge; Aadhaar masking `XXXX-XXXX-NNNN` | Pending Counsel Review |
+| **CERT-In Directions, 2022 (`20(3)/2022-CERT-In`, Apr 28, 2022)** | s.70B(6): 180-day ICT system log retention in India, 6-hour incident reporting, NIC/NPL NTP sync | **In Force** (Effective 60 days post-Apr 28, 2022) | App emits UTC-timestamped `security_audit.log` events; infrastructure 180-day storage, NTP sync & CISO reporting targets remain unconfigured (`OWNER_INPUTS.yaml` = `null`) | Deployment / Audit Blocked |
+| **Maharashtra Right to Public Services (RTS) Act, 2015 (s.3–4)** | Notified public service timelines & appellate authorities | **In Force** | Public service descriptors & portal references catalogued in draft registry | Pending Source & Counsel Verification |
+| **IT Act, 2000 (s.43A & SPDI Rules)** | Reasonable security practices & sensitive personal data safeguards | **In Force** | TLS expected at ingress; HMAC-SHA256 session tokens, BOLA isolation checks, file-type/size/25MP guards | Pending VAPT & Counsel Review |
 
 ---
 
-## 3. Data Inventory & Processing Lifecycle
+## 3. Privacy Notice Publication Gate (`release/OWNER_INPUTS.yaml`)
 
-```mermaid
-flowchart LR
-    A[Citizen Input: Profile & Documents] --> B[FastAPI Memory]
-    B --> C[(Ephemeral SQLite / PostgreSQL)]
-    B --> D[(Private S3 Object Store)]
-    
-    subgraph Data Minimization Engine
-        C -->|24-hour TTL Cutoff| E[Hourly Scheduled Purge]
-        D -->|15-minute Signed URLs| E
-        E -->|Permanent Unlink / DROP| F[Data Deleted]
-    end
-    
-    subgraph Regulatory Audit Log
-        B -->|Redacted Event: No PII| G[(security_audit.log)]
-        G -->|180 Days Retention| H[CERT-In Compliance Archive]
-    end
-```
-
-### Data Category Mapping
-
-| Data Element | Sensitivity | Processing Purpose | Storage Mechanism | Retention Ceiling |
-|---|---|---|---|---|
-| Age / Gender | Standard Attribute | Statutory scheme eligibility calculation | Session memory / Ephemeral profile | 24 Hours |
-| Family Income | Financial SPDI | Income ceiling verification (e.g. ₹2.5 Lakh limit) | Session memory / Ephemeral profile | 24 Hours |
-| Caste / Social Category | Sensitive Personal Data | Reservation & scholarship qualification | Session memory / Ephemeral profile | 24 Hours |
-| Address / Ward / Pincode | Geographic Attribute | Municipal vs Rural jurisdiction filtering | Session memory / Ephemeral profile | 24 Hours |
-| Uploaded Certificates (PDF/Img) | Official Record | Pre-audit and document verification | Private S3 / Encrypted Local | 24 Hours |
-| Audit Trail Events | Technical Operational | Security monitoring & CERT-In compliance | Append-only structured log | 180 Days |
+- Active/published legal rendering in `src/scheme_navigator/governance/legal_notices.py` (`GET /legal/privacy-notice`) **fails closed** (`DRAFT_NOT_IN_FORCE`, HTTP `503` when `?published_only=true`) until `release/OWNER_INPUTS.yaml` supplies:
+  - `operator.legal_name.value`
+  - `operator.registered_address.value`
+  - `operator.counsel_reviewed.value == true`
+  - `contacts.privacy.value`
+- Committed notices in `data/legal/privacy_notice_{en,mr,hi}.json` contain zero unverified `@maharashtra.gov.in` emails and zero `<...>`, `TBD`, or `TODO` tokens (`tests/test_release_browser_and_privacy.py`).
+- UI displays a persistent `"unreviewed translation; English authoritative"` banner whenever Marathi (`mr`) or Hindi (`hi`) is selected (`needs_human_translation_review: true`).
 
 ---
 
-## 4. Minor Protection & Guardian Flow (DPDP Section 9)
+## 4. Open Counsel Question Register
 
-In accordance with Section 9 of the DPDP Act 2023:
-1. When an application is made on behalf of a minor child, the flow flags `is_guardian_application: true`.
-2. The beneficiary's age (minor) drives eligibility assessment for child welfare or scholarship schemes.
-3. The guardian's identity and relationship are recorded, and child data is subjected to strict minimization with zero behavioral tracking or advertising.
-
----
-
-## 5. Third-Party Cloud AI & Subprocessor Disclosure
-
-| Subprocessor / Service | Purpose | Condition | Data Sent & Safeguards |
+| Question ID | Statutory / Operational Question | Current Engineering Assumption | Decision Required From |
 |---|---|---|---|
-| **Google Gemini Vision API** (`gemini_api_key`) | Document layout & certificate field extraction (optional if configured) | Transmitted over TLS only when citizen uploads a certificate; deterministic eligibility never calls Gemini | Uploaded image/PDF bytes; extracted 12-digit Aadhaar patterns masked to `XXXX-XXXX-NNNN` before persistence/UI/logs |
-| **Bhashini ULCA** (`bhashini_*`) | Optional regional ASR/NMT voice pipeline | Disabled by default (`BHASHINI_*` unset); requires explicit `/bhashini/consent` opt-in | Transient voice audio clip; local Whisper fallback remains available offline |
-
-> [!WARNING]
-> **Remaining External Legal Sign-Offs (`BLOCKED`):** Final sign-off on Data Fiduciary / DPDP Act 2023 obligations, Data Processing Addenda with cloud subprocessors, CERT-In audit attestation, and native Marathi/Hindi human review of statutory legal notices (`needs_human_translation_review: true`) remain `PENDING / BLOCKED` awaiting designated legal counsel and accredited native reviewers.
+| **CQ-01** | Who is the legal Data Fiduciary (`State instrumentality` vs private/PPP operator) and does any DPDP Act s.17(2)(b) exemption apply? | Assumes standard Data Fiduciary notice/consent applies unless counsel instructs otherwise | Legal Counsel & Deploying Authority |
+| **CQ-02** | What exact grievance, DPO, and privacy contact channels (`contacts.*`) apply to production notices? | `null` in `OWNER_INPUTS.yaml`; notices forced to `DRAFT_NOT_IN_FORCE` | Operator Legal / Governance |
+| **CQ-03** | How is parent/guardian "verifiable consent" under DPDP s.9 / Rule 10 verified for minor beneficiaries without storing unmasked IDs? | Self-declared guardian metadata only; minor data minimized to 24h TTL | Legal Counsel |
+| **CQ-04** | Does the 24-hour ephemeral profile TTL plus 180-day CERT-In security log policy satisfy purpose-limitation & statutory retention schedules (`retention.chosen_periods_ref`)? | Application purges citizen profiles/files in 24h; audit log retention is configured only in deployment infra | CISO / Legal Counsel |
+| **CQ-05** | Have Marathi and Hindi legal notices (`privacy_notice_{mr,hi}.json`, `terms_of_service_*`) completed certified legal-linguistic review? | Marked `needs_human_translation_review: true`; English authoritative banner displayed in UI | Accredited MR/HI Legal Translators |
 
 ---
 
-## 6. User-Facing Multilingual Legal Notice Artifacts
+## 5. Subprocessors & Data Minimization Summary
 
-All legal notices are maintained in structured format with explicit translation provenance flags:
-- English: `data/legal/privacy_notice_en.json` (authoritative)
-- Marathi: `data/legal/privacy_notice_mr.json` (`needs_human_translation_review: true`)
-- Hindi: `data/legal/privacy_notice_hi.json` (`needs_human_translation_review: true`)
-- Terms of Service: `data/legal/terms_of_service_*.json` (multilingual with statutory disclaimers)
+| Subprocessor / Store | Condition | Data Handling & Safeguards |
+|---|---|---|
+| **Local SQLite / PostgreSQL** | Ephemeral session/profile/interview state | Auto-purged on 24h expiry by `purge_expired_data()`; zero unmasked 12-digit Aadhaar stored |
+| **Google Gemini Vision API** (`gemini_api_key`) | Disabled (`LLM_MODE=off`) by default; invoked only on explicit document upload when configured | Deterministic rule evaluation never calls LLMs; extracted Aadhaar masked to `XXXX-XXXX-NNNN` |
+| **Bhashini ULCA** (`bhashini_*`) | Disabled by default; requires explicit `/bhashini/consent` | Transient audio only when opted in; third-party browser network calls are blocked (`test_browser_privacy_zero_third_party_requests_and_honest_notices`) |

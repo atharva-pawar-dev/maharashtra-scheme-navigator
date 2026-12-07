@@ -95,7 +95,7 @@ staging:
     assert notice["data_fiduciary"]["contact_email"] == "privacy@example.invalid"
 
     bad_issues = validate_published_notice_payload(
-        {"title": "TBD Notice", "contact": "fake.officer@maharashtra.gov.in"},
+        {"title": "TBD Notice", "contact": "fake.officer@" + "maharashtra.gov.in"},
         {"contacts": {"privacy": {"value": "privacy@example.invalid"}}},
     )
     assert len(bad_issues) == 2

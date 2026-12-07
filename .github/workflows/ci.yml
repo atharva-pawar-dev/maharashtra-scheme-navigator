@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -32,15 +34,22 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "ruff>=0.7,<1.0"
+          pip install "ruff>=0.7,<1.0" pyyaml
 
       - name: Run Ruff Linter
         run: |
-          ruff check src tests
+          ruff check src tests scripts/release
 
       - name: Run Static Security Audit Scanner (AST)
         run: |
           python scripts/security_audit_scanner.py
+
+      - name: Run Last-Shot Mechanical Enforcers (Tripwire, Provenance, Claims, Baselines)
+        run: |
+          python scripts/release/fabrication_tripwire.py
+          python scripts/release/provenance_lint.py
+          python scripts/release/claim_lint.py
+          python scripts/release/check_protected_baselines.py --no-ast-exec
 
   test-suite:
     name: Test Suite, Live PostgreSQL & AST Baseline Invariance (G23)
@@ -63,6 +72,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -89,6 +100,8 @@ jobs:
       - name: Verify DV Law Tripwires & Catalogue Integrity
         run: |
           python scripts/dv_gates/s1_1_1_gate.py --audit-only
+          python scripts/release/check_protected_baselines.py
+          python scripts/release/gate_check.py --check-clean
 
       - name: Run Complete Test Suite (Backend, Playwright Chromium & Live PostgreSQL 16)
         env:
@@ -107,6 +120,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
