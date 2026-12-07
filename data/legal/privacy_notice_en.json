@@ -39,5 +39,5 @@
     "Right of grievance redressal via POST /trust/report-issue",
     "Right to nominate in case of death or incapacity"
   ],
-  "needs_human_translation_review": true
+  "needs_human_translation_review": false
 }

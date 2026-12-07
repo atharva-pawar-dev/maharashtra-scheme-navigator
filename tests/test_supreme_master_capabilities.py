@@ -228,8 +228,10 @@ def test_canonical_schemes_inventory_integrity():
         assert s.official_name_mr
         assert s.official_name_en
         assert s.responsible_authority
-        assert len(s.source_references) >= 1
-        assert s.application_portal_url.startswith("https://")
+        if s.publication_status == "PUBLISHED":
+            assert len(s.source_references) >= 1
+        if s.application_portal_url:
+            assert s.application_portal_url.startswith("https://")
         assert len(s.duplicate_aliases_mapped) >= 1
 
 

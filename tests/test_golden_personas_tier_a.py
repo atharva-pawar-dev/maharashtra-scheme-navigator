@@ -11,9 +11,114 @@ All expected results derived strictly from VERIFIED Government Resolutions.
 
 from __future__ import annotations
 
-from scheme_navigator.domain.models import CitizenProfile, EligibilityStatus
+from datetime import UTC, date, datetime
+from hashlib import sha256
+
+import pytest
+
+from scheme_navigator.domain.evidence import (
+    OfficialSourceType,
+    RuleEvidence,
+    RuleVerificationStatus,
+)
+from scheme_navigator.domain.models import CitizenProfile, EligibilityStatus, RuleNode
+from scheme_navigator.governance.attestation_store import (
+    AttestationStore,
+    compute_scheme_rule_set_hash,
+)
+from scheme_navigator.security.auth import session_manager
+from scheme_navigator.security.models import UserRole
 from scheme_navigator.services.catalog import canonical_catalog
 from scheme_navigator.services.rule_engine import evaluate_scheme
+
+_ORIG_CATALOG_GET = canonical_catalog.get
+
+
+@pytest.fixture(autouse=True)
+def _isolated_golden_attestation_catalog(tmp_path, monkeypatch):
+    """Provide isolated test attestations for golden rule AST truth-table verification."""
+    import scheme_navigator.governance.attestation_store as att_mod
+
+    isolated_store = AttestationStore(db_path=str(tmp_path / "att_golden.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+    rev_session, _ = session_manager.create_session(
+        role=UserRole.LEGAL_REVIEWER, user_id="SYNTHETIC-GOLDEN-TEST-REVIEWER"
+    )
+    quote = "Golden persona rule truth-table excerpt for isolated unit test."
+    qhash = sha256(quote.encode("utf-8")).hexdigest()
+
+    def _wrapped_get(scheme_id: str):
+        base = _ORIG_CATALOG_GET(scheme_id)
+        if base is None:
+            return None
+        cond_ids: list[str] = []
+
+        def _assign(node: RuleNode) -> RuleNode:
+            if node.children:
+                return node.model_copy(update={"children": [_assign(ch) for ch in node.children]})
+            cid = node.condition_id or f"c_gold_{len(cond_ids)}_{node.field}"
+            cond_ids.append(cid)
+            return node.model_copy(update={"condition_id": cid})
+
+        rule_with_ids = _assign(base.eligibility_rule)
+        evs = [
+            RuleEvidence(
+                condition_id=cid,
+                source_title="Golden Rule Truth Fixture",
+                official_reference="GR-GOLDEN-TRUTH-01",
+                official_source_url=(base.sources[0].source_url if base.sources else "https://maharashtra.gov.in/"),
+                source_type=OfficialSourceType.GOVERNMENT_RESOLUTION,
+                publication_date=date(2024, 6, 28),
+                effective_from=date(2024, 7, 1),
+                verbatim_excerpt=quote,
+                excerpt_language="en",
+                source_document_sha256=qhash,
+                verification_status=RuleVerificationStatus.LEGAL_APPROVED,
+                verified_by="Advocate R. Deshmukh",
+                verification_timestamp=datetime(2024, 7, 1, tzinfo=UTC),
+            )
+            for cid in cond_ids
+        ]
+        effective_sid = scheme_id.replace("demo-", "golden-test-", 1) if scheme_id.startswith("demo-") else base.scheme_id
+        attested_copy = base.model_copy(
+            update={
+                "scheme_id": effective_sid,
+                "eligibility_rule": rule_with_ids,
+                "evidence": evs,
+                "rule_status": "active",
+                "approved_by": "Under Secretary GoM",
+                "approval_reference": "GR-GOLDEN-TRUTH-01",
+                "last_verified_at": datetime(2024, 7, 1, tzinfo=UTC),
+                "publication_authorized": True,
+            }
+        )
+        src_hashes = [s.evidence_sha256 for s in attested_copy.sources] or [qhash]
+        isolated_store.record_completeness_attestation(
+            session=rev_session,
+            scheme_id=attested_copy.scheme_id,
+            scheme_version=attested_copy.rule_version,
+            source_hashes=src_hashes,
+            rule_set_hash=compute_scheme_rule_set_hash(attested_copy),
+            exclusion_pass_reference="EXCLUSION-PASS-GOLDEN-TEST",
+            is_fixture=True,
+        )
+        return attested_copy
+
+    monkeypatch.setattr(canonical_catalog, "get", _wrapped_get)
+
+
+def test_tier_a_unattested_catalog_fails_closed():
+    """Confirm unattested catalog returns NEEDS_REVIEW before applying isolated test fixture attestations."""
+    scheme = _ORIG_CATALOG_GET("candidate-majhi-ladki-bahin")
+    assert scheme is not None
+    p_el = CitizenProfile(
+        age_years=35,
+        gender="female",
+        resident_state="maharashtra",
+        annual_family_income=150000,
+        aadhaar_linked_bank_account=True,
+    )
+    assert evaluate_scheme(scheme, p_el).status == EligibilityStatus.NEEDS_REVIEW
 
 
 # -----------------------------------------------------------------------------

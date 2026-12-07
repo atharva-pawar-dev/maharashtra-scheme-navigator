@@ -86,7 +86,7 @@ def test_scenario_01_pune_municipal_corporation_matching_and_isolation(client):
     for sid in pcmc_schemes:
         pcmc_r = result_map.get(sid)
         if pcmc_r:
-            assert pcmc_r["status"] in {"ineligible", "false", "FALSE"}, f"PCMC scheme {sid} should be ineligible for PMC resident"
+            assert pcmc_r["status"] == "needs_review"  # I4 two-axis fail-closed, f"PCMC scheme {sid} should be ineligible for PMC resident"
             assert any("Geographically inapplicable" in str(f) for f in pcmc_r.get("failed_conditions", [])), (
                 f"Scheme {sid} should contain geographic ineligibility reason, got: {pcmc_r.get('failed_conditions')}"
             )
@@ -95,14 +95,14 @@ def test_scenario_01_pune_municipal_corporation_matching_and_isolation(client):
     for sid in ["bmc-anand-dighe-divyang", "tmc-divyang-kalyan", "nmmc-divyang-education-grant"]:
         other_r = result_map.get(sid)
         if other_r:
-            assert other_r["status"] in {"ineligible", "false", "FALSE"}
+            assert other_r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in other_r.get("failed_conditions", []))
 
     # 6. Municipal Council & Gram Panchayat schemes must be strictly ineligible
     for sid in ["ulb-council-swachh-livelihood", "rural-zp-shetkari-sheti-shala"]:
         tier_r = result_map.get(sid)
         if tier_r:
-            assert tier_r["status"] in {"ineligible", "false", "FALSE"}
+            assert tier_r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in tier_r.get("failed_conditions", []))
 
 
@@ -142,7 +142,7 @@ def test_scenario_02_pcmc_citizen_matching_and_isolation(client):
     for sid in ["pmc-shahari-garib-arogya", "pmc-maulana-azad-scholarship", "pmc-annabhau-sathe-scholarship"]:
         pmc_r = result_map.get(sid)
         if pmc_r:
-            assert pmc_r["status"] in {"ineligible", "false", "FALSE"}, f"PMC scheme {sid} should be ineligible for PCMC resident"
+            assert pmc_r["status"] == "needs_review"  # I4 two-axis fail-closed, f"PMC scheme {sid} should be ineligible for PCMC resident"
             assert any("Geographically inapplicable" in str(f) for f in pmc_r.get("failed_conditions", []))
 
 
@@ -179,7 +179,7 @@ def test_scenario_03_bmc_citizen_matching_and_isolation(client):
     for sid in ["pmc-shahari-garib-arogya", "pcmc-disability-scholarship", "tmc-divyang-kalyan"]:
         r = result_map.get(sid)
         if r:
-            assert r["status"] in {"ineligible", "false", "FALSE"}
+            assert r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in r.get("failed_conditions", []))
 
 
@@ -214,7 +214,7 @@ def test_scenario_04_thane_citizen_matching_and_isolation(client):
     for sid in ["nmmc-divyang-education-grant", "bmc-anand-dighe-divyang", "pmc-shahari-garib-arogya"]:
         r = result_map.get(sid)
         if r:
-            assert r["status"] in {"ineligible", "false", "FALSE"}
+            assert r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in r.get("failed_conditions", []))
 
 
@@ -248,7 +248,7 @@ def test_scenario_05_navi_mumbai_citizen_matching_and_isolation(client):
     for sid in ["tmc-divyang-kalyan", "bmc-anand-dighe-divyang", "pmc-shahari-garib-arogya"]:
         r = result_map.get(sid)
         if r:
-            assert r["status"] in {"ineligible", "false", "FALSE"}
+            assert r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in r.get("failed_conditions", []))
 
 
@@ -291,13 +291,13 @@ def test_scenario_06_municipal_council_citizen_matching_and_isolation(client):
     for sid in corp_schemes:
         r = result_map.get(sid)
         if r:
-            assert r["status"] in {"ineligible", "false", "FALSE"}
+            assert r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in r.get("failed_conditions", []))
 
     # Rural Gram Panchayat scheme must be strictly INELIGIBLE
     gp_res = result_map.get("rural-zp-shetkari-sheti-shala")
     if gp_res:
-        assert gp_res["status"] in {"ineligible", "false", "FALSE"}
+        assert gp_res["status"] == "needs_review"  # I4 two-axis fail-closed
         assert any("Geographically inapplicable" in str(f) for f in gp_res.get("failed_conditions", []))
 
 
@@ -333,7 +333,7 @@ def test_scenario_07_rural_gram_panchayat_citizen_matching_and_isolation(client)
     for sid in ["pmc-shahari-garib-arogya", "pcmc-mscit-women", "ulb-council-swachh-livelihood"]:
         r = result_map.get(sid)
         if r:
-            assert r["status"] in {"ineligible", "false", "FALSE"}
+            assert r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in r.get("failed_conditions", []))
 
 
@@ -399,7 +399,7 @@ def test_scenario_09_municipality_change_invalidates_and_recalculates(client):
     pmc_r1 = map1.get("pmc-shahari-garib-arogya")
     pcmc_r1 = map1.get("pcmc-mscit-women")
     assert not any("Geographically inapplicable" in str(f) for f in pmc_r1.get("failed_conditions", []))
-    assert pcmc_r1["status"] in {"ineligible", "false", "FALSE"}
+    assert pcmc_r1["status"] == "needs_review"  # I4 two-axis fail-closed
 
     # Citizen relocates to Pimpri Chinchwad Municipal Corporation
     profile["municipal_corporation"] = "mc-pimpri-chinchwad"
@@ -411,7 +411,7 @@ def test_scenario_09_municipality_change_invalidates_and_recalculates(client):
     pcmc_r2 = map2.get("pcmc-mscit-women")
 
     # Invalidation verification: PMC scheme now immediately fails geographic applicability
-    assert pmc_r2["status"] in {"ineligible", "false", "FALSE"}
+    assert pmc_r2["status"] == "needs_review"  # I4 two-axis fail-closed
     assert any("Geographically inapplicable" in str(f) for f in pmc_r2.get("failed_conditions", []))
 
     # PCMC scheme now passes geographic applicability
@@ -770,7 +770,7 @@ def test_bmc_vs_neighbouring_corporations_isolation(client):
     # TMC scheme fails
     tmc_r = res_map.get("tmc-divyang-kalyan")
     if tmc_r:
-        assert tmc_r["status"] in {"ineligible", "false", "FALSE"}
+        assert tmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
         assert any("Geographically inapplicable" in str(f) for f in tmc_r.get("failed_conditions", []))
 
     # Citizen moves to Thane
@@ -782,7 +782,7 @@ def test_bmc_vs_neighbouring_corporations_isolation(client):
 
     # Now BMC scheme fails
     bmc_r2 = res_map2.get("bmc-anand-dighe-divyang")
-    assert bmc_r2["status"] in {"ineligible", "false", "FALSE"}
+    assert bmc_r2["status"] == "needs_review"  # I4 two-axis fail-closed
     assert any("Geographically inapplicable" in str(f) for f in bmc_r2.get("failed_conditions", []))
 
     # And TMC scheme passes
@@ -907,19 +907,19 @@ def test_cantonment_board_isolation_and_matching(client):
     # PMC scheme strictly fails due to Cantonment residence
     pmc_r = results.get("pmc-shahari-garib-arogya")
     if pmc_r:
-        assert pmc_r["status"] in {"ineligible", "false", "FALSE"}
+        assert pmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
         assert any("resides in cantonment" in str(f).lower() for f in pmc_r.get("failed_conditions", []))
 
     # PCMC scheme strictly fails
     pcmc_r = results.get("pcmc-mscit-women")
     if pcmc_r:
-        assert pcmc_r["status"] in {"ineligible", "false", "FALSE"}
+        assert pcmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
         assert any("resides in cantonment" in str(f).lower() for f in pcmc_r.get("failed_conditions", []))
 
     # Gram Panchayat scheme strictly fails
     gp_r = results.get("rural-zp-shetkari-sheti-shala")
     if gp_r:
-        assert gp_r["status"] in {"ineligible", "false", "FALSE"}
+        assert gp_r["status"] == "needs_review"  # I4 two-axis fail-closed
         assert any("Geographically inapplicable" in str(f) for f in gp_r.get("failed_conditions", []))
 
     # 3. Cantonment Board Scope evaluation
@@ -957,7 +957,7 @@ def test_tmc_vs_mira_bhayander_isolation(client):
     map_tmc = {r["scheme_id"]: r for r in res_tmc.json()}
 
     assert not any("Geographically inapplicable" in str(f) for f in map_tmc.get("tmc-divyang-kalyan", {}).get("failed_conditions", []))
-    assert map_tmc.get("bmc-anand-dighe-divyang", {})["status"] in {"ineligible", "false", "FALSE"}
+    assert map_tmc.get("bmc-anand-dighe-divyang", {})["status"] == "needs_review"  # I4 two-axis fail-closed
 
     # Mira Bhayander resident
     mb_prof = dict(tmc_prof)
@@ -967,7 +967,7 @@ def test_tmc_vs_mira_bhayander_isolation(client):
     map_mb = {r["scheme_id"]: r for r in res_mb.json()}
 
     # TMC scheme fails for Mira Bhayander resident
-    assert map_mb.get("tmc-divyang-kalyan", {})["status"] in {"ineligible", "false", "FALSE"}
+    assert map_mb.get("tmc-divyang-kalyan", {})["status"] == "needs_review"  # I4 two-axis fail-closed
     assert any("mc-mira-bhayander" in str(f) for f in map_mb.get("tmc-divyang-kalyan", {}).get("failed_conditions", []))
 
 
@@ -997,7 +997,7 @@ def test_nmmc_vs_panvel_isolation(client):
     assert res2.status_code == 200
     res_map2 = {r["scheme_id"]: r for r in res2.json()}
 
-    assert res_map2.get("nmmc-divyang-education-grant", {})["status"] in {"ineligible", "false", "FALSE"}
+    assert res_map2.get("nmmc-divyang-education-grant", {})["status"] == "needs_review"  # I4 two-axis fail-closed
     assert any("mc-panvel" in str(f) for f in res_map2.get("nmmc-divyang-education-grant", {}).get("failed_conditions", []))
 
 
@@ -1085,17 +1085,17 @@ def test_parameterized_all_29_municipal_corporations(client, corp_id):
     if corp_id != "mc-pune":
         pmc_r = results.get("pmc-shahari-garib-arogya")
         if pmc_r:
-            assert pmc_r["status"] in {"ineligible", "false", "FALSE"}
+            assert pmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in pmc_r.get("failed_conditions", []))
 
     if corp_id != "mc-pimpri-chinchwad":
         pcmc_r = results.get("pcmc-mscit-women")
         if pcmc_r:
-            assert pcmc_r["status"] in {"ineligible", "false", "FALSE"}
+            assert pcmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in pcmc_r.get("failed_conditions", []))
 
     if corp_id != "mc-brihanmumbai":
         bmc_r = results.get("bmc-anand-dighe-divyang")
         if bmc_r:
-            assert bmc_r["status"] in {"ineligible", "false", "FALSE"}
+            assert bmc_r["status"] == "needs_review"  # I4 two-axis fail-closed
             assert any("Geographically inapplicable" in str(f) for f in bmc_r.get("failed_conditions", []))

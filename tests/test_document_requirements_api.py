@@ -310,5 +310,5 @@ def test_quarantined_fixtures_isolated_from_production_attestations():
     attestations = prod_store.list_attestations()
     demo_attestations = [a for a in attestations if a.scheme_id.startswith("demo-")]
     assert len(demo_attestations) == 0, f"Found demo fixture attestations in production DB: {demo_attestations}"
-    # Verify exactly 16 genuine scheme attestations
-    assert len(attestations) == 16, f"Expected 16 genuine attestations, found {len(attestations)}"
+    # Under fail-closed runtime policy (MSN-LAST-SHOT-001), zero synthetic/seeded attestations exist by default
+    assert len(attestations) == 0, f"Expected 0 auto-seeded attestations, found {len(attestations)}"
