@@ -1,0 +1,103 @@
+schema_version: 1
+overall_decisions:
+  engineering_closure: ENGINEERING_CLOSURE_PARTIAL
+  public_launch: PUBLIC_LAUNCH_BLOCKED
+gates:
+  - gate: ENGINEERING_CLOSURE
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state prior to closure execution and gate_check computation.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: LOCAL_CONTAINER_VERIFIED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; local docker CLI absent on Windows host.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: STAGING_DEPLOYED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; no owner-authorized staging URL or credentials provisioned.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: INDEPENDENT_SECURITY_ASSESSMENT_COMPLETE
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; automated scans are not an empanelled VAPT report.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: LEGAL_AND_PRIVACY_REVIEWED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; operator identity and counsel review pending.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: SCHEME_SOURCE_VERIFICATION_ACCEPTED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; scheme-source verification audit pending.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: MARATHI_HINDI_HUMAN_REVIEWED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; qualified native human sign-off pending.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: OPERATIONAL_READINESS_ACCEPTED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Initial default-closed state; on-call, retention, RPO/RTO owner inputs pending.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null
+
+  - gate: PUBLIC_LAUNCH_ACCEPTED
+    state: NOT_RUN
+    tested_commit_sha: null
+    tested_tree_sha: null
+    evidence: []
+    reason: Computed gate; remains blocked until all mandatory gates pass and operator authorizes launch.
+    blocker:
+      blocker_owner_role: null
+      needed_action: null
+      acceptance_test: null

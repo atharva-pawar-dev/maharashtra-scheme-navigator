@@ -1,0 +1,29 @@
+operator:
+  legal_name: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  registered_address: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  authorization: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  counsel_reviewed: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+contacts:
+  privacy: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  grievance: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  dpo_if_applicable: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  incident_escalation: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  on_call_roster_ref: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+staging:
+  url: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  authorization_ref: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+vapt:
+  vendor: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  empanelment_ref: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  window: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+reviewers:
+  legal: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  scheme_governance: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  language_mr: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  language_hi: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+retention:
+  chosen_periods_ref: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+recovery_objectives:
+  rpo: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+  rto: {value: null, provided_by: null, provided_at: null, evidence_ref: null}
+# Credentials: secret manager only. Never add credential values or secret references that expose them here.

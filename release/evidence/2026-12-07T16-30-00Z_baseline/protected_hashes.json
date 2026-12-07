@@ -1,0 +1,30 @@
+{
+  "captured_at_utc": "2026-12-07T16:01:29.176438+00:00",
+  "files": {
+    "data/catalogue/schemes.json": {
+      "bytes": 405886,
+      "raw_sha256": "97771647ce88414e3c4d3edf7036ed9a04c3b3bb2fdb111bc8696244faef2d46",
+      "lf_sha256": "b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b"
+    },
+    "data/source_registry/canonical_schemes.json": {
+      "bytes": 825265,
+      "raw_sha256": "361059eddbe8bc477451ad1a3663ac672f7ac3eab99bb9ab63998047d395f751",
+      "lf_sha256": "f4eb6a28dff270d53772fa073fe3d0920148cb225b2bfa313dfdaeeffb0d3f53"
+    },
+    "data/source_registry/scheme_document_requirements.json": {
+      "bytes": 514129,
+      "raw_sha256": "7420efc0aa642f25bcf2f857da393e65d643875fe3fa5b80da9e286cf28a90cf",
+      "lf_sha256": "fe92ca54e8dbc50fe2970d50d774ca3353ce2bab8ed44f0bdbc60c8f3b8a38c8"
+    },
+    "data/source_registry/sources.json": {
+      "bytes": 76080,
+      "raw_sha256": "daa975f7791437b7a5d53d7a66a2e20ec058a2602fbae22d244305cbc5f136fd",
+      "lf_sha256": "14e683fa93ea74b38335bc73a464fc8d02de072de884b620453606b39a5df938"
+    },
+    "release/evidence/baseline/test_inventory.json": {
+      "bytes": 68324,
+      "raw_sha256": "96372eceb7fabd5c6dae1ea0ee6d1c05278e7ad890dabe0e25c85c353b6d4913",
+      "lf_sha256": "58947ed4078a958f4a755e8bff38c9d3db7069eb45a175238def755724f5a2c1"
+    }
+  }
+}

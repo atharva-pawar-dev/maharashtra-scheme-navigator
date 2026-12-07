@@ -1,0 +1,356 @@
+{
+  "captured_at_utc": "2026-12-07T16:17:23.661928+00:00",
+  "hard_fail_total": 36,
+  "hard_fail_by_surface": {
+    "data_json_csv": 21,
+    "docs": 4,
+    "other": 1,
+    "source": 7,
+    "tests_fixtures": 3
+  },
+  "hard_fail_hits": [
+    {
+      "file": "data/legal/privacy_notice_en.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "FAKE_PRIVACY_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/legal/privacy_notice_en.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/legal/privacy_notice_hi.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "FAKE_PRIVACY_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/legal/privacy_notice_hi.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/legal/privacy_notice_mr.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "FAKE_PRIVACY_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/legal/privacy_notice_mr.json",
+      "line": 9,
+      "surface": "data_json_csv",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "\"contact_email\": \"privacy.msn@maharashtra.gov.in\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8329,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8425,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8512,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8601,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8688,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8777,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8875,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 8969,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9063,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9161,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9250,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9343,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9437,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9528,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "data/source_registry/canonical_schemes.json",
+      "line": 9617,
+      "surface": "data_json_csv",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "file": "docs/production/observability_and_incident_response.md",
+      "line": 76,
+      "surface": "docs",
+      "token": "FAKE_STAGING_HOST",
+      "snippet": "4. Affected Systems / IPs / Domains: msn.staging.maharashtra.gov.in"
+    },
+    {
+      "file": "docs/production/observability_and_incident_response.md",
+      "line": 81,
+      "surface": "docs",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "Email: ciso@maharashtra.gov.in / Phone: +91-22-XXXXXXXX"
+    },
+    {
+      "file": "docs/production/vapt_pack/credentials_and_test_accounts.md",
+      "line": 20,
+      "surface": "docs",
+      "token": "VAPT_BOOTSTRAP_KEY",
+      "snippet": "`ADMIN_BOOTSTRAP_KEY=vapt-staging-bootstrap-key-32chars-min-entropy`"
+    },
+    {
+      "file": "docs/production/vapt_pack/scope.md",
+      "line": 10,
+      "surface": "docs",
+      "token": "FAKE_STAGING_HOST",
+      "snippet": "| `https://msn.staging.maharashtra.gov.in` (Staging Target) | Public Web Application | Staging VPC | External Internet |"
+    },
+    {
+      "file": "scratch/test_canonical_catalog_service.py",
+      "line": 48,
+      "surface": "other",
+      "token": "GENERIC_MH_SCHEMES_URL",
+      "snippet": "source_url=\"https://maharashtra.gov.in/schemes\","
+    },
+    {
+      "file": "src/scheme_navigator/services/catalog.py",
+      "line": 184,
+      "surface": "source",
+      "token": "PRINCIPAL_SECRETARY",
+      "snippet": "verified_by=\"Principal Secretary, Government of Maharashtra\","
+    },
+    {
+      "file": "src/scheme_navigator/services/catalog.py",
+      "line": 197,
+      "surface": "source",
+      "token": "GENERIC_MH_SCHEMES_URL",
+      "snippet": "source_url=item.get(\"application\", {}).get(\"url\") or \"https://maharashtra.gov.in/schemes\","
+    },
+    {
+      "file": "src/scheme_navigator/services/catalog.py",
+      "line": 204,
+      "surface": "source",
+      "token": "GR_APPROVED",
+      "snippet": "gr_ref = item.get(\"legal_basis\", [{}])[0].get(\"gr_number\") if item.get(\"legal_basis\") else \"GR-2024-APPROVED\""
+    },
+    {
+      "file": "src/scheme_navigator/services/catalog.py",
+      "line": 217,
+      "surface": "source",
+      "token": "PRINCIPAL_SECRETARY",
+      "snippet": "approved_by=\"Principal Secretary, Government of Maharashtra\" if is_tier_a else None,"
+    },
+    {
+      "file": "src/scheme_navigator/services/catalog.py",
+      "line": 337,
+      "surface": "source",
+      "token": "GENERIC_MH_SCHEMES_URL",
+      "snippet": "source_url=\"https://maharashtra.gov.in/schemes\","
+    },
+    {
+      "file": "src/scheme_navigator/services/rule_engine.py",
+      "line": 146,
+      "surface": "source",
+      "token": "ATTEST_DYN_PREFIX",
+      "snippet": "attestation_id=f\"attest_dyn_{scheme.scheme_id}\","
+    },
+    {
+      "file": "src/scheme_navigator/source_registry/models.py",
+      "line": 260,
+      "surface": "source",
+      "token": "EMPTY_SHA256",
+      "snippet": "\"evidence_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+    },
+    {
+      "file": "tests/invariants/test_trimurti_invariants.py",
+      "line": 242,
+      "surface": "tests_fixtures",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "\"citizen_contact\": \"auditor@maharashtra.gov.in\","
+    },
+    {
+      "file": "tests/test_content_governance.py",
+      "line": 121,
+      "surface": "tests_fixtures",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "validate_safe_url(\"https://admin:password@maharashtra.gov.in/schemes\")"
+    },
+    {
+      "file": "tests/test_playwright_scheme_issue_reporting.py",
+      "line": 79,
+      "surface": "tests_fixtures",
+      "token": "GOV_IN_EMAIL",
+      "snippet": "page.fill(\"#report-contact\", \"citizen.test@maharashtra.gov.in\")"
+    }
+  ],
+  "review_counts_by_surface": {
+    "data_json_csv": {
+      "LITERAL_AADHAAR_CARD": 116,
+      "WINDOW_DEFAULTS": 404
+    },
+    "docs": {
+      "WINDOW_DEFAULTS": 133,
+      "LEGAL_APPROVED": 1,
+      "WALL_CLOCK_CALL": 1,
+      "DEFAULT_FACTORY": 3
+    },
+    "release_artifacts": {
+      "NA_TBD_PENDING": 1
+    },
+    "reports": {
+      "LITERAL_AADHAAR_CARD": 2,
+      "SOURCE_TIER_BADGE": 1
+    },
+    "other": {
+      "WALL_CLOCK_CALL": 6,
+      "WINDOW_DEFAULTS": 40,
+      "LITERAL_AADHAAR_CARD": 41,
+      "NA_TBD_PENDING": 1
+    },
+    "scripts": {
+      "NA_TBD_PENDING": 4,
+      "WALL_CLOCK_CALL": 58,
+      "WINDOW_DEFAULTS": 3,
+      "LITERAL_AADHAAR_CARD": 11,
+      "SOURCE_TIER_BADGE": 4
+    },
+    "source": {
+      "WALL_CLOCK_CALL": 57,
+      "DEFAULT_FACTORY": 119,
+      "SOURCE_TIER_BADGE": 1,
+      "LITERAL_AADHAAR_CARD": 9,
+      "LEGAL_APPROVED": 10,
+      "WINDOW_DEFAULTS": 6
+    },
+    "tests_fixtures": {
+      "WALL_CLOCK_CALL": 60,
+      "LEGAL_APPROVED": 14,
+      "LITERAL_AADHAAR_CARD": 23
+    }
+  },
+  "git_history_report_only": {
+    "GR-2024-APPROVED": {
+      "commit_count": 2,
+      "sample_commits": [
+        "9e8f31d35ff721f89522ab96b03f1c24d4d58f41",
+        "951c638c6d8ac230f7cd0305f661a96e7b69bcfe"
+      ]
+    },
+    "vapt-staging-bootstrap-key": {
+      "commit_count": 2,
+      "sample_commits": [
+        "0a37f031c0b036608b7604da0c40490474d3ebe8",
+        "4ccc8d22a8e6e429d005bde34a588df248975219"
+      ]
+    },
+    "privacy.msn@maharashtra.gov.in": {
+      "commit_count": 2,
+      "sample_commits": [
+        "afe4451cbb0856384bcb1baf3717c38dc961aa4d",
+        "bb9c71baef0c49cae05239f8950321209e1e4b2c"
+      ]
+    },
+    "msn.staging.maharashtra.gov.in": {
+      "commit_count": 4,
+      "sample_commits": [
+        "785094eccbd474a8fb1c96683d6536d7fad2290c",
+        "b20aa80a40a2dd0d818835474af9073f54a3ef51",
+        "0a37f031c0b036608b7604da0c40490474d3ebe8",
+        "4ccc8d22a8e6e429d005bde34a588df248975219"
+      ]
+    },
+    "attest_dyn_": {
+      "commit_count": 2,
+      "sample_commits": [
+        "06580fe437f7c8eb86b017388e5a15e6f2bab7b2",
+        "b2e07b785cbfb3c0c05fa4b8fd31bef8b29d5903"
+      ]
+    },
+    "Principal Secretary, Government of Maharashtra": {
+      "commit_count": 2,
+      "sample_commits": [
+        "9e8f31d35ff721f89522ab96b03f1c24d4d58f41",
+        "951c638c6d8ac230f7cd0305f661a96e7b69bcfe"
+      ]
+    }
+  }
+}
