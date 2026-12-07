@@ -1,8 +1,14 @@
 """Build release/EVIDENCE_MANIFEST.json using Python stdlib only (§3.10).
 
-Lists command evidence files with path, SHA-256 computed from actual bytes,
+Lists command evidence files with path, SHA-256 computed from exact raw bytes on disk,
 byte size, producing command, tested commit SHA, and UTC timestamp.
 Excludes itself, GATES.yaml, and generated closure reports to avoid self-reference.
+
+Byte & line-ending contract:
+- Every manifest SHA-256 is computed over exact raw file bytes (``Path.read_bytes()``).
+- Evidence files created in new runs (``2026-12-08*``) must use LF line endings (``.gitattributes``
+  enforces ``text eol=lf``) and are cross-checked against Git blob bytes when tracked so Windows
+  (``core.autocrlf=true``) and Linux CI checkouts produce identical SHA-256 digests.
 """
 
 from __future__ import annotations
@@ -74,10 +80,33 @@ def build_evidence_manifest(
             elif cmd_txt.is_file():
                 producing_cmd = cmd_txt.read_text(encoding="utf-8", errors="replace").strip()
 
+            raw_sha = compute_sha256_bytes(fp)
+            # Fail fast if a new evidence artifact (2026-12-08+) has CRLF or diverges from its git blob
+            if "2026-12-07T18-5" in rel or "2026-12-08" in rel:
+                raw_bytes = fp.read_bytes()
+                if b"\r\n" in raw_bytes:
+                    raise ValueError(
+                        f"Evidence artifact contains CRLF bytes ({rel}); normalize to LF before building manifest."
+                    )
+                blob_chk = subprocess.run(
+                    ["git", "-C", str(repo_root), "ls-files", "--error-unmatch", rel],
+                    capture_output=True,
+                    text=True,
+                )
+                if blob_chk.returncode == 0:
+                    blob_bytes = subprocess.check_output(
+                        ["git", "-C", str(repo_root), "cat-file", "blob", f":{rel}"],
+                    )
+                    blob_sha = hashlib.sha256(blob_bytes).hexdigest()
+                    if blob_sha != raw_sha:
+                        raise ValueError(
+                            f"Git index blob SHA-256 differs from disk bytes for {rel}: {blob_sha} != {raw_sha}"
+                        )
+
             entries.append(
                 {
                     "path": rel,
-                    "sha256": compute_sha256_bytes(fp),
+                    "sha256": raw_sha,
                     "size_bytes": fp.stat().st_size,
                     "producing_command": producing_cmd,
                     "tested_commit_sha": item_commit,
@@ -87,13 +116,15 @@ def build_evidence_manifest(
 
     manifest = {
         "schema_version": 1,
+        "byte_hash_policy": "exact_raw_bytes_lf_verified",
         "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tested_commit_sha": tested_commit_sha,
         "entry_count": len(entries),
         "entries": entries,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    with open(output_path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(manifest, indent=2) + "\n")
     return manifest
 
 

@@ -101,3 +101,81 @@ def test_gate_check_allows_metadata_commit_after_tested_sha_but_rejects_code_com
     res_code = validate_and_compute_gates(repo_root=tmp_path, check_git_clean=True)
     assert res_code["passed"] is False
     assert any("invalidated by post-test non-metadata changes" in e for e in res_code["errors"])
+
+
+def test_audit_scripts_non_mutating_output_dir(tmp_path: Path):
+    """Prove i18n_gate, s1_1_1_gate, ast_test_inventory, and security_audit_scanner never mutate tracked repo paths when redirected."""
+    import os
+    import sys
+
+    from scripts.release.check_protected_baselines import lf_sha256
+
+    repo_root = Path(__file__).resolve().parent.parent
+    tracked_audit_paths = [
+        repo_root / "reports" / "i18n" / "localization_coverage.json",
+        repo_root / "reports" / "i18n" / "browser_acceptance.md",
+        repo_root / "reports" / "i18n" / "final_report.md",
+        repo_root / "reports" / "dv" / "gates" / "s1_1_1.json",
+        repo_root / "reports" / "dv" / "pilot_requirement_semantic_audit.csv",
+        repo_root / "reports" / "dv" / "pilot_source_provenance_audit.csv",
+        repo_root / "release" / "evidence" / "ws15" / "E-WS15-001_ast_inventory_check.json",
+        repo_root / "release" / "evidence" / "ws6" / "E-WS6-002_security_scan.json",
+    ]
+    before_hashes = {p: lf_sha256(p) for p in tracked_audit_paths if p.is_file()}
+
+    audit_dir = tmp_path / "ci_audit"
+    env = dict(os.environ, MSN_AUDIT_OUTPUT_DIR=str(audit_dir))
+
+    for cmd in (
+        [sys.executable, "scripts/i18n_gate.py", "--output-dir", str(audit_dir / "i18n")],
+        [sys.executable, "scripts/dv_gates/s1_1_1_gate.py", "--audit-only", "--output-dir", str(audit_dir / "dv")],
+        [sys.executable, "scripts/ast_test_inventory.py", "--output", str(audit_dir / "ast_inventory_check.json")],
+        [sys.executable, "scripts/security_audit_scanner.py", "--output", str(audit_dir / "security_scan.json")],
+        [sys.executable, "scripts/release/check_protected_baselines.py"],
+    ):
+        proc = subprocess.run(cmd, cwd=str(repo_root), env=env, capture_output=True, text=True)
+        assert proc.returncode == 0, f"Command failed: {cmd}\n{proc.stdout}\n{proc.stderr}"
+
+    # Verify all redirected outputs exist and were generated
+    assert (audit_dir / "i18n" / "localization_coverage.json").is_file()
+    assert (audit_dir / "i18n" / "browser_acceptance.md").is_file()
+    assert (audit_dir / "i18n" / "final_report.md").is_file()
+    assert (audit_dir / "dv" / "gates" / "s1_1_1.json").is_file()
+    assert (audit_dir / "dv" / "pilot_requirement_semantic_audit.csv").is_file()
+    assert (audit_dir / "dv" / "pilot_source_provenance_audit.csv").is_file()
+    assert (audit_dir / "ast_inventory_check.json").is_file()
+    assert (audit_dir / "security_scan.json").is_file()
+
+    # Verify tracked repository paths remain byte-identical
+    for p, prev_hash in before_hashes.items():
+        assert lf_sha256(p) == prev_hash, f"Tracked audit file was mutated: {p}"
+
+
+def test_evidence_manifest_rejects_crlf_and_matches_git_blob(tmp_path: Path):
+    """Manifest generator enforces LF bytes on 2026-12-08+ evidence and matches Git blob SHA-256."""
+    import pytest
+
+    from scripts.release.build_evidence_manifest import build_evidence_manifest
+
+    subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "test@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "Test User"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "core.autocrlf", "true"], check=True)
+    (tmp_path / ".gitattributes").write_text("release/evidence/2026-12-08*/** text eol=lf\n", encoding="utf-8")
+
+    ev_dir = tmp_path / "release" / "evidence" / "2026-12-08T00-20-00Z_final"
+    ev_dir.mkdir(parents=True)
+    ev_file = ev_dir / "sample.json"
+    ev_file.write_bytes(b'{\n  "ok": true\n}\n')
+    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "init"], check=True, capture_output=True)
+    sha = subprocess.check_output(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], text=True).strip()
+
+    manifest = build_evidence_manifest(repo_root=tmp_path, tested_commit_sha=sha, output_path=tmp_path / "release" / "EVIDENCE_MANIFEST.json")
+    assert manifest["entry_count"] == 1
+    assert manifest["entries"][0]["sha256"] == hashlib.sha256(ev_file.read_bytes()).hexdigest()
+
+    # Now write CRLF into a 2026-12-08 artifact -> build_evidence_manifest must fail fast
+    ev_file.write_bytes(b'{\r\n  "ok": true\r\n}\r\n')
+    with pytest.raises(ValueError, match="CRLF"):
+        build_evidence_manifest(repo_root=tmp_path, tested_commit_sha=sha, output_path=tmp_path / "release" / "EVIDENCE_MANIFEST.json")

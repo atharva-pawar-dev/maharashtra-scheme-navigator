@@ -1,0 +1,9 @@
+# Enforce deterministic LF line endings for release evidence captured from 2026-12-07T18-50 onward
+# so working-tree raw byte SHA-256 digests match Git blob and Linux CI checkout bytes cleanly.
+release/evidence/2026-12-07T18-5*/** text eol=lf
+release/evidence/2026-12-08*/** text eol=lf
+release/EVIDENCE_MANIFEST.json text eol=lf
+release/GATES.yaml text eol=lf
+release/PUBLIC_RELEASE_CLOSURE_REPORT.md text eol=lf
+release/LAST_SHOT_STATE.md text eol=lf
+release/DECISIONS.md text eol=lf

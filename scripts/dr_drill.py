@@ -111,7 +111,7 @@ class DRDrillHarness:
 
         # Write manifest
         manifest_file = output_dir / "MANIFEST.sha256"
-        with open(manifest_file, "w", encoding="utf-8") as f:
+        with open(manifest_file, "w", encoding="utf-8", newline="\n") as f:
             for fname, sha in sorted(manifest.items()):
                 f.write(f"{sha}  {fname}\n")
 
@@ -120,8 +120,9 @@ class DRDrillHarness:
             "manifest_entries": len(manifest),
             "databases": db_stats,
         }
-        with open(output_dir / "METADATA.json", "w", encoding="utf-8") as f:
+        with open(output_dir / "METADATA.json", "w", encoding="utf-8", newline="\n") as f:
             json.dump(metadata, f, indent=2)
+            f.write("\n")
 
         return metadata
 
@@ -257,8 +258,9 @@ def main() -> int:
 
     if args.output_report:
         args.output_report.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.output_report, "w", encoding="utf-8") as f:
+        with open(args.output_report, "w", encoding="utf-8", newline="\n") as f:
             json.dump(report, f, indent=2)
+            f.write("\n")
 
     return 0 if report["status"] == "PASS" else 1
 

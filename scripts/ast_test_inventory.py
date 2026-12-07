@@ -7,8 +7,10 @@ Enforces Protocol B6 and Gate G23 (non-weakening invariant).
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,7 +52,16 @@ def count_inventory(test_dir: Path) -> dict:
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="AST Test Inventory Verification (Gate G23)")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional output JSON path (defaults to MSN_AUDIT_OUTPUT_DIR/ast_inventory_check.json or release/evidence/ws15/E-WS15-001_ast_inventory_check.json).",
+    )
+    args = parser.parse_args(argv)
+
     baseline_path = REPO_ROOT / "release" / "evidence" / "baseline" / "test_inventory.json"
     if not baseline_path.exists():
         print(f"FAIL: Baseline inventory not found at {baseline_path}", file=sys.stderr)
@@ -91,7 +102,13 @@ def main() -> int:
     print("=" * 60)
 
     # Write evidence record
-    evidence_path = REPO_ROOT / "release" / "evidence" / "ws15" / "E-WS15-001_ast_inventory_check.json"
+    env_dir = os.environ.get("MSN_AUDIT_OUTPUT_DIR", "").strip()
+    if args.output is not None:
+        evidence_path = args.output
+    elif env_dir:
+        evidence_path = Path(env_dir) / "ast_inventory_check.json"
+    else:
+        evidence_path = REPO_ROOT / "release" / "evidence" / "ws15" / "E-WS15-001_ast_inventory_check.json"
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     report = {
         "timestamp": "2026-11-17T18:25:00Z",
@@ -113,8 +130,9 @@ def main() -> int:
             "asserts": delta_asserts,
         },
     }
-    with open(evidence_path, "w", encoding="utf-8") as f:
+    with open(evidence_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(report, f, indent=2)
+        f.write("\n")
 
     return 0
 

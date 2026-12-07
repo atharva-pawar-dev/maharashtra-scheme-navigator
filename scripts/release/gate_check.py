@@ -235,7 +235,8 @@ def regenerate_closure_report(repo_root: Path, computed: dict[str, Any], gates_d
         lines.append(
             f"| `{g.get('gate')}` | `{g.get('state')}` | `{g.get('tested_commit_sha')}` | {ev_or_reason} |"
         )
-    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with open(report_path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
 
 
 def main() -> int:

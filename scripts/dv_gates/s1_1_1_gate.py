@@ -24,6 +24,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -280,7 +281,16 @@ def _is_generic_homepage(url: str | None) -> bool:
     return (parsed.path or "/") in ("", "/")
 
 
-def run_semantic_and_provenance_audit() -> dict:
+def _resolve_dv_output_dir(cli_output_dir: Path | None) -> Path:
+    if cli_output_dir is not None:
+        return cli_output_dir
+    env_dir = os.environ.get("MSN_AUDIT_OUTPUT_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir) / "dv"
+    return REPO_ROOT / "reports" / "dv"
+
+
+def run_semantic_and_provenance_audit(output_dir: Path | None = None) -> dict:
     """Audit all 10 pilot schemes, verify hashes/quotes, and export S1.1.1 audit CSVs."""
     start = time.time()
     errors: list[str] = []
@@ -456,14 +466,18 @@ def run_semantic_and_provenance_audit() -> dict:
                 }
             )
 
-    SEMANTIC_AUDIT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with SEMANTIC_AUDIT_CSV.open("w", encoding="utf-8-sig", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(semantic_rows[0].keys()))
+    out_base = Path(output_dir) if output_dir else (REPO_ROOT / "reports" / "dv")
+    semantic_csv_path = out_base / "pilot_requirement_semantic_audit.csv"
+    provenance_csv_path = out_base / "pilot_source_provenance_audit.csv"
+
+    semantic_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with semantic_csv_path.open("w", encoding="utf-8-sig", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(semantic_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(semantic_rows)
 
-    with PROVENANCE_AUDIT_CSV.open("w", encoding="utf-8-sig", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(provenance_rows[0].keys()))
+    with provenance_csv_path.open("w", encoding="utf-8-sig", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(provenance_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(provenance_rows)
 
@@ -471,6 +485,9 @@ def run_semantic_and_provenance_audit() -> dict:
     native_reviewed = [s for s in CATALOGUE.values() if s.tag == "native_reviewed"]
     if any(not getattr(s, "review_evidence_ref", None) for s in native_reviewed):
         errors.append("Copy string marked native_reviewed without review_evidence_ref")
+
+    def _display_path(p: Path) -> str:
+        return str(p.relative_to(REPO_ROOT)).replace("\\", "/") if p.is_relative_to(REPO_ROOT) else str(p)
 
     return {
         "step": "catalogue_and_provenance_semantic_audit",
@@ -486,8 +503,8 @@ def run_semantic_and_provenance_audit() -> dict:
             "conservative_unconfirmed_or_conflicting_slots": unconfirmed_count,
             "native_reviewed_copy_strings": len(native_reviewed),
             "native_review_pending_copy_strings": len(CATALOGUE) - len(native_reviewed),
-            "semantic_audit_csv": str(SEMANTIC_AUDIT_CSV.relative_to(REPO_ROOT)),
-            "provenance_audit_csv": str(PROVENANCE_AUDIT_CSV.relative_to(REPO_ROOT)),
+            "semantic_audit_csv": _display_path(semantic_csv_path),
+            "provenance_audit_csv": _display_path(provenance_csv_path),
         },
         "errors": errors,
     }
@@ -500,7 +517,15 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Run only in-process semantic/provenance audit and fast checks without invoking S0/S1/S1.1 subprocesses",
     )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Optional directory to write generated audit reports (defaults to MSN_AUDIT_OUTPUT_DIR/dv or reports/dv).",
+    )
     args = parser.parse_args(argv)
+    out_base = _resolve_dv_output_dir(args.output_dir)
+    report_file = out_base / "gates" / "s1_1_1.json"
 
     print("=" * 72)
     print("MSN-DV-S1.1.1 QUALITY & REGRESSION CLOSURE EXIT GATE")
@@ -530,7 +555,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"    Exit code: {res['exit_code']} (passed: {res['passed']}, {res['duration_seconds']}s)")
 
     print("Running 10-pilot semantic, provenance & copy review audit...")
-    res_audit = run_semantic_and_provenance_audit()
+    res_audit = run_semantic_and_provenance_audit(output_dir=out_base)
     steps.append(res_audit)
     print(f"    Passed: {res_audit['passed']}")
 
@@ -546,11 +571,12 @@ def main(argv: list[str] | None = None) -> int:
         "all_passed": all_passed,
         "steps": steps,
     }
-    REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_FILE.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    report_file.parent.mkdir(parents=True, exist_ok=True)
+    with report_file.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
     print("-" * 72)
-    print(f"S1.1.1 Gate Report written to: {REPORT_FILE}")
+    print(f"S1.1.1 Gate Report written to: {report_file}")
     print(f"CLASSIFICATION: {classification}")
     print("=" * 72)
     return 0 if all_passed else 1

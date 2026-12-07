@@ -192,8 +192,9 @@ def main() -> int:
 
     if args.output_json:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.output_json, "w", encoding="utf-8") as f:
+        with open(args.output_json, "w", encoding="utf-8", newline="\n") as f:
             json.dump(mgr.log_entries, f, indent=2)
+            f.write("\n")
 
     return 0 if success else 1
 

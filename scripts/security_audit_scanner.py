@@ -1,8 +1,10 @@
 """AST and regex based automated static security analyzer for Scheme Navigator."""
 from __future__ import annotations
 
+import argparse
 import ast
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -100,14 +102,24 @@ def scan_file(file_path: Path) -> list[dict[str, Any]]:
     return findings
 
 
-def main():
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="Static security audit scanner")
+    parser.add_argument("--output", type=Path, default=None, help="Optional output JSON path.")
+    args = parser.parse_args(argv)
+
     src_dir = REPO_ROOT / "src"
     all_findings = []
     py_files = list(src_dir.rglob("*.py"))
     for pyf in py_files:
         all_findings.extend(scan_file(pyf))
 
-    out_file = REPO_ROOT / "release" / "evidence" / "ws6" / "E-WS6-002_security_scan.json"
+    env_dir = os.environ.get("MSN_AUDIT_OUTPUT_DIR", "").strip()
+    if args.output is not None:
+        out_file = args.output
+    elif env_dir:
+        out_file = Path(env_dir) / "security_scan.json"
+    else:
+        out_file = REPO_ROOT / "release" / "evidence" / "ws6" / "E-WS6-002_security_scan.json"
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
     result = {
@@ -119,7 +131,9 @@ def main():
         "findings": all_findings,
         "verdict": "PASS" if len(all_findings) == 0 else "FAIL",
     }
-    out_file.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    with open(out_file, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(result, f, indent=2)
+        f.write("\n")
     print(f"Scanned {len(py_files)} files in src/. Findings: {len(all_findings)}. Result written to {out_file}")
 
 

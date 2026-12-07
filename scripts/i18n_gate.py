@@ -8,7 +8,7 @@ Enforces:
 """
 from __future__ import annotations
 
-import csv
+import argparse
 import json
 import os
 import re
@@ -132,9 +132,10 @@ def run_tests() -> dict[str, any]:
     }
 
 
-def generate_reports(symmetry_info: dict, markup_info: dict, test_results: dict):
-    """Generate all required deliverables in reports/i18n/."""
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+def generate_reports(symmetry_info: dict, markup_info: dict, test_results: dict, output_dir: Path | None = None):
+    """Generate all required deliverables in output_dir (default: reports/i18n/)."""
+    target_dir = Path(output_dir) if output_dir else REPORTS_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. localization_coverage.json
     coverage = {
@@ -168,11 +169,12 @@ def generate_reports(symmetry_info: dict, markup_info: dict, test_results: dict)
         },
     }
 
-    with open(REPORTS_DIR / "localization_coverage.json", "w", encoding="utf-8") as f:
+    with open(target_dir / "localization_coverage.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(coverage, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
     # 2. browser_acceptance.md
-    with open(REPORTS_DIR / "browser_acceptance.md", "w", encoding="utf-8") as f:
+    with open(target_dir / "browser_acceptance.md", "w", encoding="utf-8", newline="\n") as f:
         f.write(f"""# MSN-I18N-001: Browser Acceptance Report
 **Mission:** Zero Mixed-Language Experience  
 **Date:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  
@@ -205,7 +207,7 @@ This document confirms that the browser-level multilingual defects identified in
 """)
 
     # 3. final_report.md
-    with open(REPORTS_DIR / "final_report.md", "w", encoding="utf-8") as f:
+    with open(target_dir / "final_report.md", "w", encoding="utf-8", newline="\n") as f:
         f.write(f"""# MSN-I18N-001: Final Localization Integrity Report
 **Target System:** Maharashtra Scheme Navigator  
 **Classification:** {'LOCALIZATION_ACCEPTED' if (symmetry_info['is_symmetric'] and markup_info['passed'] and test_results['passed']) else 'BLOCKED'}  
@@ -229,7 +231,26 @@ The Maharashtra Scheme Navigator citizen trust architecture requires a zero mixe
     print(f"Gate completed: {'LOCALIZATION_ACCEPTED' if coverage['verdict'] == 'LOCALIZATION_ACCEPTED' else 'GATE_FAILED'}")
 
 
-def main():
+def _resolve_output_dir(cli_output_dir: Path | None) -> Path:
+    if cli_output_dir is not None:
+        return cli_output_dir
+    env_dir = os.environ.get("MSN_AUDIT_OUTPUT_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir) / "i18n"
+    return REPORTS_DIR
+
+
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="MSN-I18N-001 Localization Gate")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Optional directory to write audit reports (defaults to MSN_AUDIT_OUTPUT_DIR/i18n or reports/i18n).",
+    )
+    args = parser.parse_args(argv)
+    out_dir = _resolve_output_dir(args.output_dir)
+
     print("=== Running MSN-I18N-001 Localization Gate ===")
     sym = check_key_symmetry()
     print(f"Key symmetry: {sym['total_unique_keys']} keys, symmetric={sym['is_symmetric']}")
@@ -245,7 +266,7 @@ def main():
     test_res = run_tests()
     print(f"Tests: {test_res['passed_tests']} passed, {test_res['failed_tests']} failed (exit code {test_res['returncode']})")
 
-    generate_reports(sym, markup, test_res)
+    generate_reports(sym, markup, test_res, output_dir=out_dir)
     if sym["is_symmetric"] and markup["passed"] and test_res["passed"]:
         sys.exit(0)
     else:
