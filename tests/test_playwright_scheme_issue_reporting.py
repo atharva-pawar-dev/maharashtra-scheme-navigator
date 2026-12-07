@@ -76,7 +76,7 @@ def test_public_scheme_issue_reporting_in_browser(running_server: str):
         # Fill in report details
         page.select_option("#report-issue-type", "incorrect_criteria")
         page.fill("#report-description", "E2E Playwright audit test: Sourced criterion income threshold is verified against GR 2024.")
-        page.fill("#report-contact", "citizen.test@maharashtra.gov.in")
+        page.fill("#report-contact", "citizen.test@example.invalid")
 
         # Submit
         page.click("#btn-submit-report")

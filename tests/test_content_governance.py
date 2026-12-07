@@ -118,7 +118,7 @@ def test_ssrf_rejects_loopback_private_and_metadata_ips():
 def test_ssrf_rejects_userinfo():
     """Verify credentials in URL (user:pass@host) are rejected."""
     with pytest.raises(ValueError, match="userinfo"):
-        validate_safe_url("https://admin:password@maharashtra.gov.in/schemes")
+        validate_safe_url("https://admin:password@portal.example.invalid/schemes")
 
 
 def test_ssrf_enforces_domain_allowlist():

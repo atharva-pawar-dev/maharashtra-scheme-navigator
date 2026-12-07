@@ -6,20 +6,20 @@ Scheme Navigator guides citizens through application preparation and routes them
 ### Non-Negotiable Operational Boundaries:
 1. **No Password or OTP Collection**: Scheme Navigator never requests, stores, or processes citizen login credentials, passwords, or SMS OTPs for government portals (such as MahaDBT, Aaple Sarkar, DigiLocker, or Sarathi).
 2. **No Unauthorized Form Automation**: The platform does not use undocumented backend endpoints or headless automation to inject unauthorized form submissions into government portals.
-3. **No False Confirmation Claims**: A submission is never marked as government-approved unless an authorized, cryptographically verified government integration exists.
+3. **No False Confirmation Claims**: A submission is never marked as statutorily sanctioned by an official portal unless an authorized, cryptographically verified government integration exists.
 
 ---
 
 ## 2. Channel Registry Inventory (`data/source_registry/application_channels.json`)
-The registry provides validated application channel records for **100% of all 75 canonical schemes**:
+The registry provides structured draft application channel records across **75 canonical scheme records** (live reachability status is tracked separately in `release/SCHEME_SOURCE_VERIFICATION_LEDGER.csv`):
 
 ### 2.1 Classification of Official Application Channels
 | Channel Type | Count | Description & Examples |
 |---|---|---|
-| `DIRECT_OFFICIAL_PORTAL` | 42 | Dedicated, secure online portals maintained by GoM or Central Ministries (e.g., `ladkibahin.maharashtra.gov.in`, `mahadbt2.maharashtra.gov.in`, `pmsvanidhi.mohua.gov.in`, `pmkisan.gov.in`, `pmsuryaghar.gov.in`). |
+| `DIRECT_OFFICIAL_PORTAL` | 42 | Dedicated online portals referenced from GoM or Central Ministries (e.g., `ladkibahin.maharashtra.gov.in`, `mahadbt2.maharashtra.gov.in`, `pmsvanidhi.mohua.gov.in`, `pmkisan.gov.in`, `pmsuryaghar.gov.in`). |
 | `OFFLINE_OFFICE_APPLICATION` | 27 | Schemes administered physically through designated civic offices: Municipal Ward Offices (Prabhag Karyalayas), Setu Suvidha Kendras, Citizen Facilitation Centers (CFC), Anganwadi Desks, Tahsildar Sanjay Gandhi Branches, or District Social Welfare Offices. |
 | `PUBLIC_SERVICE_PORTAL` | 6 | Standard prerequisite certification portals (e.g., Aaple Sarkar `aaplesarkar.mahaonline.gov.in` for Domicile, Income, and Caste certificates). |
-| **Total** | **75** | **100% Verified against Active Government Portals & GR Procedures** |
+| **Total** | **75** | **Structured Registry Entries (Requires Live Source Ledger Check Before Publication)** |
 
 ---
 
@@ -53,8 +53,8 @@ Because Scheme Navigator operates as an independent platform without direct back
 | `READY_TO_APPLY` | Scheme Navigator | Ready to Apply / अर्ज करण्यास सज्ज / आवेदन के लिए तैयार |
 | `OFFICIAL_PORTAL_OPENED` | Scheme Navigator (Browser Event) | Official Portal Opened / अधिकृत पोर्टल उघडले / आधिकारिक पोर्टल खोला गया |
 | `CITIZEN_REPORTED_SUBMITTED` | Citizen Self-Report | Submitted (Citizen Reported) / सादर केले (नागरिकाने नोंदवलेले) / जमा किया (नागरिक द्वारा दर्ज) |
-| `OFFICIALLY_SUBMITTED` | Reserved for Official API Integration | Officially Submitted / अधिकृतरीत्या सादर / आधिकारिक तौर पर जमा |
-| `OFFICIALLY_APPROVED` | Reserved for Official API Integration | Officially Approved / अधिकृतरीत्या मंजूर / आधिकारिक तौर पर स्वीकृत |
+| `OFFICIALLY_SUBMITTED` | Reserved for Future Official API Integration | Pending Statutory Portal Integration / अधिकृत पोर्टल एकत्रीकरण प्रलंबित / आधिकारिक पोर्टल एकीकरण लंबित |
+| `OFFICIALLY_APPROVED` | Reserved for Future Official API Integration | Pending Statutory Outcome Sync / अधिकृत निर्णय समक्रमण प्रलंबित / आधिकारिक निर्णय समन्वय लंबित |
 | `OFFICIALLY_REJECTED` | Reserved for Official API Integration | Officially Rejected / अधिकृतरीत्या नामंजूर / आधिकारिक तौर पर अस्वीकृत |
 
 The UI clearly indicates to citizens that updating their status in Scheme Navigator records their personal preparation journey and does not alter their statutory standing in the government portal.

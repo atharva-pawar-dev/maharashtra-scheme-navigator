@@ -1,15 +1,20 @@
 {
-  "version": "1.0.0",
-  "effective_date": "2026-11-17",
+  "version": "1.0.0-draft",
+  "status": "DRAFT_NOT_IN_FORCE",
+  "in_force": false,
+  "effective_date": null,
+  "counsel_reviewed": false,
   "language": "mr",
-  "title": "गोपनीयता सूचना — महाराष्ट्र स्कीम नेव्हिगेटर",
+  "title": "गोपनीयता सूचना (मसुदा — लागू नाही) — महाराष्ट्र स्कीम नेव्हिगेटर",
+  "notice_banner": "मसुदा — लागू नाही. सक्रिय प्रकाशनापूर्वी ऑपरेटर तपशील, गोपनीयता संपर्क आणि कायदेशीर पडताळणी आवश्यक आहे (English text authoritative until reviewed).",
   "data_fiduciary": {
-    "entity_name": "माहिती तंत्रज्ञान विभाग, महाराष्ट्र शासन",
-    "portal": "https://maharashtra.gov.in",
-    "contact_email": "privacy.msn@maharashtra.gov.in"
+    "entity_name": null,
+    "registered_address": null,
+    "portal": null,
+    "contact_email": null
   },
   "legal_framework": [
-    "डिजिटल वैयक्तिक डेटा संरक्षण कायदा (DPDP Act), २०२३",
+    "डिजिटल वैयक्तिक डेटा संरक्षण कायदा (DPDP Act), २०२३ (कायदेशीर पडताळणी प्रलंबित)",
     "माहिती तंत्रज्ञान कायदा, २००० (कलम ४३-अ)",
     "सर्ट-इन (CERT-In) सायबर सुरक्षा निर्देश, २०२२"
   ],
@@ -20,7 +25,8 @@
   ],
   "retention_policy": {
     "standard_retention_hours": 24,
-    "automatic_deletion": "ताशी चालणाऱ्या स्वयंचलित प्रक्रियेद्वारे २४ तासांनंतर तात्पुरता डेटा नष्ट केला जातो."
+    "automatic_deletion": "ताशी चालणाऱ्या स्वयंचलित प्रक्रियेद्वारे २४ तासांनंतर तात्पुरता डेटा नष्ट केला जातो.",
+    "audit_logs": "ऑपरेटर कॉन्फिगरेशन प्रलंबित (OWNER_INPUTS.yaml)."
   },
   "needs_human_translation_review": true
 }

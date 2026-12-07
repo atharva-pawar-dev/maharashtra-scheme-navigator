@@ -720,6 +720,9 @@
 
   <!-- Main Content Wrapper -->
   <main id="main-content" class="main-content">
+    <div id="translation-advisory-banner" role="note" style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; padding:8px 14px; border-radius:8px; margin-bottom:12px; font-size:0.84rem;">
+      <span id="translation-advisory-text">⚠️ टीप: मराठी व हिंदी भाषांतर स्वतंत्र कायदेशीर/भाषिक पडताळणीप्रत प्रलंबित आहे (unreviewed translation; English authoritative).</span>
+    </div>
     <div class="paithani-divider" aria-hidden="true"></div>
 
     <!-- ==================== VIEW 1: HOME ==================== -->
@@ -1410,7 +1413,7 @@
       search_placeholder: "Search by scheme name or keywords…",
       dept_all: "All departments",
       status_all: "All statuses",
-      status_needs_review: "Needs independent review (Demo)",
+      status_needs_review: "Needs independent review",
       status_eligible: "Eligible (Preliminary)",
       status_needs_info: "More information required",
       status_ineligible: "Ineligible",
@@ -1604,7 +1607,7 @@
       search_placeholder: "योजनेचे नाव किंवा शब्दाने शोधा…",
       dept_all: "सर्व विभाग",
       status_all: "सर्व स्थिती",
-      status_needs_review: "स्वतंत्र पुनरावलोकन आवश्यक (डेमो)",
+      status_needs_review: "स्वतंत्र पुनरावलोकन आवश्यक",
       status_eligible: "पात्र (प्राथमिक)",
       status_needs_info: "अधिक माहिती आवश्यक",
       status_ineligible: "अपात्र",
@@ -1798,7 +1801,7 @@
       search_placeholder: "योजना का नाम या कीवर्ड से खोजें…",
       dept_all: "सभी विभाग",
       status_all: "सभी स्थितियां",
-      status_needs_review: "स्वतंत्र समीक्षा आवश्यक (डेमो)",
+      status_needs_review: "स्वतंत्र समीक्षा आवश्यक",
       status_eligible: "पात्र (प्राथमिक)",
       status_needs_info: "अतिरिक्त जानकारी आवश्यक",
       status_ineligible: "अपात्र",
@@ -2685,6 +2688,19 @@
     });
     document.documentElement.lang = lang;
     applyLanguage();
+    const trBanner = document.getElementById('translation-advisory-banner');
+    const trText = document.getElementById('translation-advisory-text');
+    if (trBanner && trText) {
+      if (lang === 'en') {
+        trBanner.style.display = 'none';
+      } else if (lang === 'hi') {
+        trBanner.style.display = 'flex';
+        trText.textContent = '⚠️ ध्यान दें: अनियमित/स्वचालित अनुवाद की स्वतंत्र समीक्षा लंबित है (unreviewed translation; English authoritative)।';
+      } else {
+        trBanner.style.display = 'flex';
+        trText.textContent = '⚠️ टीप: मराठी भाषांतराची स्वतंत्र भाषिक व कायदेशीर पडताळणी प्रलंबित आहे (unreviewed translation; English authoritative).';
+      }
+    }
     if (state.rawSchemes && state.rawSchemes.length > 0) {
       state.schemes = state.rawSchemes.map(normalizeSchemeForUI);
       renderCategoryFilters();
@@ -2904,7 +2920,15 @@
   function getFreshnessInfo(s) {
     const isMr = state.language === 'mr';
     const isHi = state.language === 'hi';
-    const dateStr = s.last_verified_date || s.last_verified || s.verified_date || '2026-10-15';
+    const dateStr = s.last_verified_date || s.last_verified || s.verified_date || null;
+    if (!dateStr) {
+      return {
+        dateStr: null,
+        isOutdated: true,
+        label: isMr ? 'पडताळणी प्रलंबित' : (isHi ? 'सत्यापन लंबित' : 'Not yet verified'),
+        warning: isMr ? 'अधिकृत पडताळणी प्रलंबित आहे' : (isHi ? 'आधिकारिक सत्यापन लंबित है' : 'Independent verification pending')
+      };
+    }
     const d = new Date(dateStr);
     const now = new Date();
     const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24));
@@ -2958,7 +2982,7 @@
     const isDemo = schemeId.startsWith('demo-') || s.public_status_category === 'DEMO_FIXTURE' || s.publication_status === 'DEMO_ONLY' || s.publication_status === 'ACTIVE_DEMO_FIXTURE';
     const isDecisionReady = Boolean(s.is_decision_ready || s.public_status_category === 'DECISION_READY');
     const isLimitedInfo = !isDemo && !isDecisionReady;
-    const isVerified = isDecisionReady || s.publication_status === 'VERIFIED_FOR_INFORMATION' || s.publication_status === 'VERIFIED_FOR_ELIGIBILITY' || s.publication_status === 'PUBLISHED';
+    const isVerified = isDecisionReady;
 
     return {
       ...s,
@@ -2967,13 +2991,13 @@
       department: dept,
       summary: summary,
       benefits: benefits,
-      last_verified_date: s.last_verified_date || '2026-10-15',
+      last_verified_date: s.last_verified_date || null,
       isDemo: isDemo,
       isDecisionReady: isDecisionReady,
       isLimitedInfo: isLimitedInfo,
       public_status_category: s.public_status_category || (isDecisionReady ? 'DECISION_READY' : (isDemo ? 'DEMO_FIXTURE' : 'LIMITED_INFORMATION')),
       isVerified: isVerified,
-      publication_authorized: isVerified || s.publication_authorized || false
+      publication_authorized: isVerified || Boolean(s.publication_authorized)
     };
   }
 
@@ -3304,10 +3328,10 @@
     if (scheme.isDecisionReady) {
       const bannerTitle = isMr ? '🟢 निर्णय-सज्ज योजना (Decision Ready)' : (isHi ? '🟢 निर्णय-सज्ज योजना (Decision Ready)' : '🟢 Decision Ready Scheme');
       const bannerText = isMr
-        ? 'या योजनेचे सर्व पात्रता निकष, अपवर्जने (exclusions) आणि आवश्यक कागदपत्रे शासन निर्णयानुसार संपूर्णपणे पडताळलेली आहेत.'
+        ? 'या योजनेचे पात्रता निकष व अपवर्जने मानवी कायदेशीर पडताळणीसह प्रमाणित केलेली आहेत.'
         : (isHi
-          ? 'इस योजना के सभी पात्रता मानदंड, बहिष्करण और आवश्यक दस्तावेज़ शासन निर्णय के अनुसार पूर्णतः सत्यापित हैं।'
-          : 'All eligibility criteria, formal exclusions, and required documents have been fully verified against official Government Resolutions.');
+          ? 'इस योजना के पात्रता मानदंड और बहिष्करण मानवीय विधिक समीक्षा के साथ प्रमाणित किए गए हैं।'
+          : 'Eligibility criteria, formal exclusions, and required documents carry a recorded legal completeness attestation.');
       advisoryBanner = `
         <div style="background:#ECFDF5; border:1px solid #A7F3D0; padding:12px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:0.86rem; color:#065F46;">
           <strong>${bannerTitle}:</strong> ${bannerText}
@@ -3333,7 +3357,12 @@
     const lblPortal = isMr ? 'अधिकृत पोर्टलवर जा ↗' : (isHi ? 'आधिकारिक पोर्टल पर जाएं ↗' : 'Go to Official Portal ↗');
     const lblCheck = isMr ? 'माझी पात्रता तपासा' : (isHi ? 'मेरी पात्रता जांचें' : 'Check My Eligibility');
     const lblClose = isMr ? 'बंद करा' : (isHi ? 'बंद करें' : 'Close');
-    const portalUrl = scheme.application_portal_url || scheme.official_application_url || 'https://aaplesarkar.mahaonline.gov.in';
+    const portalUrl = scheme.application_portal_url || scheme.official_application_url || null;
+    const leavingMsnNote = isMr
+      ? 'तुम्ही महाराष्ट्र योजना मार्गदर्शक सोडत आहात — बाह्य अधिकृत संकेतस्थळ नवीन टॅबमध्ये उघडेल'
+      : (isHi
+        ? 'आप महाराष्ट्र स्कीम नेविगेटर छोड़ रहे हैं — बाहरी आधिकारिक वेबसाइट नए टैब में खुलेगी'
+        : 'You are leaving Maharashtra Scheme Navigator — opens external site in new tab');
 
     let sourcesHtml = '';
     const srcList = scheme.government_source_references || scheme.source_references || scheme.sources || [];
@@ -3341,7 +3370,7 @@
       sourcesHtml = srcList.map(src => `
         <div class="source-box">
           <strong>${escapeHtml(src.source_name || src.source_title || src.portal_domain || 'शासन संदर्भ')}</strong>
-          ${(src.source_url || src.portal_url) ? `<br><a href="${escapeHtml(src.source_url || src.portal_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--paithani-teal); font-weight:600; text-decoration:underline;">${isMr ? 'अधिकृत संकेतस्थळ ↗' : (isHi ? 'आधिकारिक वेबसाइट ↗' : 'Official Portal ↗')}</a>` : ''}
+          ${(src.source_url || src.portal_url) ? `<br><a href="${escapeHtml(src.source_url || src.portal_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--paithani-teal); font-weight:600; text-decoration:underline;">${isMr ? 'अधिकृत संकेतस्थळ ↗' : (isHi ? 'आधिकारिक वेबसाइट ↗' : 'Official Portal ↗')}</a> <small class="leaving-msn-notice" style="color:var(--slate-muted);">(${escapeHtml(leavingMsnNote)})</small>` : ''}
           ${src.evidence_excerpt ? `<div class="source-quote">${escapeHtml(src.evidence_excerpt)}</div>` : ''}
         </div>
       `).join('');
@@ -3350,11 +3379,17 @@
     }
 
     let docsHtml = '';
-    const reqDocs = scheme.required_documents || [];
-    if (reqDocs.length > 0) {
+    const reqDocs = scheme.required_documents;
+    const docReqState = scheme.document_requirements_state || (reqDocs === null || reqDocs === undefined ? 'not_verified' : (reqDocs.length > 0 ? 'machine_extracted' : 'not_verified'));
+    if (reqDocs === null || reqDocs === undefined || (Array.isArray(reqDocs) && reqDocs.length === 0 && docReqState !== 'verified')) {
+      docsHtml = `<li style="color:var(--slate-muted);">${isMr ? 'आवश्यक कागदपत्रांची यादी अद्याप पडताळलेली नाही (पडताळणी प्रलंबित)' : (isHi ? 'आवश्यक दस्तावेज़ सूची अभी सत्यापित नहीं है (सत्यापन लंबित)' : 'Document requirements not yet verified (pending official confirmation)')}</li>`;
+    } else if (Array.isArray(reqDocs) && reqDocs.length > 0) {
       docsHtml = reqDocs.map(d => `<li>✓ ${escapeHtml(d)}</li>`).join('');
+      if (docReqState !== 'verified') {
+        docsHtml += `<li style="color:var(--slate-muted); font-size:0.8rem;"><em>${isMr ? 'टीप: ही यादी प्राथमिक स्त्रोतातून संकलित आहे; अर्ज करण्यापूर्वी अधिकृत पोर्टलवर खात्री करा.' : (isHi ? 'नोट: यह सूची प्राथमिक स्रोत से संकलित है; आवेदन से पहले आधिकारिक पोर्टल पर पुष्टि करें।' : 'Note: Extracted document list — confirm exact requirements on the official portal before applying.')}</em></li>`;
+      }
     } else {
-      docsHtml = `<li>${isMr ? 'विशिष्ट कागदपत्रांची आवश्यकता नाही' : (isHi ? 'विशिष्ट दस्तावेज़ की आवश्यकता नहीं' : 'No specific documents specified')}</li>`;
+      docsHtml = `<li>${isMr ? 'विशिष्ट कागदपत्रांची आवश्यकता नाही (पडताळलेले)' : (isHi ? 'विशिष्ट दस्तावेज़ की आवश्यकता नहीं (सत्यापित)' : 'No specific documents required (verified)')}</li>`;
     }
 
     const freshness = getFreshnessInfo(scheme);
@@ -3411,7 +3446,7 @@
         <button class="btn btn-primary btn-sm" id="btn-modal-check-docs" onclick="closeModal(); openDocumentAuditor('${escapeHtml(scheme.scheme_id)}')">📄 ${isMr ? 'कागदपत्रे तपासा' : (isHi ? 'दस्तावेज़ जांचें' : 'Check My Documents')}</button>
         <button class="btn btn-primary btn-sm" id="btn-modal-your-papers" onclick="closeModal(); openYourPapers('${escapeHtml(scheme.scheme_id)}')">📋 ${isMr ? 'तुमची कागदपत्रे' : (isHi ? 'अपने कागज़ात' : 'Your Papers')}</button>
         <button class="btn btn-secondary btn-sm" id="btn-modal-share-factsheet" onclick="openSchemeFactsheet('${escapeHtml(scheme.scheme_id)}')">📋 ${isMr ? 'माहिती पत्रक / शेअर' : (isHi ? 'विवरण पत्र / साझा करें' : 'Scheme Factsheet / Share')}</button>
-        <a href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${lblPortal}</a>
+        ${portalUrl ? `<a href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(leavingMsnNote)}" class="btn btn-secondary btn-sm">${lblPortal}</a><span class="leaving-msn-notice" style="font-size:0.78rem; color:var(--slate-muted); align-self:center;">(${escapeHtml(leavingMsnNote)})</span>` : ''}
         <button class="btn btn-secondary btn-sm" onclick="closeModal(); startFocusedAssessment('${escapeHtml(scheme.scheme_id)}')">${lblCheck}</button>
         <button class="btn btn-secondary btn-sm" id="btn-modal-report-issue" onclick="openReportModal('${escapeHtml(scheme.scheme_id)}')">🚨 ${isMr ? 'त्रुटी नोंदवा' : (isHi ? 'त्रुटि दर्ज करें' : 'Report Issue')}</button>
         <button class="btn btn-secondary btn-sm" onclick="closeModal()">${lblClose}</button>

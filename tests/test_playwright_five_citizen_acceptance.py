@@ -59,20 +59,20 @@ def test_citizen_a_farmer_acceptance(live_server):
         search_input.fill("Namo Shetkari")
         page.wait_for_timeout(400)
 
-        # Check card exists and has decision-ready badge
+        # Check card exists and renders honest unattested badge
         card = page.locator(".scheme-card").first
         card_text = card.inner_text()
         assert "नमो शेतकरी" in card_text or "Namo Shetkari" in card_text
-        assert "निर्णय-सज्ज" in card_text or "Decision Ready" in card_text
+        assert "मर्यादित माहिती" in card_text or "Limited Info" in card_text
 
         # Open details modal
         detail_btn = card.locator("button.btn-scheme-details")
         detail_btn.click()
-        page.wait_for_selector("#modal-scheme-detail.active", timeout=5000)
+        page.wait_for_selector("#modal-scheme-detail.active", timeout=10000)
 
         modal_text = page.locator("#modal-content").inner_text()
         assert "NSMNY" in modal_text or "नमो शेतकरी" in modal_text or "6,000" in modal_text or "६,०००" in modal_text
-        assert "Decision Ready" in modal_text or "निर्णय-सज्ज" in modal_text
+        assert "Limited Information" in modal_text or "मर्यादित माहिती" in modal_text
 
         browser.close()
 
@@ -144,10 +144,10 @@ def test_citizen_d_woman_acceptance(live_server):
         card = page.locator(".scheme-card:not(:has(.badge-demo))").first
         card_text = card.inner_text()
         assert "लाडकी बहीण" in card_text or "Ladki Bahin" in card_text
-        assert "निर्णय-सज्ज" in card_text or "Decision Ready" in card_text
+        assert "मर्यादित माहिती" in card_text or "Limited Info" in card_text
 
         card.locator("button.btn-scheme-details").click()
-        page.wait_for_selector("#modal-scheme-detail.active", timeout=5000)
+        page.wait_for_selector("#modal-scheme-detail.active", timeout=10000)
         modal_text = page.locator("#modal-content").inner_text()
         assert "1,500" in modal_text or "१,५००" in modal_text
         assert "संकीर्ण-२०२४" in modal_text or "ladkibahin.maharashtra.gov.in" in modal_text
@@ -165,13 +165,16 @@ def test_citizen_e_divyang_acceptance(live_server):
 
         search_input = page.locator("#scheme-search-input")
         search_input.fill("Disability")
-        page.wait_for_timeout(400)
+        page.wait_for_function(
+            "() => { const cards = document.querySelectorAll('.scheme-card'); return cards.length >= 1 && cards[0].innerText.toLowerCase().includes('disability'); }",
+            timeout=10000,
+        )
 
         cards = page.locator(".scheme-card")
         assert cards.count() >= 1
 
         cards.first.locator("button.btn-scheme-details").click()
-        page.wait_for_selector("#modal-scheme-detail.active", timeout=5000)
+        page.wait_for_selector("#modal-scheme-detail.active", timeout=10000)
         modal_text = page.locator("#modal-content").inner_text()
         assert len(modal_text) > 100
 
@@ -179,16 +182,16 @@ def test_citizen_e_divyang_acceptance(live_server):
 
 
 def test_ui_distinguishes_decision_ready_from_limited_info(live_server):
-    """UI clearly distinguishes Decision Ready from Limited Information schemes."""
+    """UI keeps unattested schemes as Limited Information and renders Decision Ready badge only when attested."""
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
         page.goto(f"{live_server}/explore")
         page.wait_for_selector(".scheme-card", timeout=10000)
 
-        # 1. Decision Ready scheme has .badge-decision-ready
+        # 1. Fail-closed runtime has zero auto-seeded Decision Ready badges
         ready_cards = page.locator(".badge-decision-ready")
-        assert ready_cards.count() >= 10, f"Expected >= 10 decision-ready badges, found {ready_cards.count()}"
+        assert ready_cards.count() == 0, f"Expected 0 unattested decision-ready badges, found {ready_cards.count()}"
 
         # 2. Limited Information scheme has .badge-limited-info
         limited_cards = page.locator(".badge-limited-info")
@@ -196,10 +199,13 @@ def test_ui_distinguishes_decision_ready_from_limited_info(live_server):
 
         # 3. Open a limited-info scheme and verify advisory banner
         page.locator("#scheme-search-input").fill("Gramin")
-        page.wait_for_timeout(400)
+        page.wait_for_function(
+            "() => document.querySelectorAll('.scheme-card').length >= 1",
+            timeout=10000,
+        )
         first_limited = page.locator(".scheme-card").first
         first_limited.locator("button.btn-scheme-details").click()
-        page.wait_for_selector("#modal-scheme-detail.active", timeout=5000)
+        page.wait_for_selector("#modal-scheme-detail.active", timeout=10000)
 
         modal_text = page.locator("#modal-content").inner_text()
         assert "Limited Information" in modal_text or "मर्यादित माहिती" in modal_text

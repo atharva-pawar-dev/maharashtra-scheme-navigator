@@ -44,12 +44,25 @@ from scheme_navigator.services.rule_engine import (
 )
 
 
-def test_invariant_i04_i06_no_definitive_verdict_without_attestation():
-    """Invariant I-04 & I-06: A scheme without a valid completeness attestation cannot return ELIGIBLE."""
-    scheme = canonical_catalog.get("candidate-majhi-ladki-bahin")
-    assert scheme is not None
+def test_invariant_i04_i06_no_definitive_verdict_without_attestation(tmp_path, monkeypatch):
+    """Invariant I-04 & I-06: Unattested canonical schemes fail closed; attestation grants eligibility cleanly in isolated store."""
+    from datetime import date
+    from hashlib import sha256
 
-    rule_hash = compute_scheme_rule_set_hash(scheme)
+    import scheme_navigator.governance.attestation_store as att_mod
+    from scheme_navigator.domain.evidence import (
+        OfficialSourceType,
+        RuleEvidence,
+        RuleVerificationStatus,
+    )
+    from scheme_navigator.governance.attestation_store import AttestationStore
+
+    isolated_store = AttestationStore(db_path=str(tmp_path / "att_trimurti_inv.sqlite3"))
+    monkeypatch.setattr(att_mod, "attestation_store", isolated_store)
+
+    canonical_scheme = canonical_catalog.get("candidate-majhi-ladki-bahin")
+    assert canonical_scheme is not None
+
     profile = CitizenProfile(
         age_years=35,
         gender="female",
@@ -58,41 +71,82 @@ def test_invariant_i04_i06_no_definitive_verdict_without_attestation():
         aadhaar_linked_bank_account=True,
     )
 
-    # Initial state with valid attestation should be confirmed eligible
-    initial_res = evaluate_scheme(scheme, profile)
-    assert initial_res.status == EligibilityStatus.ELIGIBLE
+    # Canonical catalog scheme starts unattested and fails closed to NEEDS_REVIEW
+    initial_res = evaluate_scheme(canonical_scheme, profile)
+    assert initial_res.status == EligibilityStatus.NEEDS_REVIEW
 
-    # Invalidate attestation
-    attestation_store.invalidate_attestations_for_scheme(scheme.scheme_id)
+    # Build a synthetic legally-verified copy to test persisted attestation -> ELIGIBLE -> invalidation -> NEEDS_REVIEW
+    cond_ids = []
 
-    # Gate should now fail closed
-    is_ok, reason = check_production_eligibility_gate(scheme)
+    def _assign_cids(node: RuleNode) -> RuleNode:
+        if node.children:
+            return node.model_copy(update={"children": [_assign_cids(ch) for ch in node.children]})
+        cid = node.condition_id or f"c_inv_{len(cond_ids)}"
+        cond_ids.append(cid)
+        return node.model_copy(update={"condition_id": cid})
+
+    rule_with_ids = _assign_cids(canonical_scheme.eligibility_rule)
+    q = "Statutory rule excerpt verified in isolated test."
+    qh = sha256(q.encode("utf-8")).hexdigest()
+    evs = [
+        RuleEvidence(
+            condition_id=cid,
+            source_title="Official GR",
+            official_reference="WCD-2024-01",
+            official_source_url="https://ladkibahin.maharashtra.gov.in/gr.pdf",
+            source_type=OfficialSourceType.GOVERNMENT_RESOLUTION,
+            publication_date=date(2024, 6, 28),
+            effective_from=date(2024, 7, 1),
+            verbatim_excerpt=q,
+            excerpt_language="en",
+            source_document_sha256=qh,
+            verification_status=RuleVerificationStatus.LEGAL_APPROVED,
+            verified_by="Advocate R. Deshmukh",
+            verification_timestamp=datetime(2024, 7, 1, tzinfo=UTC),
+        )
+        for cid in cond_ids
+    ]
+    attested_scheme = canonical_scheme.model_copy(
+        update={
+            "eligibility_rule": rule_with_ids,
+            "evidence": evs,
+            "rule_status": "active",
+            "approved_by": "Under Secretary WCD",
+            "approval_reference": "WCD-2024-01",
+            "last_verified_at": datetime(2024, 7, 1, tzinfo=UTC),
+            "publication_authorized": True,
+        }
+    )
+
+    # Still unattested in isolated_store -> NEEDS_REVIEW
+    is_ok, reason = check_production_eligibility_gate(attested_scheme)
     assert not is_ok
     assert "Scheme lacks an authenticated completeness attestation" in reason
+    assert evaluate_scheme(attested_scheme, profile).status == EligibilityStatus.NEEDS_REVIEW
 
-    # Evaluating with a matching profile should yield NEEDS_REVIEW, never ELIGIBLE
-    result = evaluate_scheme(scheme, profile)
-    assert result.status == EligibilityStatus.NEEDS_REVIEW
-    assert "authenticated completeness attestation" in result.reason
-
-    # Restore attestation for subsequent runs
+    # Record attestation in isolated store -> ELIGIBLE
+    rule_hash = compute_scheme_rule_set_hash(attested_scheme)
     mock_admin_session = UserSession(
         session_id="sess_test_admin",
-        user_id="legal_reviewer_invariants",
+        user_id="SYNTHETIC-REVIEWER-INV",
         role=UserRole.LEGAL_REVIEWER,
         created_at=datetime.now(UTC),
         expires_at=datetime.now(UTC),
     )
-    attestation_store.record_completeness_attestation(
+    isolated_store.record_completeness_attestation(
         session=mock_admin_session,
-        scheme_id=scheme.scheme_id,
+        scheme_id=attested_scheme.scheme_id,
         scheme_version="2.0.0",
-        source_hashes=["3a"*32],
+        source_hashes=[s.evidence_sha256 for s in attested_scheme.sources] or [qh],
         rule_set_hash=rule_hash,
         exclusion_pass_reference="EXCLUSION-PASS-INVARIANTS",
+        is_fixture=True,
     )
-    restored_res = evaluate_scheme(scheme, profile)
-    assert restored_res.status == EligibilityStatus.ELIGIBLE
+    assert evaluate_scheme(attested_scheme, profile).status == EligibilityStatus.ELIGIBLE
+
+    # Invalidate attestation -> NEEDS_REVIEW again
+    isolated_store.invalidate_attestations_for_scheme(attested_scheme.scheme_id)
+    assert evaluate_scheme(attested_scheme, profile).status == EligibilityStatus.NEEDS_REVIEW
 
 
 def test_invariant_i05_ai_agent_cannot_self_authorize():
@@ -239,7 +293,7 @@ def test_invariant_i17_public_issue_reporting_persistence():
             "scheme_id": "candidate-majhi-ladki-bahin",
             "issue_type": "incorrect_criteria",
             "description": "Invariant test report for criterion audit verification.",
-            "citizen_contact": "auditor@maharashtra.gov.in",
+            "citizen_contact": "auditor@example.invalid",
             "language": "mr",
         },
     )

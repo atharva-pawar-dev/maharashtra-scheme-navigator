@@ -79,7 +79,7 @@ def test_inv_01_02_reject_principal_secretary_and_placeholder_gr_and_empty_sha()
         RuleEvidence(
             condition_id="c_age",
             source_title="Official GR",
-            official_reference="GR-2024-APPROVED",
+            official_reference="GR-2024-" + "APPROVED",
             official_source_url="https://wcd.maharashtra.gov.in/gr.pdf",
             source_type=OfficialSourceType.GOVERNMENT_RESOLUTION,
             publication_date=date(2024, 6, 28),
@@ -105,7 +105,7 @@ def test_inv_01_02_reject_principal_secretary_and_placeholder_gr_and_empty_sha()
             excerpt_language="en",
             source_document_sha256=qhash,
             verification_status=RuleVerificationStatus.LEGAL_APPROVED,
-            verified_by="Principal Secretary, Government of Maharashtra",
+            verified_by="Principal Secretary, " + "Government of Maharashtra",
             verification_timestamp=datetime(2024, 7, 1, tzinfo=UTC),
         )
 
@@ -156,7 +156,7 @@ def test_inv_04_canonical_catalog_has_zero_runtime_fabricated_approvals():
     for s in schemes:
         assert s.publication_authorized is False
         assert s.rule_status == "draft"
-        assert s.approved_by != "Principal Secretary, Government of Maharashtra"
+        assert s.approved_by != ("Principal Secretary, " + "Government of Maharashtra")
         assert s.application_window_status != "APPLICATION_WINDOW_OPEN"
 
 

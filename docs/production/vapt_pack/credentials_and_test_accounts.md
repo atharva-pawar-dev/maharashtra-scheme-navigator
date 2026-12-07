@@ -16,6 +16,6 @@
 ---
 
 ### Staging Bootstrap Key Configuration
-- In the dedicated staging environment, assessors will be provided an isolated bootstrap key:
-  `ADMIN_BOOTSTRAP_KEY=vapt-staging-bootstrap-key-32chars-min-entropy`
+- In the dedicated staging environment, assessors will receive a dedicated runtime bootstrap credential through the secret manager at deployment time:
+  `ADMIN_BOOTSTRAP_KEY=<provisioned-via-secret-manager-before-vapt-window>`
 - This key permits assessors to test privileged provisioning and verify that role escalation from `CITIZEN` or `ANALYST` is blocked.

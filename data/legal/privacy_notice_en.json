@@ -1,15 +1,20 @@
 {
-  "version": "1.0.0",
-  "effective_date": "2026-11-17",
+  "version": "1.0.0-draft",
+  "status": "DRAFT_NOT_IN_FORCE",
+  "in_force": false,
+  "effective_date": null,
+  "counsel_reviewed": false,
   "language": "en",
-  "title": "Privacy Notice — Maharashtra Scheme Navigator",
+  "title": "Privacy Notice (Draft — Not in Force) — Maharashtra Scheme Navigator",
+  "notice_banner": "Draft — not in force. Publication requires operator legal identity, privacy contact, and legal counsel sign-off in release/OWNER_INPUTS.yaml.",
   "data_fiduciary": {
-    "entity_name": "Department of Information Technology, Government of Maharashtra",
-    "portal": "https://maharashtra.gov.in",
-    "contact_email": "privacy.msn@maharashtra.gov.in"
+    "entity_name": null,
+    "registered_address": null,
+    "portal": null,
+    "contact_email": null
   },
   "legal_framework": [
-    "Digital Personal Data Protection Act (DPDP Act), 2023",
+    "Digital Personal Data Protection Act (DPDP Act), 2023 (pending operator legal review for applicable provisions in force)",
     "Information Technology Act, 2000 (Section 43A)",
     "CERT-In Cyber Security Directions, 2022"
   ],
@@ -25,8 +30,8 @@
   },
   "retention_policy": {
     "standard_retention_hours": 24,
-    "automatic_deletion": "Hourly automated purge job deletes temporary profiles, uploaded files, and session states.",
-    "audit_logs": "Security audit logs retained for 180 days per CERT-In regulatory mandate."
+    "automatic_deletion": "Hourly automated purge job deletes temporary profiles, uploaded files, and expired session states.",
+    "audit_logs": "Audit log retention window pending operator configuration in OWNER_INPUTS.yaml."
   },
   "citizen_rights": [
     "Right to access summary of processed personal data",
@@ -34,5 +39,5 @@
     "Right of grievance redressal via POST /trust/report-issue",
     "Right to nominate in case of death or incapacity"
   ],
-  "needs_human_translation_review": false
+  "needs_human_translation_review": true
 }

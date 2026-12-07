@@ -1,15 +1,20 @@
 {
-  "version": "1.0.0",
-  "effective_date": "2026-11-17",
+  "version": "1.0.0-draft",
+  "status": "DRAFT_NOT_IN_FORCE",
+  "in_force": false,
+  "effective_date": null,
+  "counsel_reviewed": false,
   "language": "hi",
-  "title": "गोपनीयता सूचना — महाराष्ट्र स्कीम नेविगेटर",
+  "title": "गोपनीयता सूचना (प्रारूप — लागू नहीं) — महाराष्ट्र स्कीम नेविगेटर",
+  "notice_banner": "प्रारूप — लागू नहीं। सक्रिय प्रकाशन से पहले ऑपरेटर विवरण, संपर्क ईमेल और विधिक समीक्षा आवश्यक है (English text authoritative until reviewed).",
   "data_fiduciary": {
-    "entity_name": "सूचना प्रौद्योगिकी विभाग, महाराष्ट्र सरकार",
-    "portal": "https://maharashtra.gov.in",
-    "contact_email": "privacy.msn@maharashtra.gov.in"
+    "entity_name": null,
+    "registered_address": null,
+    "portal": null,
+    "contact_email": null
   },
   "legal_framework": [
-    "डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम (DPDP Act), २०२३",
+    "डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम (DPDP Act), २०२३ (विधिक समीक्षा लंबित)",
     "सूचना प्रौद्योगिकी अधिनियम, २००० (धारा ४३-ए)",
     "सर्ट-इन (CERT-In) साइबर सुरक्षा निर्देश, २०२२"
   ],
@@ -20,7 +25,8 @@
   ],
   "retention_policy": {
     "standard_retention_hours": 24,
-    "automatic_deletion": "स्वचालित प्रक्रिया द्वारा २४ घंटे के पश्चात अस्थायी डेटा नष्ट कर दिया जाता है।"
+    "automatic_deletion": "स्वचालित प्रक्रिया द्वारा २४ घंटे के पश्चात अस्थायी डेटा नष्ट कर दिया जाता है।",
+    "audit_logs": "ऑपरेटर विन्यास लंबित (OWNER_INPUTS.yaml)।"
   },
   "needs_human_translation_review": true
 }

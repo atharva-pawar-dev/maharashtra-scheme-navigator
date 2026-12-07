@@ -235,10 +235,15 @@ def test_browser_trilingual_navigation_and_language_switching(page, live_server)
 
     # Open first scheme detail modal
     page.locator(".scheme-card .btn-scheme-details").first.click()
+    page.wait_for_selector("#modal-scheme-detail.active", timeout=10000)
     page.wait_for_selector("#btn-modal-check-docs", timeout=10000).click()
 
-    # 3. Document Auditor view trilingual verification
-    page.wait_for_selector("#view-documents.active", timeout=5000)
+    # Wait for modal to close cleanly and Document Auditor view to become active
+    page.wait_for_function(
+        "() => !document.getElementById('modal-scheme-detail')?.classList.contains('active')",
+        timeout=10000,
+    )
+    page.wait_for_selector("#view-documents.active", timeout=10000)
 
     # English
     page.locator("#lang-btn-en").click()

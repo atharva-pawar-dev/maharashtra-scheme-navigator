@@ -70,15 +70,15 @@ Under CERT-In Directions 2022 (Direction ii), any cybersecurity incident (includ
 - **Subject:** `[CYBER INCIDENT REPORT] Maharashtra Scheme Navigator — <Incident Type>`
 - **Body Template:**
   ```text
-  1. Name of the Organisation: Department of Information Technology, Government of Maharashtra
+  1. Name of the Organisation: [PENDING_OWNER_INPUTS: operator.legal_name]
   2. Date and Time of Incident (UTC/IST): [Timestamp]
   3. Nature and Type of Incident: [e.g. Unauthorized Administrative Account Provisioning / Data Tampering]
-  4. Affected Systems / IPs / Domains: msn.staging.maharashtra.gov.in
+  4. Affected Systems / IPs / Domains: [PENDING_OWNER_INPUTS: staging.url]
   5. Description of the Incident: [Technical details including vectors, logs, and affected components]
-  6. Impact Assessment: [Citizen PII impact: None, 24h retention limit active]
+  6. Impact Assessment: [Citizen PII impact assessment per retention configuration]
   7. Remedial Actions Taken: [Session revoked via POST /admin/auth/revoke, keys rotated, IP blocked]
-  8. Contact Person / Incident Commander: Chief Information Security Officer (CISO)
-     Email: ciso@maharashtra.gov.in / Phone: +91-22-XXXXXXXX
+  8. Contact Person / Incident Commander: [PENDING_OWNER_INPUTS: contacts.incident_escalation]
+     On-call escalation ref: [PENDING_OWNER_INPUTS: contacts.on_call_roster_ref]
   ```
 
 ---

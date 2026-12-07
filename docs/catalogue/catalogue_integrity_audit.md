@@ -1,33 +1,30 @@
-# Catalogue Integrity & Scheme Reconciliation Audit
+# Catalogue Integrity & Scheme Reconciliation Audit (Historical Working Note)
 **Document ID:** `DOC-CAT-AUDIT-001`  
-**Version:** 2.0.0  
-**Status:** Canonical & Audited  
-**Date:** 2026-11-18  
-**Scope:** Reconciled 75-Scheme Maharashtra Canonical Scheme Universe & Tier Governance  
+**Version:** 2.0.1  
+**Status:** Historical Catalogue Baseline (Superseded by `release/SCHEME_SOURCE_VERIFICATION_LEDGER.csv`)  
+**Date:** 2026-12-07  
+**Scope:** Reconciled Maharashtra Scheme Universe (`88` in `data/catalogue/schemes.json`, `89` in `data/source_registry/canonical_schemes.json`, `75` in `scheme_document_requirements.json`)  
 
 ---
 
 ## 1. Executive Summary & Reconciliation Ledger
 
-This audit establishes the rigorous, evidence-based reconciliation of the complete Maharashtra Scheme Navigator catalogue. All 75 canonical scheme entries across state, central-sponsored, and municipal levels have been audited, classified, and verified against primary Government Resolutions (GRs) and official departmental notifications.
+This note documents the machine-extracted source categorization across `data/catalogue/schemes.json` (`88` records) and `data/source_registry/canonical_schemes.json` (`89` records). No scheme is authorized for definitive eligibility matching without human legal review and a valid persisted `CompletenessAttestation`. Live source reachability and content-check results are maintained in `release/SCHEME_SOURCE_VERIFICATION_LEDGER.csv`.
 
-### 1.1 Universe Distribution Summary
+### 1.1 Universe Distribution Summary (`data/catalogue/schemes.json`)
 
-$$\mathbf{Total\ Canonical\ Records:\ 75}$$
-
-| Tier / Category | Record Count | Verification Status | Eligibility Coverage | Primary Source Evidence |
+| Tier / Category | Record Count | Machine Extraction Classification | Attestation Status | Primary Source Evidence |
 | :--- | :---: | :--- | :--- | :--- |
-| **Tier A — Flagship State Schemes** | **17** | `verified_primary` | 100% Complete ($\ge 2$ substantive criteria) | Cached official GRs in `data/raw/` with verbatim Marathi quotes & SHA-256 |
-| **Tier B — Municipal Corporation Schemes** | **13** | `single_source_secondary` | Complete with Ward/Residency rules | Municipal Corporation gazettes & ward resolutions (PMC, PCMC, BMC, TMC, NMMC) |
-| **Tier C — Discovered / Exploratory Schemes** | **44** | `unverified` | Explicitly marked `eligibility_incomplete=true` | Departmental web portals (awaiting official GR crawl) |
-| **Segregated Demo Fixture** | **1** | `demo_fixture` | Synthetic Demo Rules | Segregated in `data/demo/schemes.json` (`demo-majhi-ladki-bahin`) |
-| **Total Reconciled Universe** | **75** | — | — | — |
+| **Tier A — Primary-Source-Extracted Flagship Schemes** | **17** | `verified_primary` | `0` human-attested (`NEEDS_REVIEW`) | Archived GR text files in `data/raw/` with LF SHA-256 hashes |
+| **Tier B — Secondary-Source-Extracted Municipal / Rural Schemes** | **27** | `single_source_secondary` | `0` human-attested (`NEEDS_REVIEW`) | Municipal/ULB/rural portal references (not independently attested) |
+| **Tier C — Unverified Exploratory Entries** | **44** | `unverified` | `0` human-attested (`NEEDS_REVIEW`) | Unverified discovery records (`eligibility_incomplete=true`) |
+| **Total `schemes.json` Records** | **88** | — | — | — |
 
 ---
 
-## 2. Tier A: 17 Fully Verified Flagship Schemes
+## 2. Tier A: 17 Primary-Source-Extracted Flagship Schemes
 
-All 17 Tier A flagship schemes have been verified by executing substring matches against the raw official PDF/HTML Government Resolutions archived in `data/raw/`. Every scheme contains at least two substantive criteria (e.g., age boundaries, gender requirements, income ceilings, landholding limits) in addition to domicile rules.
+All 17 Tier A schemes reference archived raw documents in `data/raw/` with computed SHA-256 checksums in `data/catalogue/schemes.json`. Exact per-scheme hashes, HTTP check status, and legal review state are audited in `release/SCHEME_SOURCE_VERIFICATION_LEDGER.csv`.
 
 | # | Scheme ID | Official Scheme Name (English / Marathi) | Responsible Department | Cached Raw GR File & SHA-256 |
 | :---: | :--- | :--- | :--- | :--- |

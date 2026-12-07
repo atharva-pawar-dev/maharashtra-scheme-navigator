@@ -7,7 +7,7 @@
 
 | Asset / Endpoint | Nature | Environment | Network Boundary |
 |---|---|---|---|
-| `https://msn.staging.maharashtra.gov.in` (Staging Target) | Public Web Application | Staging VPC | External Internet |
+| `[PENDING_OWNER_INPUTS: staging.url]` (Staging Target) | Public Web Application | Staging VPC | External Internet |
 | `/auth/*` (Authentication & Session Endpoints) | REST API | Staging | External Internet |
 | `/interview/*` (LangGraph Citizen Interview Engine) | REST API | Staging | External Internet |
 | `/eligibility/*` (Rule Engine & Explanations) | REST API | Staging | External Internet |

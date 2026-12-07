@@ -3016,6 +3016,23 @@ def list_governance_authorities(
     return results
 
 
+@app.get("/legal/privacy-notice", tags=["legal"])
+def get_legal_privacy_notice(
+    lang: str = "en",
+    published_only: bool = False,
+) -> dict[str, Any]:
+    """Serve privacy notice gated strictly by release/OWNER_INPUTS.yaml legal readiness."""
+    from scheme_navigator.governance.legal_notices import (
+        LegalNoticeNotInForceError,
+        load_privacy_notice,
+    )
+
+    try:
+        return load_privacy_notice(language=lang, require_in_force=published_only)
+    except LegalNoticeNotInForceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/explore", include_in_schema=False)
 @app.get("/interview", include_in_schema=False)
