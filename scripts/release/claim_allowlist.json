@@ -1,0 +1,26 @@
+{
+  "allowlist_version": 1,
+  "overclaim_patterns": [
+    {"id": "CLAIM_PRODUCTION_READY", "regex": "(?i)\\bproduction[- ]ready\\b"},
+    {"id": "CLAIM_CERTIFIED", "regex": "(?i)\\b(?:dpdp|cert-in|iso|security)[- ]certified\\b"},
+    {"id": "CLAIM_COMPLIANT", "regex": "(?i)\\b(?:dpdp|cert-in|wcag)[- ]compliant\\b"},
+    {"id": "CLAIM_FULLY_VERIFIED", "regex": "(?i)\\bfully verified\\b"},
+    {"id": "CLAIM_OFFICIALLY_APPROVED", "regex": "(?i)\\bofficially approved\\b"},
+    {"id": "CLAIM_GOVERNMENT_APPROVED", "regex": "(?i)\\bgovernment[- ]approved\\b"},
+    {"id": "CLAIM_HUNDRED_PERCENT_ACCURATE", "regex": "(?i)100% accurate"},
+    {"id": "CLAIM_SECURE_BY_DESIGN", "regex": "(?i)\\bsecure by design\\b"}
+  ],
+  "exempt_context_regexes": [
+    "(?i)not\\s+(?:be\\s+)?(?:production[- ]ready|certified|compliant|fully verified|officially approved|government[- ]approved)",
+    "(?i)never\\s+(?:claim|say|assert|treat)",
+    "(?i)strictly prohibited",
+    "(?i)prohibit(?:s|ed)",
+    "(?i)without\\s+(?:the\\s+evidence|certifying|legal\\s+sign-off)",
+    "(?i)do not certify|does not certify|not certified"
+  ],
+  "justified_locations": {
+    "docs/production/vapt_pack/roe.md": "Standard ROE scoping document",
+    "release/evidence/2026-12-07T16-30-00Z_baseline/baseline_pytest_stdout.txt": "Historical pre-change baseline log",
+    "release/evidence/2026-12-07T16-30-00Z_baseline/tripwire_baseline.json": "Historical pre-change baseline log"
+  }
+}

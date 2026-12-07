@@ -1,0 +1,90 @@
+{
+  "policy_version": 1,
+  "binary_extensions": [
+    ".png", ".jpg", ".jpeg", ".pdf", ".webp", ".whl", ".zip",
+    ".sqlite3", ".db", ".woff", ".woff2", ".ico", ".pyc", ".so", ".dll"
+  ],
+  "pinned_exclusions": {
+    "scripts/release/tripwire_policy.json": "SELF_POLICY_DATA",
+    "release/evidence/2026-12-07T16-30-00Z_baseline/tripwire_baseline.json": "IMMUTABLE_PRE_CHANGE_BASELINE_SNAPSHOT",
+    "release/evidence/2026-12-07T16-30-00Z_baseline/baseline_pytest_stdout.txt": "IMMUTABLE_PRE_CHANGE_BASELINE_SNAPSHOT",
+    "release/evidence/2026-12-07T16-30-00Z_baseline/baseline_junit.xml": "IMMUTABLE_PRE_CHANGE_BASELINE_SNAPSHOT"
+  },
+  "hard_fail_patterns": [
+    {
+      "id": "GR_APPROVED",
+      "regex": "GR-\\d{4}-APPROVED",
+      "description": "Synthetic GR-YYYY-APPROVED placeholder"
+    },
+    {
+      "id": "PRINCIPAL_SECRETARY",
+      "regex": "Principal Secretary,\\s*Government of Maharashtra",
+      "description": "Synthesized approver identity"
+    },
+    {
+      "id": "VAPT_BOOTSTRAP_KEY",
+      "regex": "vapt-staging-bootstrap-key",
+      "description": "Committed VAPT staging bootstrap secret"
+    },
+    {
+      "id": "FAKE_STAGING_HOST",
+      "regex": "msn\\.staging\\.maharashtra\\.gov\\.in",
+      "description": "Unapproved/fictitious staging domain"
+    },
+    {
+      "id": "FAKE_PRIVACY_EMAIL",
+      "regex": "privacy\\.msn@maharashtra\\.gov\\.in",
+      "description": "Unverified government privacy contact email"
+    },
+    {
+      "id": "EMPTY_SHA256",
+      "regex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "description": "SHA-256 of empty bytes used as source hash placeholder"
+    },
+    {
+      "id": "ATTEST_DYN_PREFIX",
+      "regex": "attest_dyn_",
+      "description": "Dynamic attestation prefix bypassing persisted human attestation"
+    },
+    {
+      "id": "UNBACKED_GOV_IN_EMAIL",
+      "regex": "[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\\.)*gov\\.in",
+      "description": "Government email address not backed by verified OWNER_INPUTS.yaml evidence"
+    },
+    {
+      "id": "GENERIC_MH_SCHEMES_URL",
+      "regex": "https://maharashtra\\.gov\\.in/schemes(?![A-Za-z0-9_/-])",
+      "description": "Generic fallback https://maharashtra.gov.in/schemes URL as scheme source"
+    }
+  ],
+  "review_patterns": [
+    {
+      "id": "WALL_CLOCK_CALL",
+      "regex": "datetime\\.now\\(|utcnow\\(|time\\.time\\("
+    },
+    {
+      "id": "DEFAULT_FACTORY",
+      "regex": "default_factory\\s*="
+    },
+    {
+      "id": "LITERAL_AADHAAR_CARD",
+      "regex": "\"Aadhaar Card\""
+    },
+    {
+      "id": "WINDOW_DEFAULTS",
+      "regex": "APPLICATION_WINDOW_OPEN|OPEN_YEAR_ROUND|\\bAVAILABLE\\b|2024-2025"
+    },
+    {
+      "id": "LEGAL_APPROVED",
+      "regex": "\\bLEGAL_APPROVED\\b"
+    },
+    {
+      "id": "NA_TBD_PENDING",
+      "regex": "\"(?:N/A|TBD|Pending)\""
+    },
+    {
+      "id": "SOURCE_TIER_BADGE",
+      "regex": "source_tier"
+    }
+  ]
+}
