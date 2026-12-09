@@ -1,0 +1,10 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/i18n_gate.py --output-dir C:\Users\Admin\AppData\Local\Temp\msn_ci_audit_7fidato8\i18n
+# utc_start: 2026-12-07T19:02:50.467036+00:00
+# utc_end: 2026-12-07T19:06:00.866165+00:00
+# exit_code: 0
+=== Running MSN-I18N-001 Localization Gate ===
+Key symmetry: 139 keys, symmetric=True
+Markup integrity: passed=True
+Running test battery tests/i18n/test_language_consistency.py...
+Tests: 10 passed, 0 failed (exit code 0)
+Gate completed: LOCALIZATION_ACCEPTED

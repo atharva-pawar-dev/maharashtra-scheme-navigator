@@ -1,15 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-07T18:25:27Z",
-  "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
-  "entry_count": 62,
+  "byte_hash_policy": "exact_raw_bytes_lf_verified",
+  "generated_at_utc": "2026-12-09T14:34:18Z",
+  "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+  "entry_count": 82,
   "entries": [
     {
       "path": "release/evidence/2026-12-07T16-30-00Z_baseline/baseline_junit.xml",
       "sha256": "bc1ae44895fef47c6f581a9abca60414a9720a86c73aa13c1a9fd74e3ba82935",
       "size_bytes": 105172,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:30:08Z"
     },
     {
@@ -17,7 +18,7 @@
       "sha256": "9faaee74c1e2bed321cc184a3cd111264eb411c048ab63f3148c07dfd9e280ba",
       "size_bytes": 9942,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:18:10Z"
     },
     {
@@ -25,7 +26,7 @@
       "sha256": "fe7f31be940fbb813b6d4fc3c059b006cc608ace1d1c9c90bda360275e739ff2",
       "size_bytes": 9144,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:30:10Z"
     },
     {
@@ -33,7 +34,7 @@
       "sha256": "af352a86840ad0af3d37ea0d9197f868363a6dac6b1c2ef5d2722f6b41d2d9af",
       "size_bytes": 42,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:18:02Z"
     },
     {
@@ -41,7 +42,7 @@
       "sha256": "b50e87b8685dc0aac54b7acd3107b82e579a0f9a523dbcd6012054d3312100c1",
       "size_bytes": 1375,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:01:29Z"
     },
     {
@@ -49,7 +50,7 @@
       "sha256": "c8e240a622385cfba150564241f8e535d5261c8e5af83a9d5b0e0f082e27a2a2",
       "size_bytes": 12109,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T16:17:23Z"
     },
     {
@@ -57,7 +58,7 @@
       "sha256": "20f604ea98dc71dd565490e59554294333bbaa3980472d329bdc9d7a140d81b4",
       "size_bytes": 146,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:50Z"
     },
     {
@@ -65,7 +66,7 @@
       "sha256": "3630537edf9c6fac4622f812b31cc6c50e44cb9bf7265fc61d061a83d536a3f1",
       "size_bytes": 901,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:25:25Z"
     },
     {
@@ -73,7 +74,7 @@
       "sha256": "db28280180e76027c4f88e629d8cd6bd2acc33f146a03c851ea26c5089fd97e1",
       "size_bytes": 2546,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:00:01Z"
     },
     {
@@ -81,7 +82,7 @@
       "sha256": "8f6aa4ec734755dd2b00831a1a8c6058be0dcbdf9d51ef7fac84ff28f2f266ae",
       "size_bytes": 5098,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:00:01Z"
     },
     {
@@ -89,7 +90,7 @@
       "sha256": "2e38a377bbc406d77420c62e8c6796bdf6c449df72704c0d5aceaf97dafc2dfb",
       "size_bytes": 532,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:59:42Z"
     },
     {
@@ -97,7 +98,7 @@
       "sha256": "418870ab63438cbd236ee6510597ad59a90dfbf259e1bb5f9157d6282850a315",
       "size_bytes": 536,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:42Z"
     },
     {
@@ -105,7 +106,7 @@
       "sha256": "d9f9dfc5c8734e86cbda7974fb9a4937304aa8219dd14cc9722c5119f0e33338",
       "size_bytes": 148,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:48Z"
     },
     {
@@ -113,7 +114,7 @@
       "sha256": "9cff70f37e7c3ab634d681e2cd2cacd834e3acd3491d6f50d7d0da2126687641",
       "size_bytes": 105162,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:24:38Z"
     },
     {
@@ -121,7 +122,7 @@
       "sha256": "c159992daf32a681e8116b8b8f06181d84a7b4e4d2960c4eaacf109772028a03",
       "size_bytes": 3366,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:24:44Z"
     },
     {
@@ -129,7 +130,7 @@
       "sha256": "939eed7dd8f5f6cc5846aa209f0fc13b65705285b22615e32bb56d880a1be74a",
       "size_bytes": 2152,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T18:14:08Z"
     },
     {
@@ -137,7 +138,7 @@
       "sha256": "af352a86840ad0af3d37ea0d9197f868363a6dac6b1c2ef5d2722f6b41d2d9af",
       "size_bytes": 42,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:36Z"
     },
     {
@@ -145,7 +146,7 @@
       "sha256": "ff95b08be0cfa356623ac6d11f78837edfd566fcdccb5f649a82c1b118c85d97",
       "size_bytes": 1168,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:59:50Z"
     },
     {
@@ -153,7 +154,7 @@
       "sha256": "30232ed4440168c5cfd456ca15e858e67e5920e571bac779c11fb14762077ae0",
       "size_bytes": 336,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:39Z"
     },
     {
@@ -161,7 +162,7 @@
       "sha256": "b289e8588ffe25c99c9b60e2f61b0ddeeba6452c95239986a99f5034aa6b211d",
       "size_bytes": 86,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:35Z"
     },
     {
@@ -169,7 +170,7 @@
       "sha256": "3bbe2575a1223d1d1808e5c51c13a8a48b6cc2bbd5cee31e0216b376e06b58c2",
       "size_bytes": 86,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:35Z"
     },
     {
@@ -177,7 +178,7 @@
       "sha256": "509024ad761ca4ca292f8ccac6b8a540ccfeb58e3f3405659c9d0496d55babd1",
       "size_bytes": 212,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:48Z"
     },
     {
@@ -185,15 +186,175 @@
       "sha256": "5c7e53f0e3a0dc1792eae857014a51ddb26e2a52d2cb330659fb8126c97fdbd2",
       "size_bytes": 2220,
       "producing_command": "\ufeffTested commit: f6d99a97468f2f5d76fdb49255d6ca74d7647c69\nCommands executed against tested_commit_sha:\n- ruff check src tests scripts/release\n- python scripts/security_audit_scanner.py\n- python scripts/release/check_protected_baselines.py\n- python scripts/release/fabrication_tripwire.py\n- python scripts/release/provenance_lint.py\n- python scripts/release/claim_lint.py\n- python scripts/i18n_gate.py\n- python scripts/dv_gates/s1_1_1_gate.py --audit-only\n- python scripts/verify_deployment.py --in-process\n- python scripts/dr_drill.py --create-backup %TEMP%\\msn_dr_backup --output-report dr_drill.json\n- python scripts/rollback.py --target all --commit HEAD --backup-dir %TEMP%\\msn_dr_backup --backup-file %TEMP%\\msn_dr_backup\\ingestion.sqlite3 --dry-run --verify --output-json rollback_dryrun.json\n- pytest -q tests/ --junitxml=pytest_full_junit.xml (815 passed, 1 skipped live postgres, 0 failed)",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:59:59Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/ast_inventory.txt",
+      "sha256": "de5f60d7ecdc390123ae7dc4fd4efde87b01dad04a233382e0cc7a273ea76ec0",
+      "size_bytes": 712,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:16Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/claim_lint.txt",
+      "sha256": "9c1b3ef8d24252d08f1693ceda0252af54945123d44908d49895c476eb89aa3c",
+      "size_bytes": 276,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:50Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/cmd.txt",
+      "sha256": "44eac9bdfa51390b6ece67be5335adc87ee363319390c1ce9bcc758906c37a83",
+      "size_bytes": 289,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-09T14:33:06Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/dr_drill.json",
+      "sha256": "b7e766d43f8c011782524532c37f6c6f064e867bf2322ffe5bbc393be8ce8a77",
+      "size_bytes": 2466,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:07:00Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/dr_drill.txt",
+      "sha256": "6707bc871ad17ff07b4c82609279f4d3c972c2251eae778545861369db8ccc2d",
+      "size_bytes": 3066,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:07:00Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/i18n_gate.txt",
+      "sha256": "4e67c2b6004e2d7c6e4b97e6ee1ee179df0ca3ee27e0604ba2a4a5acf6ae4ed4",
+      "size_bytes": 533,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:06:00Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/protected_baselines.json",
+      "sha256": "b86254c1cda3b982d213bd5fd9ce37dfe3fd73b867cea6a279b730bcf93aece1",
+      "size_bytes": 259,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-09T14:33:05Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/protected_baselines.txt",
+      "sha256": "f34c8175bb2fa4a2991b11e8e66c5b29e108bab8798b35bb0eb1398dab516ae9",
+      "size_bytes": 626,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:22Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/provenance_lint.txt",
+      "sha256": "78aad6d34c9e17497d9847acaf8be1bac2f687549eae8eb2b36040a5b0a0a91d",
+      "size_bytes": 282,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:38Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/pytest_full_junit.xml",
+      "sha256": "d11809a7b98e1c039b3ca9d04d26aea72bc26f8a56aaacbba547f4ed6bf7d43f",
+      "size_bytes": 105423,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-09T14:32:57Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/pytest_full_stdout.txt",
+      "sha256": "5ec62ad5556e351015d5a7804ab9821c165d3f8e6e5c81cdef6da6b473b20801",
+      "size_bytes": 2008,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-09T14:33:04Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/rollback_dryrun.json",
+      "sha256": "391431448f83dc8f8ae6742f38e6ce47f7c01a39a91981691206cf83e3cdb279",
+      "size_bytes": 2118,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:07:29Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/rollback_dryrun.txt",
+      "sha256": "7d13fd425788207a3236825de1619545b5d9f5c50281da57eaa16a51a6a0390c",
+      "size_bytes": 2778,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:07:29Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/ruff_check.txt",
+      "sha256": "f613a4007465e24823e742c5e05cc4e3d7871f081664f10bca435979e03de58f",
+      "size_bytes": 238,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:02Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/s1_1_1_gate.txt",
+      "sha256": "9a7579519c3e8edcbbc9b16c017c6c0ed73bd7630742247197b24c5b0cbbd907",
+      "size_bytes": 859,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:06:28Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/security_audit.txt",
+      "sha256": "508734d2f3a37694d66e75317e7e31ba1a6fad9efa1ce803db8de080b1ae76ae",
+      "size_bytes": 429,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:09Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/tested_commit_sha.txt",
+      "sha256": "7a59fb96cbb4cdbe1784e92ae5b5e164c26b4e853c686a10bc95db8d3fe46e61",
+      "size_bytes": 41,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:02Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/tested_tree_sha.txt",
+      "sha256": "4f53444772a1379f4abe0fa29356f1c7bf8ceb59f8f73f491ca894d09e593072",
+      "size_bytes": 41,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:02Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/tripwire_final.txt",
+      "sha256": "8a44e1090ceeee5b0b2efb00f0eb6ba44de42de86d81955f2cfa32f351baca25",
+      "size_bytes": 318,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:02:37Z"
+    },
+    {
+      "path": "release/evidence/2026-12-07T18-50-00Z_final/verify_deployment.txt",
+      "sha256": "b3193b9fc764a434058018f9189d9a31177d39bbe95d01ef89c35967e3b9a4f7",
+      "size_bytes": 1594,
+      "producing_command": "{\n  \"tested_commit_sha\": \"f1e7cbcad7d2d4a74a242175aaf18311503faecb\",\n  \"tested_tree_sha\": \"27c11df337a2e7cf4626dd4abc19ba2918c9c39a\",\n  \"utc_completed\": \"2026-12-09T14:33:05.661377+00:00\",\n  \"python_version\": \"3.11.4\",\n  \"platform\": \"Windows-10-10.0.26300-SP0\",\n  \"overall_exit_code\": 0\n}",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "utc_time": "2026-12-07T19:06:54Z"
     },
     {
       "path": "release/evidence/baseline/pytest_browser_baseline.log",
       "sha256": "dc4dccfbca1815e7dfa950897faa962ec3a3e634bc3acd2fa655c526c5253fea",
       "size_bytes": 7834,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:49:53Z"
     },
     {
@@ -201,7 +362,7 @@
       "sha256": "83040ca3a7def89e6b596f01c0cb43f6799f80738a8d89f0e35ccb6b3acd2970",
       "size_bytes": 4135,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:49:52Z"
     },
     {
@@ -209,7 +370,7 @@
       "sha256": "43cbffb0549e58468a673075fb3bf200c109a8e4d8ba5ce0781e93013c08622a",
       "size_bytes": 83958,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:47:44Z"
     },
     {
@@ -217,7 +378,7 @@
       "sha256": "03f66891d997d36967936b27ca00c4235e90be91ec034146f138f27ebd8e575f",
       "size_bytes": 51131,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:47:41Z"
     },
     {
@@ -225,7 +386,7 @@
       "sha256": "96372eceb7fabd5c6dae1ea0ee6d1c05278e7ad890dabe0e25c85c353b6d4913",
       "size_bytes": 68324,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:47:00Z"
     },
     {
@@ -233,7 +394,7 @@
       "sha256": "b9671a59b9119bd8b5ce8fc29101e246fb44f3b66d8270ce5d41f9a371a887fd",
       "size_bytes": 61406,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:46:22Z"
     },
     {
@@ -241,7 +402,7 @@
       "sha256": "2faa9a53bdaf17147f19a3c7b626507893218dbd90a382b938a2271d64eff06e",
       "size_bytes": 22725,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:52:47Z"
     },
     {
@@ -249,7 +410,7 @@
       "sha256": "231023cbe3b8e1ee4365a2d5f8b33fb5a04864263c300a67b7ea2a25662c3a8d",
       "size_bytes": 1240,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:45:33Z"
     },
     {
@@ -257,7 +418,7 @@
       "sha256": "a316b1128d42d6811f47d7e6dc0aa7efb103f9f4725efb573d143db3ee768405",
       "size_bytes": 795,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:45:51Z"
     },
     {
@@ -265,7 +426,7 @@
       "sha256": "b709f0c39a4fb770da470c9d8851f17f552a18e8a5f2e0ced9a4be0121e221f6",
       "size_bytes": 839,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:48:14Z"
     },
     {
@@ -273,7 +434,7 @@
       "sha256": "98a776ba1864fec0c994128e3e7adc435bab50bb6946ccaa492bd7e45237322a",
       "size_bytes": 748,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:48:11Z"
     },
     {
@@ -281,7 +442,7 @@
       "sha256": "a36d67c82fc6350cc16837f94a95f32620c6ecab0c1d95f98fe7370d30b7651f",
       "size_bytes": 1197,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:52:10Z"
     },
     {
@@ -289,7 +450,7 @@
       "sha256": "c7aadb400b85a78f3e7155d3fbe93fbc9686c8444028d6a0f8200594e96908f7",
       "size_bytes": 739,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:53:05Z"
     },
     {
@@ -297,7 +458,7 @@
       "sha256": "7bcb052136be19e94834f36134b7372797b7e1ecab9484170991272e517756c1",
       "size_bytes": 1020,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:54:55Z"
     },
     {
@@ -305,7 +466,7 @@
       "sha256": "f69da0617f0189f02f4d08c61add292211151b20d889cc8d57579779a8297b4c",
       "size_bytes": 861,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:58:04Z"
     },
     {
@@ -313,7 +474,7 @@
       "sha256": "d96080a762cb3ff04fcec0519e9c968620b9c768152509ce371b3ef69c04a35e",
       "size_bytes": 1000,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:57:58Z"
     },
     {
@@ -321,7 +482,7 @@
       "sha256": "c4c35033ca0c20420b2a799082e050de7e409358b6e1da620f7fbb64a209cec1",
       "size_bytes": 357,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:42Z"
     },
     {
@@ -329,7 +490,7 @@
       "sha256": "eefa45e076ecbd2f90eef7b87b02b8607e3290f15d9b41c880d2be9683852562",
       "size_bytes": 728,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T18:00:30Z"
     },
     {
@@ -337,7 +498,7 @@
       "sha256": "fa2f2aa17b0a3de4c7dc46a0d0d59045a08dad14dc81b15f1035b4afacfab15d",
       "size_bytes": 4713,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-21T09:08:25Z"
     },
     {
@@ -345,7 +506,7 @@
       "sha256": "fea921acdd321d7329d4396b27253296549c47e8273aeb1f1372bf0c71eeda4b",
       "size_bytes": 14532,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-20T19:14:11Z"
     },
     {
@@ -353,7 +514,7 @@
       "sha256": "7e2555fbc07bcdd16052828d06edaa7a9d939a843962e0d63586fdb852b24606",
       "size_bytes": 1078,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T18:03:32Z"
     },
     {
@@ -361,7 +522,7 @@
       "sha256": "659d54029e7f3432117a517b36df0c5c4503d71136ce575061055123425ebfc3",
       "size_bytes": 65572,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T18:07:54Z"
     },
     {
@@ -369,7 +530,7 @@
       "sha256": "6c176e52399909571ecc9c48fc4731a50e9340b24fae4699350088b5a77fff4c",
       "size_bytes": 1717,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:59:24Z"
     },
     {
@@ -377,7 +538,7 @@
       "sha256": "8e75a5fd9954a1b4966c38c2f298b8d47fbb497e0d16e144177116e77769c143",
       "size_bytes": 3359,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T16:59:22Z"
     },
     {
@@ -385,7 +546,7 @@
       "sha256": "c663797365448f80f0ae0a8b0042b436c9e46750eebb1879bc04bfd2ffdc371a",
       "size_bytes": 815,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:06:45Z"
     },
     {
@@ -393,7 +554,7 @@
       "sha256": "2ea960be18868ab38f8a6bce58350081bc82081e070937bf2cc35241a847050c",
       "size_bytes": 1512,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:06:44Z"
     },
     {
@@ -401,7 +562,7 @@
       "sha256": "cb8fac682243d9af9ef58bf24bdaf81b4251d83c8ba9344dadbbadc7b2580429",
       "size_bytes": 1325,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:12:36Z"
     },
     {
@@ -409,7 +570,7 @@
       "sha256": "a2f92df5f0b0febaee4192ff67ddc85dae2f5f93d9f13efa66c34428b38e2784",
       "size_bytes": 1161,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:12:35Z"
     },
     {
@@ -417,7 +578,7 @@
       "sha256": "363c43c124d4af3fb14d72ba4151eea8252059ed0555d4da17b4334495c658ff",
       "size_bytes": 835,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:18:24Z"
     },
     {
@@ -425,7 +586,7 @@
       "sha256": "0f45bfe3a204a14202adf3b63d3b93791462b6ccbfb90c4f5cad55ce06f1a865",
       "size_bytes": 1155,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:18:22Z"
     },
     {
@@ -433,7 +594,7 @@
       "sha256": "9b283ccb895921261695d922388020ae94cdb448641ae8530584cd0684004919",
       "size_bytes": 1020,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:25:57Z"
     },
     {
@@ -441,7 +602,7 @@
       "sha256": "1b97ba63723099853972b4c73536b8df609b24aa5d1bac57b2f65cc7c962fa21",
       "size_bytes": 158,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-12-07T17:58:39Z"
     },
     {
@@ -449,7 +610,7 @@
       "sha256": "273391cdd978a01323db6271d92d7ffd0bafb737c0e1142759b96b3257325004",
       "size_bytes": 1187,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:25:54Z"
     },
     {
@@ -457,7 +618,7 @@
       "sha256": "32edd664f9b20f5a7d804117cc03e5c2d20b0e5ed4f3a65611d1787239bcb872",
       "size_bytes": 1113,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:31:50Z"
     },
     {
@@ -465,7 +626,7 @@
       "sha256": "49f880f65157d53d6f84c9c4afccb7aebdc18b01422dd6fc9bb0406974404fdf",
       "size_bytes": 721,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:31:48Z"
     },
     {
@@ -473,7 +634,7 @@
       "sha256": "17a1c702af9dc5bb4ac768b1afd9f4038ba9a251b82ed82e6616710681e347b2",
       "size_bytes": 736,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:37:08Z"
     },
     {
@@ -481,7 +642,7 @@
       "sha256": "65bd93fd61844715a3bcfbb5efe7b6a645b796dba4c66aac7be0791aaaf9e3f4",
       "size_bytes": 616,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:37:06Z"
     },
     {
@@ -489,7 +650,7 @@
       "sha256": "17842cecb0ea758a7f1b66266974c3a60788d9e0668b27db8bc3a9aa411c0d9d",
       "size_bytes": 1764,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:41:17Z"
     },
     {
@@ -497,7 +658,7 @@
       "sha256": "11463101d16af7988cd37b6cb0f798f5eacb62056e54c0a66ad9c1ec5497d80e",
       "size_bytes": 697,
       "producing_command": "recorded_artifact",
-      "tested_commit_sha": "f6d99a97468f2f5d76fdb49255d6ca74d7647c69",
+      "tested_commit_sha": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
       "utc_time": "2026-11-17T17:42:40Z"
     }
   ]

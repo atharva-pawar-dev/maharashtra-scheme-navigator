@@ -1,0 +1,11 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/release/check_protected_baselines.py --output-json C:\Users\Admin\Downloads\scheme-navigator\scheme-navigator\release\evidence\2026-12-07T18-50-00Z_final\protected_baselines.json
+# utc_start: 2026-12-07T19:02:16.436864+00:00
+# utc_end: 2026-12-07T19:02:22.673665+00:00
+# exit_code: 0
+{
+  "catalogue_lf_sha256": "b1a9d64303213df304dbc372ce401aedacc6887e2992e895954d84ba8ea2208b",
+  "test_inventory_lf_sha256": "58947ed4078a958f4a755e8bff38c9d3db7069eb45a175238def755724f5a2c1",
+  "ast_inventory_exit_code": 0,
+  "errors": [],
+  "passed": true
+}

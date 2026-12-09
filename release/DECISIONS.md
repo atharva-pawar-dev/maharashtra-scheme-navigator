@@ -30,3 +30,13 @@
 - **Choice:** Gate `GET /legal/privacy-notice` and committed `data/legal/privacy_notice_{en,mr,hi}.json` via `src/scheme_navigator/governance/legal_notices.py` against `release/OWNER_INPUTS.yaml`, returning `DRAFT_NOT_IN_FORCE` (and HTTP `503` on `?published_only=true`) until `operator.*` and `contacts.privacy` are supplied and `counsel_reviewed` is `true`.
 - **Rationale:** Eliminates unverified legal/contact claims (Invariants I7–I8, I11).
 - **Reversal Path:** Complete `release/OWNER_INPUTS.yaml` with signed operator/counsel artifacts.
+
+## ADR-005: Non-Mutating CI Audit Mode & Deterministic LF Evidence Manifest
+- **Date (UTC):** 2026-12-09T14:35:00Z
+- **Context:** GitHub Actions run `47891158536` failed `gate_check.py --check-clean` for two reasons: (1) `scripts/i18n_gate.py` and `scripts/dv_gates/s1_1_1_gate.py` overwrote tracked files under `reports/` during CI audit execution; (2) on Windows (`core.autocrlf=true`), `dr_drill.py` and `rollback.py` wrote CRLF JSON bytes that `build_evidence_manifest.py` hashed before `git add` normalized them to LF blobs, causing raw SHA-256 mismatches on Linux CI checkouts.
+- **Options Considered:**
+  1. Broaden `METADATA_ONLY_ALLOWLIST` / skip `--check-clean` or hash normalization inside `gate_check.py`.
+  2. Keep strict raw-byte hash checks and `--check-clean`, add explicit `--output-dir` / `--output` / `MSN_AUDIT_OUTPUT_DIR` redirection to audit scripts for CI (`$RUNNER_TEMP/msn-release-audit`, uploaded via `actions/upload-artifact@v4`), enforce LF line endings (`newline="\n"` + `.gitattributes` `text eol=lf`), enforce Git-index blob hash parity in `build_evidence_manifest.py`, preserve historical `18-05-00Z_final/` artifacts, and capture a fresh clean-LF evidence directory `release/evidence/2026-12-07T18-50-00Z_final/` against `f1e7cbcad7d2d4a74a242175aaf18311503faecb`.
+- **Choice:** Option 2 (`c080754`, `f1e7cbc`).
+- **Rationale:** Preserves real clean-tree integrity, real raw-byte evidence verification, local developer defaults when no output override is passed, and full historical auditability.
+- **Reversal Path:** Pass no `--output-dir`/`MSN_AUDIT_OUTPUT_DIR` locally to retain default `reports/` output; historical `18-05-00Z_final/` remains untouched.

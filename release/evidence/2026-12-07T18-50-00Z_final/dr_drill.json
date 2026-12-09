@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-07T19:07:00.801891+00:00",
+  "status": "PASS",
+  "backup_source": "C:\\Users\\Admin\\AppData\\Local\\Temp\\msn_dr_bk_rwgt20te",
+  "restored_files_count": 10,
+  "manifest_entries_count": 10,
+  "checksum_failures": [],
+  "corrupt_databases": [],
+  "database_verifications": {
+    "citizen_profiles.sqlite3": {
+      "integrity_check": "ok",
+      "passed": true,
+      "table_counts": {
+        "schema_migrations": 5,
+        "citizen_profiles": 5,
+        "interview_runs": 5,
+        "citizen_progress": 2,
+        "citizen_scheme_documents": 896,
+        "citizen_scheme_audit_history": 15
+      }
+    },
+    "document_reviews.sqlite3": {
+      "integrity_check": "ok",
+      "passed": true,
+      "table_counts": {
+        "document_reviews": 0,
+        "document_review_events": 0,
+        "schema_migrations": 1
+      }
+    },
+    "ingestion.sqlite3": {
+      "integrity_check": "ok",
+      "passed": true,
+      "table_counts": {
+        "source_snapshots": 282,
+        "document_changes": 279,
+        "review_queue": 282,
+        "schema_migrations": 3,
+        "ingested_snapshots": 0,
+        "document_change_events": 0,
+        "ingestion_review_queue": 0,
+        "catalogue_v2_schemes": 0,
+        "catalogue_v2_criteria_evidence": 0,
+        "scheme_completeness_attestations": 0,
+        "scheme_rule_approvals": 0,
+        "quarantined_legacy_attestations": 16
+      }
+    },
+    "interviews.sqlite3": {
+      "integrity_check": "ok",
+      "passed": true,
+      "table_counts": {
+        "interview_sessions": 0,
+        "checkpoints": 0,
+        "writes": 0,
+        "schema_migrations": 1
+      }
+    },
+    "test_governance.sqlite3": {
+      "integrity_check": "ok",
+      "passed": true,
+      "table_counts": {
+        "source_snapshots": 231,
+        "document_changes": 228,
+        "review_queue": 231,
+        "schema_migrations": 2,
+        "ingested_snapshots": 0,
+        "document_change_events": 0,
+        "ingestion_review_queue": 0,
+        "catalogue_v2_schemes": 0,
+        "catalogue_v2_criteria_evidence": 0,
+        "scheme_completeness_attestations": 19,
+        "scheme_rule_approvals": 0
+      }
+    }
+  },
+  "rto_metrics": {
+    "restore_duration_seconds": 0.138,
+    "total_drill_duration_seconds": 0.455,
+    "sla_ceiling_seconds": 900,
+    "sla_met": true
+  },
+  "rpo_metrics": {
+    "max_acceptable_data_loss_hours": 1,
+    "backup_frequency": "hourly incremental / 24h point-in-time"
+  }
+}

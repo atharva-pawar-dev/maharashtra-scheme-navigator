@@ -1,0 +1,9 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/release/claim_lint.py
+# utc_start: 2026-12-07T19:02:38.262931+00:00
+# utc_end: 2026-12-07T19:02:50.465027+00:00
+# exit_code: 0
+{
+  "scanned_files": 153,
+  "finding_count": 0,
+  "passed": true
+}

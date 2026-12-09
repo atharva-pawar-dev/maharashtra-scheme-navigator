@@ -1,0 +1,13 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/dv_gates/s1_1_1_gate.py --audit-only --output-dir C:\Users\Admin\AppData\Local\Temp\msn_ci_audit_7fidato8\dv
+# utc_start: 2026-12-07T19:06:00.874840+00:00
+# utc_end: 2026-12-07T19:06:28.145228+00:00
+# exit_code: 0
+========================================================================
+MSN-DV-S1.1.1 QUALITY & REGRESSION CLOSURE EXIT GATE
+========================================================================
+Running 10-pilot semantic, provenance & copy review audit...
+    Passed: True
+------------------------------------------------------------------------
+S1.1.1 Gate Report written to: C:\Users\Admin\AppData\Local\Temp\msn_ci_audit_7fidato8\dv\gates\s1_1_1.json
+CLASSIFICATION: S1_1_1_ACCEPTED
+========================================================================

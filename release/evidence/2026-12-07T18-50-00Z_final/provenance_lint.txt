@@ -1,0 +1,9 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/release/provenance_lint.py
+# utc_start: 2026-12-07T19:02:37.460560+00:00
+# utc_end: 2026-12-07T19:02:38.260916+00:00
+# exit_code: 0
+{
+  "violation_count": 0,
+  "warning_count": 83,
+  "passed": true
+}

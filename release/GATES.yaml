@@ -5,23 +5,24 @@ overall_decisions:
 gates:
   - gate: ENGINEERING_CLOSURE
     state: PASS
-    tested_commit_sha: f6d99a97468f2f5d76fdb49255d6ca74d7647c69
-    tested_tree_sha: 30c17095aff7b07de76ad199e4679ed472bf0890
+    tested_commit_sha: f1e7cbcad7d2d4a74a242175aaf18311503faecb
+    tested_tree_sha: 27c11df337a2e7cf4626dd4abc19ba2918c9c39a
     evidence:
-      - release/evidence/2026-12-07T18-05-00Z_final/pytest_full_junit.xml
-      - release/evidence/2026-12-07T18-05-00Z_final/pytest_full_stdout.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/ruff_check.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/security_audit.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/protected_baselines.json
-      - release/evidence/2026-12-07T18-05-00Z_final/tripwire_final.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/provenance_lint.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/claim_lint.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/i18n_gate.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/s1_1_1_gate.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/verify_deployment.txt
-      - release/evidence/2026-12-07T18-05-00Z_final/dr_drill.json
-      - release/evidence/2026-12-07T18-05-00Z_final/rollback_dryrun.json
-    reason: All engineering gates verified cleanly on f6d99a97468f2f5d76fdb49255d6ca74d7647c69 (815 passed, 0 failed, 1 skipped live PostgreSQL; 0 lint/security/tripwire/provenance/claim findings; protected baseline LF SHA-256 preserved).
+      - release/evidence/2026-12-07T18-50-00Z_final/pytest_full_junit.xml
+      - release/evidence/2026-12-07T18-50-00Z_final/pytest_full_stdout.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/ruff_check.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/security_audit.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/ast_inventory.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/protected_baselines.json
+      - release/evidence/2026-12-07T18-50-00Z_final/tripwire_final.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/provenance_lint.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/claim_lint.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/i18n_gate.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/s1_1_1_gate.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/verify_deployment.txt
+      - release/evidence/2026-12-07T18-50-00Z_final/dr_drill.json
+      - release/evidence/2026-12-07T18-50-00Z_final/rollback_dryrun.json
+    reason: All engineering gates verified cleanly on f1e7cbcad7d2d4a74a242175aaf18311503faecb (817 passed, 0 failed, 1 skipped live PostgreSQL; 0 lint/security/tripwire/provenance/claim findings; protected baseline LF SHA-256 preserved; LF-deterministic evidence hashes verified).
     blocker:
       blocker_owner_role: null
       needed_action: null

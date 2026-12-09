@@ -1,0 +1,10 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/release/fabrication_tripwire.py
+# utc_start: 2026-12-07T19:02:22.675676+00:00
+# utc_end: 2026-12-07T19:02:37.460560+00:00
+# exit_code: 0
+{
+  "scanned_files": 726,
+  "hard_fail_total": 0,
+  "hard_fail_by_surface": {},
+  "passed": true
+}

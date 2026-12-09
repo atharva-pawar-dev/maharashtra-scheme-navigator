@@ -1,0 +1,5 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe -m ruff check src tests scripts/release
+# utc_start: 2026-12-07T19:02:02.379977+00:00
+# utc_end: 2026-12-07T19:02:02.746968+00:00
+# exit_code: 0
+All checks passed!

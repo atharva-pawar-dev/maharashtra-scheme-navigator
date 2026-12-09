@@ -1,0 +1,77 @@
+[
+  {
+    "timestamp": "2026-12-07T19:07:01.880186+00:00",
+    "action": "rollback_code",
+    "status": "SIMULATED",
+    "dry_run": true,
+    "details": {
+      "target_commit": "f1e7cbcad7d2d4a74a242175aaf18311503faecb",
+      "commit_hash": "f1e7cbcad7d2d4a74a242175aaf18311503faecb"
+    }
+  },
+  {
+    "timestamp": "2026-12-07T19:07:01.881934+00:00",
+    "action": "rollback_database",
+    "status": "SIMULATED",
+    "dry_run": true,
+    "details": {
+      "source": "C:\\Users\\Admin\\AppData\\Local\\Temp\\msn_dr_bk_rwgt20te\\ingestion.sqlite3",
+      "destination": "C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\data\\ingestion.sqlite3",
+      "size_bytes": 630784
+    }
+  },
+  {
+    "timestamp": "2026-12-07T19:07:29.133040+00:00",
+    "action": "post_rollback_health_check",
+    "status": "PASSED",
+    "dry_run": true,
+    "details": {
+      "mode": "in-process",
+      "target": "fastapi.testclient.TestClient",
+      "checks": {
+        "healthz": {
+          "status_code": 200,
+          "passed": true,
+          "response": {
+            "status": "ok",
+            "environment": "local",
+            "demo_fixtures_enabled": "true"
+          }
+        },
+        "security_headers": {
+          "passed": true,
+          "details": {
+            "x-content-type-options": true,
+            "x-frame-options": true,
+            "content-security-policy": true
+          }
+        },
+        "readyz": {
+          "status_code": 200,
+          "passed": true,
+          "response": {
+            "status": "ready",
+            "schemes_loaded": 2,
+            "storage_ready": true,
+            "database_ready": true,
+            "database_backend": "sqlite",
+            "environment": "local",
+            "demo_fixtures_enabled": true,
+            "data_retention_hours": 24
+          }
+        },
+        "schemes": {
+          "status_code": 200,
+          "count": 2,
+          "passed": true
+        },
+        "anonymous_session": {
+          "status_code": 200,
+          "passed": true,
+          "has_cookie": true
+        }
+      },
+      "all_passed": true
+    }
+  }
+]

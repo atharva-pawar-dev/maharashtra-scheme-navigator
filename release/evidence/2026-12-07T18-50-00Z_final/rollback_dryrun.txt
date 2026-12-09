@@ -1,0 +1,18 @@
+# cmd: C:\Users\Admin\Downloads\scheme-navigator\.venv\Scripts\python.exe scripts/rollback.py --target all --commit f1e7cbcad7d2d4a74a242175aaf18311503faecb --backup-dir C:\Users\Admin\AppData\Local\Temp\msn_dr_bk_rwgt20te --backup-file C:\Users\Admin\AppData\Local\Temp\msn_dr_bk_rwgt20te\ingestion.sqlite3 --dry-run --verify --output-json C:\Users\Admin\Downloads\scheme-navigator\scheme-navigator\release\evidence\2026-12-07T18-50-00Z_final\rollback_dryrun.json
+# utc_start: 2026-12-07T19:07:00.994696+00:00
+# utc_end: 2026-12-07T19:07:29.683396+00:00
+# exit_code: 0
+
+# stderr:
+2026-12-08 00:37:01,660 [INFO] Executing code rollback to f1e7cbcad7d2d4a74a242175aaf18311503faecb (dry_run=True)
+2026-12-08 00:37:01,880 [INFO] [SIMULATED] rollback_code: {'target_commit': 'f1e7cbcad7d2d4a74a242175aaf18311503faecb', 'commit_hash': 'f1e7cbcad7d2d4a74a242175aaf18311503faecb'}
+2026-12-08 00:37:01,880 [INFO] Executing catalogue rollback (dry_run=True)
+2026-12-08 00:37:01,880 [INFO] Executing database rollback from C:\Users\Admin\AppData\Local\Temp\msn_dr_bk_rwgt20te\ingestion.sqlite3 (dry_run=True)
+2026-12-08 00:37:01,881 [INFO] [SIMULATED] rollback_database: {'source': 'C:\\Users\\Admin\\AppData\\Local\\Temp\\msn_dr_bk_rwgt20te\\ingestion.sqlite3', 'destination': 'C:\\Users\\Admin\\Downloads\\scheme-navigator\\scheme-navigator\\data\\ingestion.sqlite3', 'size_bytes': 630784}
+2026-12-08 00:37:01,892 [INFO] Executing post-rollback verification
+2026-12-08 00:37:28,370 [INFO] Loaded 92 verified schemes into CanonicalCatalogService from Catalogue v2.
+2026-12-08 00:37:29,063 [INFO] HTTP Request: GET http://testserver/healthz "HTTP/1.1 200 OK"
+2026-12-08 00:37:29,090 [INFO] HTTP Request: GET http://testserver/readyz "HTTP/1.1 200 OK"
+2026-12-08 00:37:29,111 [INFO] HTTP Request: GET http://testserver/schemes "HTTP/1.1 200 OK"
+2026-12-08 00:37:29,133 [INFO] HTTP Request: POST http://testserver/auth/session "HTTP/1.1 200 OK"
+2026-12-08 00:37:29,133 [INFO] [PASSED] post_rollback_health_check: {'mode': 'in-process', 'target': 'fastapi.testclient.TestClient', 'checks': {'healthz': {'status_code': 200, 'passed': True, 'response': {'status': 'ok', 'environment': 'local', 'demo_fixtures_enabled': 'true'}}, 'security_headers': {'passed': True, 'details': {'x-content-type-options': True, 'x-frame-options': True, 'content-security-policy': True}}, 'readyz': {'status_code': 200, 'passed': True, 'response': {'status': 'ready', 'schemes_loaded': 2, 'storage_ready': True, 'database_ready': True, 'database_backend': 'sqlite', 'environment': 'local', 'demo_fixtures_enabled': True, 'data_retention_hours': 24}}, 'schemes': {'status_code': 200, 'count': 2, 'passed': True}, 'anonymous_session': {'status_code': 200, 'passed': True, 'has_cookie': True}}, 'all_passed': True}
